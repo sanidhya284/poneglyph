@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+One file per decision. Accepted ADRs are never rewritten. To change a decision, write a new ADR and mark the old one "Superseded by NNNN". Template: [0000-template.md](0000-template.md).
+
+| # | Decision | Status | Date | Prompt |
+|---|---|---|---|---|
+| 0001 | [Use an existing LLM; no training in v1](0001-no-model-training.md) | Accepted | 2026-11-21 | design |
+| 0002 | [Structured tables, vector only for wording](0002-structured-tables-not-rag.md) | Accepted | 2026-11-21 | design |
+| 0003 | [LLM extracts/explains; code decides verdict](0003-code-decides-verdict.md) | Accepted | 2026-11-21 | design |
+| 0004 | [Explanation numbers must be in evidence](0004-numbers-must-be-in-evidence.md) | Accepted | 2026-11-21 | design |
+| 0005 | [Four verdicts; not verifiable is not false](0005-verdict-scheme.md) | Accepted | 2026-11-21 | design |
+| 0006 | [Evaluation design](0006-evaluation-design.md) | Accepted | 2026-11-21 | design |
+| 0007 | [Stack](0007-stack.md) | Accepted | 2026-11-21 | design |
+| 0008 | [Hosting on AWS EC2](0008-hosting-aws-ec2.md) | Accepted (open: hostname, region) | 2026-11-21 | design |
+| 0009 | [Security and privacy](0009-security-and-privacy.md) | Accepted | 2026-11-21 | design |
+| 0010 | Database schema | Planned | | P03 |
+| 0011 | Dataset choice (A and B) | Planned | | P04 |
+| 0012 | Misleading-verdict rules | Planned | | P05 |
+| 0013 | LLM provider: hosted vs Ollama | Planned | | P11 |
+| 0014 | Verdict tolerance | Planned | | P16 |
