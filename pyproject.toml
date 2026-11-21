@@ -1,0 +1,40 @@
+[project]
+name = "poneglyph"
+version = "0.1.0"
+description = "Checks claims about India against official statistics and shows the evidence."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["poneglyph"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Ruff's default `include` now covers *.md (it checks Python code blocks in Markdown).
+# Docs are prose, not code, so keep ruff on Python files only.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["poneglyph"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
