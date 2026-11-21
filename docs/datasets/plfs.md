@@ -21,18 +21,47 @@ Source of numbers: the three API JSON files (5,490 records each). The PDF is kep
 
 | Table / sheet | What it measures | Geography levels | Periods | Unit |
 |---|---|---|---|---|
-| `plfs_2025_annual_lfpr.json` (= report Table 16.x for state-wise ps+ss) | Labour Force Participation Rate | All India + 36 States/UTs | PLFS 2025 (calendar year) | % |
-| `plfs_2025_annual_wpr.json` (= Table 17.x) | Worker Population Ratio | same | same | % |
-| `plfs_2025_annual_ur.json` (= Table 18.x) | Unemployment Rate | same | same | % |
+| `plfs_2025_annual_lfpr.json` | Labour Force Participation Rate | All India + 36 States/UTs (religion/social group: All India only) | PLFS 2025 (calendar year) | % |
+| `plfs_2025_annual_wpr.json` | Worker Population Ratio | same | same | % |
+| `plfs_2025_annual_ur.json` | Unemployment Rate | same | same | % |
 
-The table numbers come from the PDF: Table 16.0 (LFPR) on page 142 and Table 18.0 (UR) on page 152. Table 17.x as WPR is inferred from the sequence and was not opened.
-
-Breakdowns present in every JSON file (from `scripts/inspect_file.py`):
+Per ADR 0011, every breakdown the API provides is ingested (from `scripts/inspect_file.py`):
 - `gender`: male, female, person
 - `sector`: rural, urban, rural + urban
 - `weekly_status`: PS+SS, CWS
 - `AgeGroup`: 15-29 years, 15-59 years, 15 years and above, All ages, or null
-- `religion` and `socialGroup` (each 90 rows), `General_Education` (3,330 rows)
+- `religion` and `socialGroup`: each 90 rows, All India only
+- `General_Education`: 3,330 rows
+
+### Citation map: API slice → report table and page
+Users must be able to check a value in the report, so P08 stores two locators per observation: the API file plus record key, and the report table plus page.
+- "PDF p." is the page number in the PDF file.
+- "Printed" is the page number printed in the report's footer (Appendix A numbering).
+- Page ranges were read from the table headings on every page (2026-11-21 scan of the PDF).
+- Each table has one page per value of the "varies by page" column. States/UTs are rows; sector × sex are columns, except where stated.
+
+| API file(s) | API slice (fields not listed are null) | Report table | Varies by page | PDF p. | Printed |
+|---|---|---|---|---|---|
+| lfpr | weekly_status PS+SS, AgeGroup set | Table (16.0) LFPR, usual status (ps+ss), each State/UT | age group: 15-29, 15-59, 15 years and above, all ages | 142–145 | A-65–A-68 |
+| wpr | same | Table (17.0) WPR, usual status (ps+ss), each State/UT | same order | 147–150 | A-70–A-73 |
+| ur | same | Table (18.0) UR, usual status (ps+ss), each State/UT | same order | 152–155 | A-75–A-78 |
+| lfpr | weekly_status CWS, AgeGroup set | Table (30) LFPR, current weekly status, each State/UT | age group: 15 years and above, all ages | 275–276 | A-198–A-199 |
+| wpr | same | Table (31) WPR, current weekly status, each State/UT | same order | 277–278 | A-200–A-201 |
+| ur | same | Table (32) UR, current weekly status, each State/UT | same order | 279–280 | A-202–A-203 |
+| lfpr | General_Education set (PS+SS, persons 15+) | Table (22) LFPR, ps+ss, age 15+, by highest education level, each State/UT | sector × sex (education levels are columns) | 202–210 | A-125–A-133 |
+| wpr | same | Table (23) WPR, same | same | 211–219 | A-134–A-142 |
+| ur | same | Table (24) UR, same | same | 220–228 | A-143–A-151 |
+| all three | socialGroup set (All India, PS+SS, age 15+ and all ages) | Table (48) LFPR, WPR and UR by usual status (ps+ss) for each social group, all-India | social group: scheduled tribe, scheduled caste, other backward classes, others, all | 359–363 | A-282–A-286 |
+| all three | religion set (All India, PS+SS, age 15+ and all ages) | Table (50) LFPR, WPR and UR by usual status (ps+ss) for major religious groups, all-India | religion: Hinduism, Islam, Christianity, Sikhism, all | 365–369 | A-288–A-292 |
+
+Notes on the map:
+- **Verified pages vs inferred order.**
+  - Every page range and table number above was read from the page headings.
+  - The page order *within* Tables 16.0–18.0 and 30–32 (by age group) and 48/50 (by group) was read from each page.
+  - For Tables 22–24 the sector × sex order was checked on pages 202 (rural male), 203 (rural female), 205 (urban male) and 210 (rural+urban person). That order (rural male, female, person; urban …; rural + urban …) is **inferred** for the other pages and must be confirmed by P08 golden tests.
+- In Tables 48 and 50 each page has the three indicators as rows (LFPR, WPR, UR for "persons of age 15 years and above" and "persons of all age") and sector × sex as columns.
+- **Values duplicated across slices.** The "all" page of Table 48 or 50 repeats the overall All India totals. In the API those values appear three times: under `socialGroup: "all"`, under `religion: "all"`, and in the AgeGroup-only slice.
+- **Tables not in the API.** The report also has usual principal status (ps) only tables: (16.1) p146, (17.1) p151, (18.1) p156, all ages. The API's `weekly_status` has only PS+SS and CWS, so these have no API rows.
 
 ## Definitions
 Quoted from the PDF (Annual Report, PLFS 2025):
@@ -77,4 +106,5 @@ Observed during P04 inspection (no ingestion code yet):
 - **Report PDF: medium.** 653 pages, text extractable on 640. pdfplumber extracts the state tables cleanly (page 152: 41 rows × 10 columns with the header rows separate). But tables span several pages and the Hindi text is garbled. It's only needed as a cross-check while the API is available.
 
 ## Not ingested (and why)
-- [] (decided in ADR 0011)
+- Usual principal status (ps) only tables 16.1, 17.1, 18.1: not in the API (see the citation map).
+- Blank cells (e.g. Chandigarh rural): no estimate is published, so no observation row is created. Never stored as 0. A published `0.0` is a real value and is ingested (ADR 0011).
