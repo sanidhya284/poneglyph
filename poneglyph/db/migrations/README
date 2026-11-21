@@ -1,0 +1,3 @@
+Alembic migrations. Additive only (CLAUDE.md rule 7).
+New revision: uv run alembic revision --autogenerate --rev-id NNNN -m "what"
+then review the file by hand before committing. Apply: make migrate.

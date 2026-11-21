@@ -12,9 +12,11 @@ never that it is false.
 
 | Command | What it does |
 |---|---|
-| `make up` | Start PostgreSQL 16 + pgvector (`docker compose up -d db`) |
+| `make up` | Build and start PostgreSQL 16 + pgvector and the API; waits until both are healthy |
 | `make down` | Stop containers (keeps the data volume) |
-| `make migrate` | Apply database migrations (from P03) |
+| `make api` | Run the API in the foreground with logs (dev image, reloads on code change) |
+| `make migrate` | Apply database migrations (`alembic upgrade head` inside the api container) |
+| `make reset-db` | **Dev only.** Delete the local database volume, start, migrate. Refuses unless `PONEGLYPH_ENV=dev` and `DATABASE_URL` is localhost |
 | `make test` | Run the test suite |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
 | `make ingest` | Ingest datasets listed in `data/raw/manifest.json` (from P08) |
@@ -22,8 +24,12 @@ never that it is false.
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
 
-Setup: `cp .env.example .env`, then `make up`. The database listens on `127.0.0.1:5433` by
+Setup: `cp .env.example .env`, then `make up && make migrate`. The database listens on `127.0.0.1:5433` by
 default; change `POSTGRES_PORT` (and the port in `DATABASE_URL`) in `.env` to use another port.
+The API listens on `127.0.0.1:8000`; `GET /health` reports API and database status.
+`make test` needs the database running; it drops and recreates a separate `poneglyph_test`
+database for each test that uses it. The schema is described in
+[ADR 0010](docs/decisions/0010-database-schema.md); models are in `poneglyph/db/models.py`.
 
 ## Decisions
 

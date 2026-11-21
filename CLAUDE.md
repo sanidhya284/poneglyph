@@ -60,6 +60,8 @@ make eval        # full dev set (live LLM, costs money)
   you'll touch.
 - Write the test first for anything in verdict/, match/ or explain/.
 - A task is done only when `make lint test` passes.
+- Commit at the end of each playbook step, once its done-when check passes,
+  with a message "Pnn: ...". Check that .env and .venv are not staged.
 - Keep diffs small. No new dependencies without saying why.
 - When a design choice has a real alternative, write a short ADR in
   docs/decisions/.
@@ -68,8 +70,10 @@ make eval        # full dev set (live LLM, costs money)
 
 ## Documentation rules (a task is not done until these are done)
 - docs/devlog.md: add an entry at the top for every playbook prompt, using
-  the template in that file. Paste real command output for the done-when
-  check; never summarise it. Leave "Learned" for me to fill in.
+  the template in that file. Paste real output of the done-when check
+  commands; long build or install logs may be trimmed to the result lines,
+  with a note saying they were trimmed. Never summarise it. Leave "Learned"
+  for me to fill in.
 - docs/decisions/: any choice with a real alternative gets an ADR from
   0000-template.md, numbered next in sequence, and a row in README.md.
   Accepted ADRs are never edited; to change one, write a new ADR and set the
