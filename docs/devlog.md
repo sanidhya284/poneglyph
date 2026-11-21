@@ -11,6 +11,34 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
+- **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
+  ```
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  28 files already formatted
+  Success: no issues found in 18 source files
+  uv run pytest -q
+  ..............................................                           [100%]
+  46 passed in 6.18s
+   M data/raw/manifest.json
+   M docs/decisions/README.md
+   M pyproject.toml
+   M uv.lock
+  ?? docs/datasets/nfhs.md
+  ?? docs/datasets/plfs.md
+  ?? docs/decisions/0011-dataset-choice.md
+  ?? scripts/inspect_file.py
+  ?? tests/test_inspect_file.py
+  !! data/raw/nfhs/
+  !! data/raw/plfs/
+  ```
+- **Changed:** data/raw/manifest.json (5 entries, licence texts verified byte-for-byte against the live pages), scripts/inspect_file.py + tests/test_inspect_file.py (xlsx/csv/pdf/json inspection; `--pages`, `--find`), docs/datasets/plfs.md, docs/datasets/nfhs.md, docs/decisions/0011-dataset-choice.md (Proposed) + README row, pyproject.toml + uv.lock (dev: pdfplumber 0.11.11, openpyxl 3.1.5). Raw files (gitignored): PLFS 2025 annual report PDF (revised 29 May 2026) and LFPR/WPR/UR JSON from the open MoSPI API; NFHS-6 India/State fact sheets PDF from the MoHFW site.
+- **Problems:** (1) The MoSPI publications search indexes Hindi titles; the PLFS listing was found by searching "वार्षिक रिपोर्ट" and matched to its PDF by size, because the listing link is script-driven. The original PLFS PDF now returns 403; only the revised file is served. (2) eSankhyiki's table view is a third-party Datawrapper embed, so it wasn't used. The open API on api.mospi.gov.in (token optional per its published spec) gave tidy JSON instead. (3) The NFHS portal nfhsiips.in has an expired TLS certificate (since 16 Nov 2026) and its compendiums need a login. The same fact sheets were found on the MoHFW site with a valid certificate, via the PIB release, so no certificate workaround was needed for downloading. (4) My hand-copied MoSPI licence text failed a hash check against the page: the page uses 17 non-breaking spaces. The text was recaptured as exact bytes (base64 from the browser) and re-verified. (5) A zsh word-splitting slip made the first three API calls malformed; they were rerun explicitly. (6) Each `--find` on the 653-page PLFS PDF re-reads every page (about 100 s), so searches were batched. (7) The MoHFW copyright policy requires permission to reproduce; recorded as an open question in ADR 0011.
+- **Decisions:** 0011 (Proposed; awaiting your decision)
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-21 · P03 — Schema + first migration
 - **Done-when check:** `make reset-db && make lint && make test` (final run, after the provenance, TRUNCATE and PONEGLYPH_ENV changes; it replaced `make up && make migrate`, which passed earlier with the first version of the schema) → (docker build log trimmed; everything else verbatim)
   ```
