@@ -1,16 +1,28 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down migrate test lint ingest eval-smoke eval validate-claims
+.PHONY: up down api migrate reset-db test lint ingest eval-smoke eval validate-claims
 
-up:  ## start the database container and wait until it is healthy
-	docker compose up -d --wait db
+up:  ## build and start db + api, wait until both are healthy
+	docker compose up -d --build --wait
 
 down:  ## stop containers (keeps the data volume)
 	docker compose down
 
-migrate:  ## alembic upgrade head
-	@echo "not implemented yet (P03)"
+api:  ## run the api in the foreground with logs (starts db if needed)
+	docker compose up --build api
+
+migrate:  ## alembic upgrade head, inside the api container (run `make up` first)
+	docker compose exec -T api alembic upgrade head
+
+# DEV ONLY. Deletes the compose db volume (all local data), then recreates and migrates.
+# The guard stops here unless BOTH: PONEGLYPH_ENV is exactly "dev", and DATABASE_URL
+# points at localhost/127.0.0.1/::1 (see poneglyph/db/reset_guard.py).
+reset-db:  ## DEV ONLY: wipe the local db volume, start, migrate
+	uv run python -m poneglyph.db.reset_guard
+	docker compose down -v
+	$(MAKE) up
+	$(MAKE) migrate
 
 test:  ## run the test suite
 	uv run pytest -q

@@ -13,8 +13,9 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0007 | [Stack](0007-stack.md) | Accepted | 2026-11-21 | design |
 | 0008 | [Hosting on AWS EC2](0008-hosting-aws-ec2.md) | Accepted (open: hostname, region) | 2026-11-21 | design |
 | 0009 | [Security and privacy](0009-security-and-privacy.md) | Accepted | 2026-11-21 | design |
-| 0010 | Database schema | Planned | | P03 |
+| 0010 | [Database schema: exact numbers, append-only observations, period ranges](0010-database-schema.md) | Accepted | 2026-11-21 | P03 |
 | 0011 | Dataset choice (A and B) | Planned | | P04 |
 | 0012 | Misleading-verdict rules | Planned | | P05 |
 | 0013 | LLM provider: hosted vs Ollama | Planned | | P11 |
 | 0014 | Verdict tolerance | Planned | | P16 |
+| 0015 | [Synchronous SQLAlchemy and plain `def` endpoints](0015-sync-database-access.md) | Accepted | 2026-11-21 | P02 |

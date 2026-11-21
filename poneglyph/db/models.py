@@ -1,0 +1,204 @@
+"""SQLAlchemy 2 ORM models: the single source of truth for the schema (see ADR 0010).
+
+Migrations in poneglyph/db/migrations are generated from these and reviewed by hand.
+`observations` is append-only: database triggers reject UPDATE, DELETE and TRUNCATE.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    CHAR,
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Integer,
+    MetaData,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+# Predictable constraint/index names, so later migrations can refer to them by name.
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+GEOGRAPHY_LEVELS = ("national", "state", "ut", "district")
+VERDICTS = ("SUPPORTED", "CONTRADICTED", "MISLEADING_WITHOUT_CONTEXT", "NOT_VERIFIABLE")
+
+# Minimal guard for alias tables; the full normaliser lives in Python (match/).
+ALIAS_NORMALISED_SQL = "alias <> '' AND alias = lower(alias) AND alias = btrim(alias)"
+
+
+def _in_list(column: str, values: tuple[str, ...]) -> str:
+    """SQL fragment `column IN ('a', 'b')` for CHECK constraints (constant values only)."""
+    quoted = ", ".join(f"'{value}'" for value in values)
+    return f"{column} IN ({quoted})"
+
+
+class Base(DeclarativeBase):
+    """Declarative base with the project's naming convention."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class Source(Base):
+    """One downloaded file (a release), identified by its SHA-256."""
+
+    __tablename__ = "sources"
+    __table_args__ = (CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    publisher: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    licence_text: Mapped[str] = mapped_column(Text)
+    release_label: Mapped[str] = mapped_column(Text)
+    original_filename: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    # When the file was downloaded; supplied by ingestion, so no default.
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class Series(Base):
+    """One metric (definition, unit, population), spanning many releases.
+
+    No source link here: a series spans several source files, so provenance is
+    per observation (observations.source_id). See ADR 0010.
+    """
+
+    __tablename__ = "series"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    code: Mapped[str] = mapped_column(Text, unique=True)
+    name: Mapped[str] = mapped_column(Text)
+    unit: Mapped[str] = mapped_column(Text)
+    definition_text: Mapped[str] = mapped_column(Text)
+    population: Mapped[str | None] = mapped_column(Text)
+    method_notes: Mapped[str | None] = mapped_column(Text)
+
+
+class Geography(Base):
+    """A place: the nation, a state, a union territory or a district."""
+
+    __tablename__ = "geographies"
+    __table_args__ = (
+        CheckConstraint(_in_list("level", GEOGRAPHY_LEVELS), name="level_allowed"),
+        # Only the national row has no parent.
+        CheckConstraint("(level = 'national') = (parent_id IS NULL)", name="parent_matches_level"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    code: Mapped[str] = mapped_column(Text, unique=True)
+    name: Mapped[str] = mapped_column(Text)
+    level: Mapped[str] = mapped_column(Text)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("geographies.id", ondelete="RESTRICT"))
+
+
+class GeographyAlias(Base):
+    """Another (normalised) name for a geography, e.g. an old spelling."""
+
+    __tablename__ = "geography_aliases"
+    __table_args__ = (CheckConstraint(ALIAS_NORMALISED_SQL, name="alias_normalised"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    alias: Mapped[str] = mapped_column(Text, unique=True)
+    geography_id: Mapped[int] = mapped_column(ForeignKey("geographies.id", ondelete="RESTRICT"))
+
+
+class Observation(Base):
+    """One published value. Append-only: a revision is a new row with revision + 1."""
+
+    __tablename__ = "observations"
+    __table_args__ = (
+        UniqueConstraint(
+            "series_id",
+            "geography_id",
+            "period_start",
+            "period_end",
+            "revision",
+            # Explicit name: the convention would exceed Postgres's 63-character limit.
+            name="uq_observations_natural_key",
+        ),
+        CheckConstraint("period_end >= period_start", name="period_order"),
+        CheckConstraint("std_error IS NULL OR std_error >= 0", name="std_error_non_negative"),
+        CheckConstraint(
+            "(ci_low IS NULL AND ci_high IS NULL)"
+            " OR (ci_low IS NOT NULL AND ci_high IS NOT NULL AND ci_low <= ci_high)",
+            name="ci_bounds",
+        ),
+        CheckConstraint("revision >= 1", name="revision_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="RESTRICT"))
+    geography_id: Mapped[int] = mapped_column(ForeignKey("geographies.id", ondelete="RESTRICT"))
+    # The file this row was read from (a revision cites its own file).
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="RESTRICT"))
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    period_label: Mapped[str] = mapped_column(Text)
+    # NUMERIC without precision/scale: stored exactly as the source printed it. Never float.
+    value: Mapped[Decimal] = mapped_column(Numeric)
+    std_error: Mapped[Decimal | None] = mapped_column(Numeric)
+    ci_low: Mapped[Decimal | None] = mapped_column(Numeric)
+    ci_high: Mapped[Decimal | None] = mapped_column(Numeric)
+    source_table: Mapped[str] = mapped_column(Text)
+    locator: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class MetricAlias(Base):
+    """A normalised wording that maps to a series. Embedding column comes in P15."""
+
+    __tablename__ = "metric_aliases"
+    __table_args__ = (CheckConstraint(ALIAS_NORMALISED_SQL, name="alias_normalised"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    alias: Mapped[str] = mapped_column(Text, unique=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="RESTRICT"))
+    added_by: Mapped[str] = mapped_column(Text)
+
+
+class QueryLog(Base):
+    """One processed request. Stores the claim's SHA-256 only, never its text (rule 9)."""
+
+    __tablename__ = "query_log"
+    __table_args__ = (
+        CheckConstraint("claim_sha256 ~ '^[0-9a-f]{64}$'", name="claim_sha256_hex"),
+        CheckConstraint(
+            f"verdict IS NULL OR {_in_list('verdict', VERDICTS)}", name="verdict_allowed"
+        ),
+        CheckConstraint("latency_ms >= 0", name="latency_non_negative"),
+        CheckConstraint("tokens_in >= 0 AND tokens_out >= 0", name="tokens_non_negative"),
+        CheckConstraint("cost_usd >= 0", name="cost_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    claim_sha256: Mapped[str] = mapped_column(CHAR(64))
+    # NULL when no verdict was reached (e.g. needs_clarification); see reason_code.
+    verdict: Mapped[str | None] = mapped_column(Text)
+    reason_code: Mapped[str] = mapped_column(Text)
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    tokens_in: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    tokens_out: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), server_default=text("0"))
+    # Indexed: the daily LLM budget check sums cost_usd by date.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
