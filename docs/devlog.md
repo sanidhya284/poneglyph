@@ -39,6 +39,31 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** none
 
+### P04 follow-up — ADR 0011 decisions applied
+- **Done-when check:** `make lint test` →
+  ```
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  28 files already formatted
+  Success: no issues found in 18 source files
+  uv run pytest -q
+  ..............................................                           [100%]
+  46 passed in 6.39s
+  ```
+- **Changed:**
+  - ADR 0011: status "Accepted (A); B open". A is PLFS 2025 via the API with every breakdown; a blank cell means no row and a published 0.0 is real; citations go to the report table and page. Context numbers cite their dataset notes. New "Open: dataset B" section with the data.gov.in result, the eSankhyiki product list and the permission request. The index row is updated.
+  - docs/datasets/plfs.md: "Citation map" from each API slice to report table, PDF page and printed page: 16.0/17.0/18.0, 30/31/32, 22/23/24, 48, 50. "Not ingested" records the ps-only tables 16.1/17.1/18.1, which aren't in the API, and the blank-cell rule.
+  - docs/datasets/nfhs-permission-request.md (new draft, not sent).
+  - CLAUDE.md: ADR number rule now reads "Results numbers must cite a committed eval/reports file; facts about a dataset must cite its docs/datasets note. Never invent either."
+- **Problems:**
+  1. data.gov.in has no NFHS-6 resources. Four title searches returned only NFHS-3/4/5 titles.
+  2. eSankhyiki cards don't name each dataset's owner. The portal's open terms cover only NSO/MoSPI Category A datasets, so ownership is marked "not shown" rather than assumed.
+  3. eSankhyiki's own NFHS product shows 2019-21 (NFHS-5) and would raise the same licence question.
+  4. The sector × sex page order within report Tables 22–24 was checked on 4 of 9 pages; the rest is marked inferred until the P08 golden tests.
+- **Decisions:** 0011 accepted for A; B open until 15 December 2026.
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-21 · P03 — Schema + first migration
 - **Done-when check:** `make reset-db && make lint && make test` (final run, after the provenance, TRUNCATE and PONEGLYPH_ENV changes; it replaced `make up && make migrate`, which passed earlier with the first version of the schema) → (docker build log trimmed; everything else verbatim)
   ```

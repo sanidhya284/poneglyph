@@ -79,7 +79,8 @@ make eval        # full dev set (live LLM, costs money)
   Accepted ADRs are never edited; to change one, write a new ADR and set the
   old one's status to "Superseded by NNNN".
 - ADR "Evidence" sections cite eval/reports/ files or say "None yet".
-  Never write a number that isn't in a committed report.
+  Results numbers must cite a committed eval/reports file; facts about a
+  dataset must cite its docs/datasets note. Never invent either.
 - docs/datasets/<name>.md: update "Parsing gotchas" whenever ingestion code
   changes because of something in the source file.
 - docs/runbook.md: update when deploy, backup or ops steps change.
