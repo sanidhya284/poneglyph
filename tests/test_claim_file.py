@@ -1,0 +1,189 @@
+"""Tests for the eval claim-file model and `make validate-claims` (poneglyph/evaluation)."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from poneglyph.evaluation.claim_file import ClaimFile, EvidenceRef, ExpectedFields
+from poneglyph.evaluation.validate import main, validate_claims_dir
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES_DIR = REPO_ROOT / "eval" / "claims" / "templates"
+MANIFEST_SOURCE = "data/raw/plfs/plfs_2025_annual_ur.json"
+
+
+def valid_claim(claim_id: str = "dev-0001") -> dict[str, Any]:
+    """A minimal valid claim. Values are placeholders, not real statistics."""
+    return {
+        "id": claim_id,
+        "text": "Placeholder claim text.",
+        "expected_verdict": "SUPPORTED",
+        "expected_fields": {
+            "metric": "unemployment_rate",
+            "place": "Placeholder State",
+            "period": "placeholder period",
+            "baseline_period": None,
+            "comparison": "equals",
+            "value": "1.0",
+            "unit": "%",
+            "sex": None,
+            "sector": None,
+            "activity_measure": "ps_ss",
+            "age_group": "15_plus",
+        },
+        "expected_evidence": [
+            {"source": MANIFEST_SOURCE, "report_table": "18.0", "period": "placeholder period"}
+        ],
+        "expected_misleading_rule": None,
+        "tags": [],
+        "author": "test",
+        "notes": None,
+    }
+
+
+def make_tree(tmp_path: Path, claims: dict[str, str]) -> Path:
+    """Create eval/claims/dev/<name> files and a manifest; return the claims dir."""
+    claims_dir = tmp_path / "eval" / "claims"
+    (claims_dir / "dev").mkdir(parents=True)
+    for name, content in claims.items():
+        (claims_dir / "dev" / name).write_text(content, encoding="utf-8")
+    manifest = tmp_path / "data" / "raw" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps([{"path": MANIFEST_SOURCE}]), encoding="utf-8")
+    return claims_dir
+
+
+def errors_for(
+    tmp_path: Path, claim: dict[str, Any], file_name: str = "dev-0001.yaml"
+) -> list[str]:
+    claims_dir = make_tree(tmp_path, {file_name: yaml.safe_dump(claim, sort_keys=False)})
+    _, errors = validate_claims_dir(claims_dir, tmp_path / "data" / "raw" / "manifest.json")
+    return errors
+
+
+def test_valid_claim_passes(tmp_path: Path) -> None:
+    assert errors_for(tmp_path, valid_claim()) == []
+
+
+def test_value_is_parsed_as_decimal_from_quoted_string(tmp_path: Path) -> None:
+    claim = ClaimFile.model_validate(valid_claim())
+    assert str(claim.expected_fields.value) == "1.0"
+
+
+@pytest.mark.parametrize(
+    ("change", "expected_message"),
+    [
+        (lambda c: c.update(unexpected_key="x"), "unexpected_key"),
+        (lambda c: c["expected_fields"].update(value=1.5), "quoted string"),
+        (lambda c: c["expected_fields"].update(sector="suburban"), "sector"),
+        (lambda c: c.update(tags=["not_a_tag"]), "tags"),
+        (lambda c: c.update(text="x" * 501), "text"),
+        (lambda c: c.update(text=""), "text"),
+        (lambda c: c.update(expected_evidence=[]), "expected_evidence"),
+        (
+            lambda c: c.update(expected_verdict="MISLEADING_WITHOUT_CONTEXT"),
+            "expected_misleading_rule",
+        ),
+        (lambda c: c.update(expected_misleading_rule="M4_sector"), "expected_misleading_rule"),
+        (lambda c: c.update(expected_verdict="NOT_VERIFIABLE"), "expected_evidence"),
+        (lambda c: c.update(tags=["out_of_scope"]), "out_of_scope"),
+        (lambda c: c["expected_fields"].update(comparison=None), "comparison"),
+        (lambda c: c["expected_fields"].update(period=2025), "period"),
+        (lambda c: c.update(id="claim-1"), "id"),
+    ],
+)
+def test_invalid_claims_fail(tmp_path: Path, change: Any, expected_message: str) -> None:
+    claim = valid_claim()
+    change(claim)
+
+    errors = errors_for(tmp_path, claim)
+
+    assert errors, "expected a validation error"
+    assert any(expected_message in e for e in errors), errors
+
+
+def test_misleading_with_rule_passes(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
+    claim["expected_misleading_rule"] = "M4_sector"
+    claim["tags"] = ["sector_mismatch"]
+
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_not_verifiable_without_evidence_passes(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_verdict"] = "NOT_VERIFIABLE"
+    claim["expected_evidence"] = []
+
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_evidence_source_must_be_in_manifest(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_evidence"][0]["source"] = "data/raw/plfs/not_downloaded.json"
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("not in data/raw/manifest.json" in e for e in errors), errors
+
+
+def test_id_must_match_file_name(tmp_path: Path) -> None:
+    errors = errors_for(tmp_path, valid_claim("dev-0002"), file_name="dev-0001.yaml")
+
+    assert any("does not match file name" in e for e in errors), errors
+
+
+def test_duplicate_ids_are_reported(tmp_path: Path) -> None:
+    claim = yaml.safe_dump(valid_claim("dev-0001"), sort_keys=False)
+    claims_dir = make_tree(tmp_path, {"dev-0001.yaml": claim, "dev-0001.yml": claim})
+
+    _, errors = validate_claims_dir(claims_dir, tmp_path / "data" / "raw" / "manifest.json")
+
+    assert any("duplicate id" in e for e in errors), errors
+
+
+def test_cli_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    good = make_tree(tmp_path / "good", {"dev-0001.yaml": yaml.safe_dump(valid_claim())})
+    manifest = tmp_path / "good" / "data" / "raw" / "manifest.json"
+    assert main([str(good), "--manifest", str(manifest)]) == 0
+    assert "1 claim file(s) checked, 0 error(s)" in capsys.readouterr().out
+
+    bad_claim = valid_claim()
+    bad_claim["expected_verdict"] = "PROBABLY_TRUE"
+    bad = make_tree(tmp_path / "bad", {"dev-0001.yaml": yaml.safe_dump(bad_claim)})
+    manifest = tmp_path / "bad" / "data" / "raw" / "manifest.json"
+    assert main([str(bad), "--manifest", str(manifest)]) == 1
+
+
+def test_empty_dev_dir_is_valid(tmp_path: Path) -> None:
+    claims_dir = make_tree(tmp_path, {})
+
+    count, errors = validate_claims_dir(claims_dir, tmp_path / "data" / "raw" / "manifest.json")
+
+    assert (count, errors) == (0, [])
+
+
+def keys_of(model: type[ClaimFile] | type[ExpectedFields] | type[EvidenceRef]) -> set[str]:
+    return set(model.model_fields)
+
+
+@pytest.mark.parametrize(
+    "template",
+    sorted(TEMPLATES_DIR.glob("*.yaml")),
+    ids=lambda p: p.name,
+)
+def test_templates_have_exactly_the_model_fields(template: Path) -> None:
+    data = yaml.safe_load(template.read_text(encoding="utf-8"))
+
+    assert set(data) == keys_of(ClaimFile)
+    assert set(data["expected_fields"]) == keys_of(ExpectedFields)
+    for item in data["expected_evidence"]:
+        assert set(item) == keys_of(EvidenceRef)
+
+
+def test_there_are_three_templates() -> None:
+    assert len(sorted(TEMPLATES_DIR.glob("*.yaml"))) == 3

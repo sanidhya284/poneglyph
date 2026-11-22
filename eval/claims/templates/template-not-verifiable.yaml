@@ -1,0 +1,24 @@
+# TEMPLATE: stored sources can't settle the claim (expected NOT_VERIFIABLE), or the claim
+# needs clarification (NEEDS_CLARIFICATION) or is out of scope (OUT_OF_SCOPE, with tag out_of_scope).
+# Copy to eval/claims/dev/<id>.yaml and replace every TODO. This folder is not validated.
+# expected_evidence stays empty for all three outcomes.
+id: TODO                    # dev-NNNN, must equal the file name
+text: TODO                  # the claim exactly as written, max 500 characters
+expected_verdict: TODO      # NOT_VERIFIABLE | NEEDS_CLARIFICATION | OUT_OF_SCOPE
+expected_fields:
+  metric: TODO              # or null
+  place: TODO               # or null
+  period: TODO              # quoted, or null
+  baseline_period: TODO     # or null
+  comparison: TODO          # or null
+  value: TODO               # quoted decimal string, or null
+  unit: TODO                # or null
+  sex: TODO                 # male | female | person | null
+  sector: TODO              # rural | urban | rural_urban | null
+  activity_measure: TODO    # ps_ss | cws | ps | null
+  age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+expected_evidence: []
+expected_misleading_rule: null
+tags: []                    # [out_of_scope] if and only if OUT_OF_SCOPE
+author: TODO
+notes: null

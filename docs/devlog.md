@@ -11,6 +11,37 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-22 · P05 — Claim format, validator, ADR 0012 proposed
+- **Done-when check:** `make validate-claims && make lint test` →
+  ```
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  32 files already formatted
+  Success: no issues found in 21 source files
+  uv run pytest -q
+  ........................................................................ [ 98%]
+  .                                                                        [100%]
+  73 passed in 6.62s
+  ```
+- **Changed:**
+  - poneglyph/evaluation/claim_file.py (new): Pydantic model for one YAML claim file, with closed vocabularies for verdict, comparison, sex, sector, activity measure, age group, tags and misleading rules, plus cross-field checks.
+  - poneglyph/evaluation/validate.py (new): `make validate-claims`. It checks id = file name, unique ids, and that evidence sources are in the manifest. It reads `dev/` and `test/` only.
+  - tests/test_claim_file.py (new, written first).
+  - eval/claims/templates/ (3 TODO-only templates, not validated).
+  - docs/decisions/0012-misleading-rules.md (Proposed) + index row.
+  - Makefile (`validate-claims`), README (command row), CLAUDE.md Layout (`evaluation/`).
+  - pyproject.toml + uv.lock: dev deps `pyyaml` (already installed through uvicorn, now declared) and `types-PyYAML` 6.0.12.20261113 (for mypy strict).
+  - Two fields were added beyond the P05 list, both in the approved plan: `expected_fields.baseline_period` (change-over-time claims and rule M1) and `expected_misleading_rule` (required if and only if the verdict is MISLEADING).
+- **Problems:**
+  1. YAML reads a bare 4.2 as a float, which can't hold every decimal exactly. `value` must therefore be a quoted string and is parsed as Decimal; bare numbers are rejected with a message. Bare periods like 2025 are rejected too, because the field is a string.
+  2. Templates hold TODO values, which would never validate. They live in eval/claims/templates/, which the validator doesn't read, and a test checks they have exactly the model's fields so they can't drift.
+  3. The first `make lint test` run had 11 errors in the P02/P03 database tests ("Connection refused" on port 5433). The Docker daemon wasn't running after the app restart. Docker Desktop and `make up` were started, and the rerun above passed.
+- **Decisions:** 0012 (Proposed; open question on defaults for an unstated activity measure or age group)
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
 - **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
   ```
