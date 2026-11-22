@@ -22,3 +22,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0016 | [Refinements to misleading rules: chance-match metric and unstated-dimension search](0016-misleading-rules-refinements.md) | Partly superseded by 0017 | 2026-11-22 | P05 |
 | 0017 | [Unstated dimensions mean the headline default; only the activity measure is searched](0017-unstated-dims-default-to-headline.md) | Partly superseded by 0018 | 2026-11-22 | P05 |
 | 0018 | [An unstated age group accepts "all ages" or "15 years and above"](0018-unstated-age-accepts-15-plus.md) | Accepted | 2026-11-22 | P05 |
+| 0019 | [Geography codes from the PLFS API; levels from the NFHS-6 table of contents](0019-geography-codes-and-levels.md) | Accepted | 2026-11-22 | P07 |

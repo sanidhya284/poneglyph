@@ -3,21 +3,17 @@
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 import pytest
-from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, create_engine, delete, inspect, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from poneglyph.db.models import Base, Geography, Observation, Series, Source
-
-ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+from tests.db_helpers import run_alembic
 
 EXPECTED_TABLES = {
     "sources",
@@ -28,18 +24,6 @@ EXPECTED_TABLES = {
     "metric_aliases",
     "query_log",
 }
-
-
-def run_alembic(database_url: str, action: str, target: str) -> None:
-    """Run `alembic upgrade|downgrade <target>` against database_url, in-process."""
-    config = Config(str(ALEMBIC_INI))
-    config.attributes["database_url"] = database_url
-    if action == "upgrade":
-        command.upgrade(config, target)
-    elif action == "downgrade":
-        command.downgrade(config, target)
-    else:
-        raise ValueError(f"unknown alembic action: {action}")
 
 
 def table_names(engine: Engine) -> set[str]:
@@ -125,9 +109,11 @@ def test_upgrade_from_empty_creates_all_tables(fresh_test_db_url: str, engine: E
     assert vector_extension_installed(engine)
 
 
-def test_upgrade_downgrade_upgrade_round_trip(fresh_test_db_url: str, engine: Engine) -> None:
+def test_upgrade_downgrade_to_base_upgrade_round_trip(
+    fresh_test_db_url: str, engine: Engine
+) -> None:
     run_alembic(fresh_test_db_url, "upgrade", "head")
-    run_alembic(fresh_test_db_url, "downgrade", "-1")
+    run_alembic(fresh_test_db_url, "downgrade", "base")
 
     assert table_names(engine) == {"alembic_version"}
     assert not vector_extension_installed(engine)

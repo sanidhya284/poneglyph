@@ -11,6 +11,88 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-22 · P06+P07 — Source registry and geographies
+- **Done-when check:** migrate, register twice, load geographies twice, the refusal and scan tests, then `make validate-claims` and `make lint test` (alembic's two context lines trimmed; everything else verbatim) →
+  ```
+  $ make migrate
+  docker compose exec -T api alembic upgrade head
+  INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, sources raw_path
+  $ uv run poneglyph ingest register
+  created  source    1  data/raw/plfs/plfs_2025_annual_report_rev.pdf
+  created  source    2  data/raw/plfs/plfs_2025_annual_lfpr.json
+  created  source    3  data/raw/plfs/plfs_2025_annual_wpr.json
+  created  source    4  data/raw/plfs/plfs_2025_annual_ur.json
+  created  source    5  data/raw/nfhs/nfhs6_factsheets_india_states.pdf
+  created  source    6  data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json
+  6 file(s): 6 created, 0 reused
+  $ uv run poneglyph ingest register
+  reused   source    1  data/raw/plfs/plfs_2025_annual_report_rev.pdf
+  reused   source    2  data/raw/plfs/plfs_2025_annual_lfpr.json
+  reused   source    3  data/raw/plfs/plfs_2025_annual_wpr.json
+  reused   source    4  data/raw/plfs/plfs_2025_annual_ur.json
+  reused   source    5  data/raw/nfhs/nfhs6_factsheets_india_states.pdf
+  reused   source    6  data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json
+  6 file(s): 0 created, 6 reused
+  $ uv run poneglyph ingest geographies
+  geographies: 37 created, 0 already present; aliases: 41 created, 0 already present
+  $ uv run poneglyph ingest geographies
+  geographies: 0 created, 37 already present; aliases: 0 created, 41 already present
+  $ uv run pytest -q tests/test_provenance.py::test_a_changed_byte_is_refused tests/test_provenance.py::test_registering_twice_creates_one_row tests/test_provenance.py::test_cli_register_twice_then_refuse_changed_byte tests/test_geographies.py::test_every_plfs_api_geography_name_resolves_to_exactly_one_row
+  ....                                                                     [100%]
+  4 passed in 2.02s
+  $ make validate-claims
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  42 files already formatted
+  Success: no issues found in 27 source files
+  uv run pytest -q
+  ........................................................................ [ 59%]
+  ..................................................                       [100%]
+  122 passed in 9.11s
+  ```
+- **Changed:**
+  - **P06:**
+    - poneglyph/ingest/provenance.py (manifest model, SHA-256, register with reuse/refuse);
+    - poneglyph/cli.py (typer: `poneglyph ingest register`, `poneglyph ingest geographies`) with a `[project.scripts]` entry;
+    - migration 0002 (additive: nullable unique `sources.raw_path`), so "same path, different hash" can be detected;
+    - a `title` added to each manifest entry (the title the source page shows);
+    - tests/test_provenance.py;
+    - new runtime dependency: `typer` 0.29.2 (brings `rich`), because P06 asks for a typer CLI.
+  - **P07:**
+    - poneglyph/ingest/geographies.py;
+    - poneglyph/match/normalise.py (the one normalisation function, tests written first);
+    - poneglyph/match/geography.py (`find_geographies`);
+    - a new raw file, data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json (API state_code list), added to the manifest;
+    - tests/test_normalise.py and tests/test_geographies.py.
+  - **Tests restructured:** `run_alembic` moved to tests/db_helpers.py, a `migrated_db_url` fixture added, and the migration round-trip now downgrades to `base`.
+  - **ADR 0019** (codes and levels).
+  - **Docs:** plfs.md parsing gotchas, nfhs.md "Used elsewhere", README commands, CLAUDE.md Layout.
+- **Geographies loaded (37) and their aliases (41), straight from the database.** Codes are `plfs_api_state_code:<n>`.
+  - **National:** All India (99): `all india` (from "All India", "all India", "all-India").
+  - **States (28):** each has its API name as its alias. Tamil Nadu (25) also has `tamilnadu` (PDF "Tamilnadu").
+  - **UTs (8):**
+    - Andaman & Nicobar Islands (31): `andaman and nicobar islands`; `andaman and n island` (PDF "Andaman & N. Island")
+    - Chandigarh (32)
+    - Dadra & Nagar Haveli & Daman & Diu (38): plus `d and n haveli and daman and diu` (PDF "D & N. Haveli & Daman & Diu")
+    - Delhi (6)
+    - Jammu & Kashmir (11): `jammu and kashmir` (also matches PDF "Jammu&Kashmir")
+    - Ladakh (37)
+    - Lakshadweep (35)
+    - Puducherry (36): plus `puduchery` (PDF "Puduchery")
+- **Problems:**
+  1. The PLFS API records have no geography codes. The portal's filter endpoint (`getFilterByIndicatorId`) has them, so its response was saved to data/raw with a manifest entry.
+  2. No PLFS file says State vs UT. The levels come from the NFHS-6 fact sheets' table of contents (27 States, 8 UTs). **Manipur is not in NFHS-6; its level ("state") was confirmed by the user on 2026-11-22** and is recorded in code and ADR 0019.
+  3. The manifest had no `title`, which `sources` requires. Added from each source page rather than reusing the release label.
+  4. Two of my test bugs: the missing-file test wrote the manifest before creating its folder, and the alias count assumed one row per spelling, when several spellings normalise to one alias. The loader now de-duplicates by normalised alias and refuses a spelling that would map to two places.
+  5. ruff's B008 rejected `typer.Option(...)` defaults. Switched to `Annotated[...]` options.
+  6. The geography tests need the gitignored raw files and skip without them. CI (later) will skip them unless the files are provided.
+- **Decisions:** 0019 (geography codes and levels)
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-22 · P05 — Claim format, validator, ADR 0012 proposed
 - **Done-when check:** `make validate-claims && make lint test` →
   ```

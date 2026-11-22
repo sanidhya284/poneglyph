@@ -1,7 +1,10 @@
 """Helpers for creating the throwaway test database. Test-only code."""
 
 import re
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 
 TEST_DB_NAME = "poneglyph_test"
@@ -41,3 +44,18 @@ def recreate_test_database(admin_url: str, name: str) -> str:
     finally:
         admin_engine.dispose()
     return make_url(admin_url).set(database=name).render_as_string(hide_password=False)
+
+
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+
+
+def run_alembic(database_url: str, action: str, target: str) -> None:
+    """Run `alembic upgrade|downgrade <target>` against database_url, in-process."""
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = database_url
+    if action == "upgrade":
+        command.upgrade(config, target)
+    elif action == "downgrade":
+        command.downgrade(config, target)
+    else:
+        raise ValueError(f"unknown alembic action: {action}")

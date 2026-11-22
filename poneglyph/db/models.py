@@ -70,6 +70,9 @@ class Source(Base):
     # When the file was downloaded; supplied by ingestion, so no default.
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
+    # Where the file lives under data/raw (the manifest "path"). One path = one file, so a
+    # different file at the same path is refused at registration (migration 0002).
+    raw_path: Mapped[str | None] = mapped_column(Text, unique=True)
 
 
 class Series(Base):
