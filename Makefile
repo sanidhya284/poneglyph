@@ -1,7 +1,9 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api migrate reset-db test test-full lint ingest eval-smoke eval validate-claims
+.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims
+
+DOCTOR = uv run python -m poneglyph.doctor
 
 up:  ## build and start db + api, wait until both are healthy
 	docker compose up -d --build --wait
@@ -12,7 +14,11 @@ down:  ## stop containers (keeps the data volume)
 api:  ## run the api in the foreground with logs (starts db if needed)
 	docker compose up --build api
 
+doctor:  ## check Docker, the db container, .env and the migration head; one fix line on failure
+	@$(DOCTOR)
+
 migrate:  ## alembic upgrade head, inside the api container (run `make up` first)
+	@$(DOCTOR) --skip-migration-check
 	docker compose exec -T api alembic upgrade head
 
 # DEV ONLY. Deletes the compose db volume (all local data), then recreates and migrates.
@@ -25,15 +31,18 @@ reset-db:  ## DEV ONLY: wipe the local db volume, start, migrate
 	$(MAKE) migrate
 
 test:  ## run the test suite on committed fixtures (no data/raw needed)
+	@$(DOCTOR)
 	uv run pytest -q -m "not fulldata"
 
 test-full:  ## run every test, including those that need the full raw files in data/raw
+	@$(DOCTOR)
 	uv run pytest -q
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
 
 ingest:  ## register sources, load geographies, ingest PLFS (prints counts per indicator)
+	@$(DOCTOR)
 	uv run poneglyph ingest register
 	uv run poneglyph ingest geographies
 	uv run poneglyph ingest plfs

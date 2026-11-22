@@ -12,6 +12,7 @@ from sqlalchemy import (
     CHAR,
     BigInteger,
     CheckConstraint,
+    Column,
     Date,
     DateTime,
     ForeignKey,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Numeric,
+    Table,
     Text,
     UniqueConstraint,
     func,
@@ -273,3 +275,14 @@ class QueryLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+
+
+# Read-only view (migration 0004): the highest revision per series, place and period.
+# All reads of current values go through it; `observations` directly only for history.
+# Kept on its own MetaData so Alembic autogenerate doesn't try to create it as a table.
+VIEW_METADATA = MetaData()
+latest_observations = Table(
+    "latest_observations",
+    VIEW_METADATA,
+    *(Column(column.name, column.type) for column in Observation.__table__.columns),
+)

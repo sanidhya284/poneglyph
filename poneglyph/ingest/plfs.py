@@ -10,8 +10,12 @@ Rules (docs/datasets/plfs.md, ADR 0011, ADR 0020):
   - Two locators per observation: `locator` = the API record; `source_table` + `report_page`
     + `report_page_label` = where the report prints it (plfs_report_map.py).
   - observations.source_id = the API file's source row.
-  - Idempotent: an observation already stored for the same series, place, period and source
-    is skipped. A different value from the same source is an error (the file changed).
+  - Current values are read through the `latest_observations` view (ADR 0021).
+  - Same value as the current one (from any source): skipped, never duplicated. So ingesting
+    twice is a no-op.
+  - Different value: a new row with revision + 1, but only if this file is a newer release
+    than the current value's source (later retrieved_at AND a different release_label).
+    Otherwise it is refused, including any change within the same source file.
 """
 
 import json
@@ -27,7 +31,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from poneglyph.db.models import Observation, Series, Source
+from poneglyph.db.models import Observation, Series, Source, latest_observations
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, BreakdownType, Indicator, Sector, Sex
 from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.ingest.plfs_report_map import ReportLocation, report_location
@@ -130,6 +134,7 @@ class IndicatorCounts:
     blank: int = 0
     unparseable: int = 0
     series_created: int = 0
+    revised: int = 0  # new rows with revision + 1 (ADR 0021)
 
 
 @dataclass
@@ -289,16 +294,32 @@ def api_locator(path: Path, index: int, record: dict[str, Any]) -> str:
     return f"{path.name} data[{index}]: {fields}"
 
 
-def stored_values(session: Session, source_id: int) -> dict[tuple[int, int], Decimal]:
-    """Observations already stored from this source for the PLFS 2025 period."""
+@dataclass(frozen=True)
+class LatestValue:
+    """The current (highest-revision) observation for one series and place."""
+
+    value: Decimal
+    revision: int
+    source_id: int
+
+
+def latest_values(session: Session) -> dict[tuple[int, int], LatestValue]:
+    """Current values for the PLFS 2025 period, read through `latest_observations`."""
+    view = latest_observations.c
     rows = session.execute(
-        select(Observation.series_id, Observation.geography_id, Observation.value).where(
-            Observation.source_id == source_id,
-            Observation.period_start == PERIOD_START,
-            Observation.period_end == PERIOD_END,
+        select(view.series_id, view.geography_id, view.value, view.revision, view.source_id).where(
+            view.period_start == PERIOD_START, view.period_end == PERIOD_END
         )
     )
-    return {(series_id, geography_id): value for series_id, geography_id, value in rows}
+    return {
+        (series_id, geography_id): LatestValue(value, revision, source_id)
+        for series_id, geography_id, value, revision, source_id in rows
+    }
+
+
+def is_newer_release(new: Source, old: Source) -> bool:
+    """ADR 0021: a revision needs a later download AND a different release label."""
+    return new.retrieved_at > old.retrieved_at and new.release_label != old.release_label
 
 
 def parse_records(
@@ -353,7 +374,8 @@ def ingest_indicator(
 
     # Pass 2: series (one query, one flush), then observations.
     series_by_key = series_for_keys(session, {p.key for p in parsed}, counts)
-    stored = stored_values(session, source.id)
+    latest = latest_values(session)
+    source_cache: dict[int, Source] = {}
     # For counting blanks: which places have a value, per series and per breakdown group.
     places_by_series: dict[int, set[int]] = defaultdict(set)
     places_by_group: dict[BreakdownType | None, set[int]] = defaultdict(set)
@@ -368,15 +390,36 @@ def ingest_indicator(
             continue
         places_by_series[series.id].add(item.geography_id)
 
-        previous = stored.get((series.id, item.geography_id))
+        where = f"{path.name} data[{item.index}]"
+        previous = latest.get((series.id, item.geography_id))
+        revision = 1
         if previous is not None:
-            if previous != item.value:
+            if previous.value == item.value:
+                # Same value (from this or an earlier source): never duplicated.
+                counts.already_present += 1
+                continue
+            if previous.source_id == source.id:
                 raise PlfsIngestError(
-                    f"{path.name} data[{item.index}]: stored value {previous} differs from "
-                    f"{item.value} for the same source; revisions are handled in P10"
+                    f"{where}: stored value {previous.value} differs from {item.value} for the "
+                    "same source; a registered file can't change"
                 )
-            counts.already_present += 1
-            continue
+            if previous.source_id not in source_cache:
+                old_source = session.get(Source, previous.source_id)
+                if old_source is None:
+                    raise PlfsIngestError(f"{where}: source {previous.source_id} not found")
+                source_cache[previous.source_id] = old_source
+            old = source_cache[previous.source_id]
+            if not is_newer_release(source, old):
+                raise PlfsIngestError(
+                    f"{where}: value {item.value} differs from {previous.value} (revision "
+                    f"{previous.revision}, release {old.release_label!r}, retrieved "
+                    f"{old.retrieved_at:%Y-%m-%d}), but this file is not a newer release "
+                    f"(release {source.release_label!r}, retrieved "
+                    f"{source.retrieved_at:%Y-%m-%d}). Register a newer release under its "
+                    "own release label to record a revision (ADR 0021)"
+                )
+            revision = previous.revision + 1
+            counts.revised += 1
         session.add(
             Observation(
                 series_id=series.id,
@@ -390,10 +433,12 @@ def ingest_indicator(
                 locator=api_locator(path, item.index, item.record),
                 report_page=item.location.pdf_page,
                 report_page_label=item.location.printed_page,
+                revision=revision,
             )
         )
-        stored[(series.id, item.geography_id)] = item.value
-        counts.created += 1
+        latest[(series.id, item.geography_id)] = LatestValue(item.value, revision, source.id)
+        if revision == 1:
+            counts.created += 1
 
     # Blanks the API omits: places that have values elsewhere in the same breakdown group
     # but none in this series (e.g. Chandigarh's rural cells).
@@ -431,25 +476,27 @@ def registered_sources(
 def counts_table(report: IngestReport) -> str:
     """Per-indicator counts for the CLI."""
     lines = [
-        f"{'indicator':<9} {'records':>8} {'created':>8} {'present':>8} {'blank':>6} "
-        f"{'unparse':>8} {'series+':>8}"
+        f"{'indicator':<9} {'records':>8} {'created':>8} {'revised':>8} {'present':>8} "
+        f"{'blank':>6} {'unparse':>8} {'series+':>8}"
     ]
     total: Counter[str] = Counter()
     for indicator, c in report.counts.items():
         lines.append(
-            f"{indicator.value:<9} {c.records:>8} {c.created:>8} {c.already_present:>8} "
-            f"{c.blank:>6} {c.unparseable:>8} {c.series_created:>8}"
+            f"{indicator.value:<9} {c.records:>8} {c.created:>8} {c.revised:>8} "
+            f"{c.already_present:>8} {c.blank:>6} {c.unparseable:>8} {c.series_created:>8}"
         )
         total.update(
             records=c.records,
             created=c.created,
+            revised=c.revised,
             present=c.already_present,
             blank=c.blank,
             unparseable=c.unparseable,
             series=c.series_created,
         )
     lines.append(
-        f"{'total':<9} {total['records']:>8} {total['created']:>8} {total['present']:>8} "
-        f"{total['blank']:>6} {total['unparseable']:>8} {total['series']:>8}"
+        f"{'total':<9} {total['records']:>8} {total['created']:>8} {total['revised']:>8} "
+        f"{total['present']:>8} {total['blank']:>6} {total['unparseable']:>8} "
+        f"{total['series']:>8}"
     )
     return "\n".join(lines)
