@@ -77,6 +77,42 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** chance-match shares per rule, in docs/datasets/plfs-chance-match.md (a dataset note, not an eval report)
 
+### P05 follow-up 2 — ADR 0016 refines the chance-match metric and unstated-dimension search
+- **Done-when check:** `make validate-claims && make lint test` →
+  ```
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  33 files already formatted
+  Success: no issues found in 21 source files
+  uv run pytest -q
+  ........................................................................ [ 85%]
+  ............                                                             [100%]
+  84 passed in 6.37s
+  ```
+- **Changed:**
+  - ADR 0016 (new, Accepted). ADR 0012's status is now "Partly superseded by 0016", and the index is updated.
+  - scripts/chance_match.py, rewritten:
+    - false-MISLEADING rate from simulated wrong values (offsets ±0.2 to ±2.0 pp, step 0.1);
+    - the old metric kept for comparison;
+    - a false-SUPPORTED rate for one-at-a-time vs every-combination search.
+  - docs/datasets/plfs-chance-match.md regenerated.
+  - poneglyph/evaluation/claim_file.py:
+    - M3 allowed again; only M6b is disabled;
+    - SUPPORTED evidence may differ from the headline default on at most one unstated dimension;
+    - the CONTRADICTED/MISLEADING framing row is at the default for unstated dimensions;
+    - the `ambiguous` tag goes with NEEDS_CLARIFICATION.
+  - Tests (38 claim-file tests), templates, eval/claims/GUIDE.md (22 claims; M3 slot).
+- **Problems:**
+  1. The new metric needs a claim value that is wrong for its stated cut. Modelled as published value + offset beyond tolerance, from a fixed grid; this grid is a modelling choice recorded in ADR 0016.
+  2. M6b passes "exact match only" on all slices (19.0%) but fails on the core slice (21.6%). ADR 0016 now requires a rule to pass in both scopes, so M6b stays disabled.
+  3. M3 fires only when the age group is stated in words. "Overall rate = youth figure" with no age stated is SUPPORTED by the one-at-a-time search (it reports the 15-29 definition), not MISLEADING. GUIDE.md's M3 slot says so.
+  4. One-at-a-time search still gives 17.0% false SUPPORTED in the worst case (vs 41.1% for every combination). This is to be tracked in the eval.
+- **Decisions:** 0016 Accepted; 0012 partly superseded
+- **Learned:**
+- **Numbers:** chance-match and false-SUPPORTED rates in docs/datasets/plfs-chance-match.md (a dataset note, not an eval report)
+
 ## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
 - **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
   ```

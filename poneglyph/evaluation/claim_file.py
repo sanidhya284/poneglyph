@@ -86,8 +86,8 @@ class MisleadingRule(StrEnum):
     M6B_STATE_AS_NATIONAL = "M6b_state_as_national"
 
 
-# ADR 0012: rules switched off in v1 by the chance-match check. Claims can't expect them.
-DISABLED_RULES_V1 = {MisleadingRule.M3_AGE_GROUP, MisleadingRule.M6B_STATE_AS_NATIONAL}
+# ADR 0016: rules switched off in v1 by the chance-match check. Claims can't expect them.
+DISABLED_RULES_V1 = {MisleadingRule.M6B_STATE_AS_NATIONAL}
 
 # ADR 0012: rules that fire only for a dimension the claim states, and that dimension.
 DIMENSION_OF_RULE = {
@@ -97,6 +97,15 @@ DIMENSION_OF_RULE = {
     MisleadingRule.M5_SEX: "sex",
 }
 DIMENSIONS = ("sex", "sector", "activity_measure", "age_group")
+
+# The report's headline definition (docs/datasets/plfs.md, "Headline definition"):
+# the framing for any dimension a claim doesn't state (ADR 0012/0016).
+HEADLINE_DEFAULT: dict[str, StrEnum] = {
+    "sex": Sex.PERSON,
+    "sector": Sector.RURAL_URBAN,
+    "activity_measure": ActivityMeasure.PS_SS,
+    "age_group": AgeGroup.ALL_AGES,
+}
 
 
 class Tag(StrEnum):
@@ -207,11 +216,20 @@ class ClaimFile(_Strict):
             self._check_rule(self.expected_misleading_rule)
         if self.expected_verdict is ExpectedVerdict.SUPPORTED:
             self._check_row_agrees_with_stated_dimensions(0)
+            self._check_supported_search(0)
+        if self.expected_verdict in (
+            ExpectedVerdict.CONTRADICTED,
+            ExpectedVerdict.MISLEADING_WITHOUT_CONTEXT,
+        ):
+            self._check_framing_row(0)
 
-        has_tag = Tag.OUT_OF_SCOPE in self.tags
-        is_out_of_scope = self.expected_verdict is ExpectedVerdict.OUT_OF_SCOPE
-        if has_tag != is_out_of_scope:
-            raise ValueError("the out_of_scope tag and the OUT_OF_SCOPE verdict go together")
+        pairs = (
+            (Tag.OUT_OF_SCOPE, ExpectedVerdict.OUT_OF_SCOPE),
+            (Tag.AMBIGUOUS, ExpectedVerdict.NEEDS_CLARIFICATION),
+        )
+        for tag, verdict in pairs:
+            if (tag in self.tags) != (self.expected_verdict is verdict):
+                raise ValueError(f"the {tag.value} tag and the {verdict.value} verdict go together")
         return self
 
     def _stated(self, dimension: str) -> object:
@@ -249,4 +267,33 @@ class ClaimFile(_Strict):
         if getattr(self.expected_evidence[1], dimension) == stated:
             raise ValueError(
                 f"expected_evidence.1 (the matched row) must differ from the claim on {dimension}"
+            )
+
+    def _unstated_off_default(self, index: int) -> list[str]:
+        """Unstated dimensions where evidence row `index` is not at the headline default."""
+        row = self.expected_evidence[index]
+        return [
+            dimension
+            for dimension in DIMENSIONS
+            if self._stated(dimension) is None
+            and getattr(row, dimension) != HEADLINE_DEFAULT[dimension]
+        ]
+
+    def _check_supported_search(self, index: int) -> None:
+        """ADR 0016: SUPPORTED varies one unstated dimension at a time from the default."""
+        off = self._unstated_off_default(index)
+        if len(off) > 1:
+            raise ValueError(
+                f"expected_evidence.{index} differs from the headline default on {off}; the "
+                "search varies one unstated dimension at a time (ADR 0016)"
+            )
+
+    def _check_framing_row(self, index: int) -> None:
+        """The framing row has the stated dimensions and the headline default elsewhere."""
+        self._check_row_agrees_with_stated_dimensions(index)
+        off = self._unstated_off_default(index)
+        if off:
+            raise ValueError(
+                f"expected_evidence.{index} is the framing row, so unstated {off} must be at "
+                "the headline default (ADR 0012/0016)"
             )
