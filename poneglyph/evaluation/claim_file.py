@@ -98,8 +98,14 @@ DIMENSION_OF_RULE = {
     MisleadingRule.M5_SEX: "sex",
 }
 DIMENSIONS = ("sex", "sector", "activity_measure", "age_group")
-# ADR 0017: the only dimension searched when unstated (ps+ss first, then CWS).
-SEARCHED_WHEN_UNSTATED = {"activity_measure": {ActivityMeasure.PS_SS, ActivityMeasure.CWS}}
+# Values accepted for an unstated dimension besides the headline default:
+# - activity measure: ps+ss or CWS (ADR 0017);
+# - age group: all ages (report Highlights) or 15+ (press-release headline) (ADR 0018).
+# Unstated sex and sector accept only the headline default.
+SEARCHED_WHEN_UNSTATED: dict[str, set[StrEnum]] = {
+    "activity_measure": {ActivityMeasure.PS_SS, ActivityMeasure.CWS},
+    "age_group": {AgeGroup.ALL_AGES, AgeGroup.AGE_15_PLUS},
+}
 STATED_ONLY_RULES = {MisleadingRule.M2_ACTIVITY_MEASURE}
 
 # The report's headline definition (docs/datasets/plfs.md, "Headline definition"):
@@ -269,9 +275,16 @@ class ClaimFile(_Strict):
             raise ValueError(
                 f"{rule.value} needs two evidence rows: the framing row and the matched row"
             )
-        if getattr(self.expected_evidence[1], dimension) == framed:
+        matched = getattr(self.expected_evidence[1], dimension)
+        if matched == framed:
             raise ValueError(
                 f"expected_evidence.1 (the matched row) must differ from the claim on {dimension}"
+            )
+        if stated is None and matched in SEARCHED_WHEN_UNSTATED.get(dimension, set()):
+            raise ValueError(
+                f"expected_evidence.1 {dimension} '{matched}' is accepted for an unstated "
+                f"{dimension.replace('_', ' ')}, so the claim is SUPPORTED, not {rule.value} "
+                "(ADR 0018)"
             )
 
     def _unstated_off_default(self, index: int) -> list[str]:
@@ -285,8 +298,8 @@ class ClaimFile(_Strict):
         ]
 
     def _check_supported_row(self, index: int) -> None:
-        """ADR 0017: the matched row is at the headline default for unstated sex, sector and
-        age group; an unstated activity measure may be either searched value (ps+ss or CWS)."""
+        """ADR 0017/0018: the matched row is at the headline default for unstated sex and
+        sector; an unstated activity measure or age group may be any accepted value."""
         row = self.expected_evidence[index]
         off = [
             dimension
@@ -296,7 +309,7 @@ class ClaimFile(_Strict):
         if off:
             raise ValueError(
                 f"expected_evidence.{index} must be at the headline default for unstated {off}; "
-                "only the activity measure is searched (ADR 0017)"
+                "only the activity measure and age group are searched (ADR 0017/0018)"
             )
 
     def _check_framing_row(self, index: int) -> None:

@@ -80,6 +80,14 @@ The report's "Highlights" section (PDF pages 17–27, printed xii–xxii) opens:
 
 So the default framing is **ps+ss, all ages, person, rural + urban**. The values themselves are not copied here.
 
+### The press release headlines a different age group: 15 years and above
+MoSPI's PIB press release for this report, "Periodic Labour Force Survey (PLFS) Annual Report, 2025 [January, 2025 – December, 2025]", posted 27 Mar 2026 by PIB Delhi (https://www.pib.gov.in/PressReleasePage.aspx?PRID=2246009&lang=1&reg=3, read 2026-11-22), headlines all three indicators for **persons of age 15 years and above**, in usual status (ps+ss). Its section headings, quoted:
+- **LFPR:** "1. Stable Labour Force Participation Rate (LFPR) for persons of age 15 years and above"
+- **WPR:** "2. Worker Population Ratio (WPR) for persons of age 15 years and above remains sustained"
+- **UR:** "3. Unemployment Rates (UR) reflect stability and improvement for persons of age 15 years and above"
+
+The bullet points above those sections use the same age group, e.g. "Labour Force Participation Rate (LFPR) in usual status (ps+ss) for persons of age 15 years and above …". The release names usual status (ps+ss) throughout. So the report's Highlights lead with all ages, while the press release leads with 15 years and above. ADR 0018 accepts both for a claim that doesn't state an age group.
+
 ## How period and geography are encoded
 - **Period:** every record has `year_type` "Calendar Year", `year` "PLFS 2025" and `frequency` "Annually". Inferred mapping: period_start 2025-01-01, period_end 2025-12-31, period_label "PLFS 2025 (January - December 2025)". The cover says "(JANUARY - DECEMBER 2025)".
 - **Change from earlier rounds:** PDF page 5 (Explanatory Note) says the sampling methodology "was revamped from January 2025". Earlier annual reports used July–June years (e.g. the 2023-24 report covers July 2023–June 2024). Claims comparing 2025 with earlier rounds cross both a period-definition change and a design change.

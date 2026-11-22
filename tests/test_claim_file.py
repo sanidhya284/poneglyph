@@ -284,6 +284,32 @@ def test_ambiguous_tag_goes_with_needs_clarification(tmp_path: Path) -> None:
     assert errors_for(tmp_path / "ok", claim) == []
 
 
+def test_supported_unstated_age_may_match_15_plus(tmp_path: Path) -> None:
+    """ADR 0018: the press release headlines 15+, so an unstated age accepts it too."""
+    claim = valid_claim()
+    claim["expected_fields"]["age_group"] = None
+    claim["expected_evidence"] = [evidence_row(age_group="15_plus")]
+
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_m3_cannot_target_an_accepted_age_when_age_is_unstated(tmp_path: Path) -> None:
+    """ADR 0018: 15+ quoted without an age is SUPPORTED, not MISLEADING."""
+    claim = valid_claim()
+    claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
+    claim["expected_misleading_rule"] = "M3_age_group"
+    claim["tags"] = ["age_group_mismatch"]
+    claim["expected_fields"]["age_group"] = None
+    claim["expected_evidence"] = [
+        evidence_row(age_group="all_ages"),
+        evidence_row(age_group="15_plus"),
+    ]
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("accepted for an unstated age group" in e for e in errors), errors
+
+
 def test_supported_with_unstated_age_cannot_match_another_age(tmp_path: Path) -> None:
     """ADR 0017 replaced ADR 0016's search: this is now MISLEADING (M3), not SUPPORTED."""
     claim = valid_claim()

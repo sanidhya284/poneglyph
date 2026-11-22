@@ -1,6 +1,6 @@
 # 0017. Unstated dimensions mean the headline default; only the activity measure is searched
 
-- Status: Accepted
+- Status: Partly superseded by 0018
 - Date: 2026-11-22
 - Prompt: P05
 - Supersedes: ADR 0016 section 2, the unstated-dimension search. ADR 0016's chance-match metric, threshold and rule statuses still stand. ADR 0012's evaluation order and rule list still stand, except for what this ADR changes about which dimensions M3–M5 fire on.
