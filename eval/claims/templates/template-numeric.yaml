@@ -1,9 +1,9 @@
 # TEMPLATE: a claim that states a number (expected SUPPORTED or CONTRADICTED).
 # Copy to eval/claims/dev/<id>.yaml and replace every TODO. This folder is not validated.
 # Quote every number and period ('4.2', '2025'): unquoted YAML numbers are rejected.
-# null dimension in expected_fields = the claim doesn't state it. The headline default is tried first,
-# then ONE unstated dimension at a time (ADR 0016): the evidence row may differ from the default
-# (ps_ss, all_ages, person, rural_urban) on at most one unstated dimension.
+# null dimension in expected_fields = the claim doesn't state it (ADR 0017): unstated sex, sector
+# and age group MEAN the headline default (person, rural_urban, all_ages); only an unstated
+# activity measure is searched (ps_ss, then cws).
 id: TODO                    # dev-NNNN, must equal the file name
 text: TODO                  # the claim exactly as written, max 500 characters
 expected_verdict: TODO      # SUPPORTED | CONTRADICTED

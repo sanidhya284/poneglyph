@@ -89,7 +89,8 @@ class MisleadingRule(StrEnum):
 # ADR 0016: rules switched off in v1 by the chance-match check. Claims can't expect them.
 DISABLED_RULES_V1 = {MisleadingRule.M6B_STATE_AS_NATIONAL}
 
-# ADR 0012: rules that fire only for a dimension the claim states, and that dimension.
+# ADR 0012/0017: rules that fire on one dimension, and that dimension. M3-M5 fire on a stated
+# or defaulted value; M2 only on a stated activity measure (STATED_ONLY_RULES).
 DIMENSION_OF_RULE = {
     MisleadingRule.M2_ACTIVITY_MEASURE: "activity_measure",
     MisleadingRule.M3_AGE_GROUP: "age_group",
@@ -97,6 +98,9 @@ DIMENSION_OF_RULE = {
     MisleadingRule.M5_SEX: "sex",
 }
 DIMENSIONS = ("sex", "sector", "activity_measure", "age_group")
+# ADR 0017: the only dimension searched when unstated (ps+ss first, then CWS).
+SEARCHED_WHEN_UNSTATED = {"activity_measure": {ActivityMeasure.PS_SS, ActivityMeasure.CWS}}
+STATED_ONLY_RULES = {MisleadingRule.M2_ACTIVITY_MEASURE}
 
 # The report's headline definition (docs/datasets/plfs.md, "Headline definition"):
 # the framing for any dimension a claim doesn't state (ADR 0012/0016).
@@ -216,7 +220,7 @@ class ClaimFile(_Strict):
             self._check_rule(self.expected_misleading_rule)
         if self.expected_verdict is ExpectedVerdict.SUPPORTED:
             self._check_row_agrees_with_stated_dimensions(0)
-            self._check_supported_search(0)
+            self._check_supported_row(0)
         if self.expected_verdict in (
             ExpectedVerdict.CONTRADICTED,
             ExpectedVerdict.MISLEADING_WITHOUT_CONTEXT,
@@ -250,21 +254,22 @@ class ClaimFile(_Strict):
     def _check_rule(self, rule: MisleadingRule) -> None:
         """Consistency between the expected misleading rule and the claim (ADR 0012)."""
         if rule in DISABLED_RULES_V1:
-            raise ValueError(f"expected_misleading_rule {rule.value} is disabled in v1 (ADR 0012)")
+            raise ValueError(f"expected_misleading_rule {rule.value} is disabled in v1 (ADR 0016)")
         if rule is MisleadingRule.M1_DESIGN_CHANGE and self.expected_fields.baseline_period is None:
             raise ValueError("M1_design_change needs expected_fields.baseline_period")
         dimension = DIMENSION_OF_RULE.get(rule)
         if dimension is None:
             return
         stated = self._stated(dimension)
-        if stated is None:
+        if stated is None and rule in STATED_ONLY_RULES:
             raise ValueError(f"{rule.value} only fires when the claim states {dimension}")
+        # ADR 0017: an unstated dimension means the headline default.
+        framed = stated if stated is not None else HEADLINE_DEFAULT[dimension]
         if len(self.expected_evidence) < 2:
             raise ValueError(
                 f"{rule.value} needs two evidence rows: the framing row and the matched row"
             )
-        self._check_row_agrees_with_stated_dimensions(0)
-        if getattr(self.expected_evidence[1], dimension) == stated:
+        if getattr(self.expected_evidence[1], dimension) == framed:
             raise ValueError(
                 f"expected_evidence.1 (the matched row) must differ from the claim on {dimension}"
             )
@@ -279,13 +284,19 @@ class ClaimFile(_Strict):
             and getattr(row, dimension) != HEADLINE_DEFAULT[dimension]
         ]
 
-    def _check_supported_search(self, index: int) -> None:
-        """ADR 0016: SUPPORTED varies one unstated dimension at a time from the default."""
-        off = self._unstated_off_default(index)
-        if len(off) > 1:
+    def _check_supported_row(self, index: int) -> None:
+        """ADR 0017: the matched row is at the headline default for unstated sex, sector and
+        age group; an unstated activity measure may be either searched value (ps+ss or CWS)."""
+        row = self.expected_evidence[index]
+        off = [
+            dimension
+            for dimension in self._unstated_off_default(index)
+            if getattr(row, dimension) not in SEARCHED_WHEN_UNSTATED.get(dimension, set())
+        ]
+        if off:
             raise ValueError(
-                f"expected_evidence.{index} differs from the headline default on {off}; the "
-                "search varies one unstated dimension at a time (ADR 0016)"
+                f"expected_evidence.{index} must be at the headline default for unstated {off}; "
+                "only the activity measure is searched (ADR 0017)"
             )
 
     def _check_framing_row(self, index: int) -> None:
@@ -295,5 +306,5 @@ class ClaimFile(_Strict):
         if off:
             raise ValueError(
                 f"expected_evidence.{index} is the framing row, so unstated {off} must be at "
-                "the headline default (ADR 0012/0016)"
+                "the headline default (ADR 0017)"
             )

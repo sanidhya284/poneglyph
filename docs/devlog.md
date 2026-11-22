@@ -113,6 +113,36 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** chance-match and false-SUPPORTED rates in docs/datasets/plfs-chance-match.md (a dataset note, not an eval report)
 
+### P05 follow-up 3 — ADR 0017: unstated dimensions default to the headline, except activity measure
+- **Done-when check:** `make validate-claims && make lint test` →
+  ```
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  33 files already formatted
+  Success: no issues found in 21 source files
+  uv run pytest -q
+  ........................................................................ [ 82%]
+  ...............                                                          [100%]
+  87 passed in 5.57s
+  ```
+- **Changed:**
+  - ADR 0017 (new, Accepted). ADR 0016's status is now "Partly superseded by 0017", and the index is updated.
+  - scripts/chance_match.py: new measurements for the activity-measure-only search (section 3 row) and for M3/M4/M5 firing on defaulted dimensions (section 4). docs/datasets/plfs-chance-match.md regenerated.
+  - poneglyph/evaluation/claim_file.py:
+    - M3–M5 accept a defaulted dimension;
+    - M2 still needs a stated measure;
+    - SUPPORTED rows are at the default for unstated sex, sector and age (the activity measure may be ps+ss or CWS).
+  - Tests updated first (41 claim-file tests), then the validator. Templates and GUIDE.md: the M3 slot is now the natural "youth figure quoted as the rate" pattern; SUPPORTED slot 4 now tests the activity-measure search.
+- **Problems:**
+  1. **The gate ran first.** M3/M4/M5 on defaulted dimensions came out at 3.7% / 7.5% / 3.7% (all under 20%), so the rest of the change went ahead. False SUPPORTED is 3.7% with activity-measure-only search, vs 17.0% (one at a time) and 41.1% (every combination).
+  2. Correct claims quoting the LFPR/WPR "15 years and above" figure without saying so become M3. This is recorded in ADR 0017's consequences, with a revisit trigger.
+  3. A variable name was reused in the script (`values`, already a list of strings), and mypy caught it.
+- **Decisions:** 0017 Accepted; 0016 partly superseded
+- **Learned:**
+- **Numbers:** rates in docs/datasets/plfs-chance-match.md, sections 3–4 (a dataset note, not an eval report)
+
 ## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
 - **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
   ```
