@@ -6,6 +6,7 @@ Migrations in poneglyph/db/migrations are generated from these and reviewed by h
 
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from sqlalchemy import (
     CHAR,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     MetaData,
     Numeric,
@@ -24,6 +26,15 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from poneglyph.dimensions import (
+    ActivityMeasure,
+    AgeGroup,
+    BreakdownType,
+    Indicator,
+    Sector,
+    Sex,
+)
 
 # Predictable constraint/index names, so later migrations can refer to them by name.
 NAMING_CONVENTION = {
@@ -45,6 +56,11 @@ def _in_list(column: str, values: tuple[str, ...]) -> str:
     """SQL fragment `column IN ('a', 'b')` for CHECK constraints (constant values only)."""
     quoted = ", ".join(f"'{value}'" for value in values)
     return f"{column} IN ({quoted})"
+
+
+def _values(enum: type[StrEnum]) -> tuple[str, ...]:
+    """All values of a dimension enum, for CHECK constraints."""
+    return tuple(member.value for member in enum)
 
 
 class Base(DeclarativeBase):
@@ -83,14 +99,63 @@ class Series(Base):
     """
 
     __tablename__ = "series"
+    __table_args__ = (
+        CheckConstraint(
+            f"indicator IS NULL OR {_in_list('indicator', _values(Indicator))}",
+            name="indicator_allowed",
+        ),
+        CheckConstraint(
+            "activity_measure IS NULL OR "
+            + _in_list("activity_measure", (ActivityMeasure.PS_SS, ActivityMeasure.CWS)),
+            name="activity_measure_allowed",
+        ),
+        CheckConstraint(
+            f"age_group IS NULL OR {_in_list('age_group', _values(AgeGroup))}",
+            name="age_group_allowed",
+        ),
+        CheckConstraint(f"sex IS NULL OR {_in_list('sex', _values(Sex))}", name="sex_allowed"),
+        CheckConstraint(
+            f"sector IS NULL OR {_in_list('sector', _values(Sector))}", name="sector_allowed"
+        ),
+        CheckConstraint(
+            f"breakdown_type IS NULL OR {_in_list('breakdown_type', _values(BreakdownType))}",
+            name="breakdown_type_allowed",
+        ),
+        CheckConstraint(
+            "(breakdown_type IS NULL) = (breakdown_value IS NULL)", name="breakdown_pair"
+        ),
+        # ADR 0020: one series per dimension combination. NULLS NOT DISTINCT so a missing
+        # breakdown counts as a value; partial, so series without dimensions don't collide.
+        Index(
+            "uq_series_dimensions",
+            "indicator",
+            "activity_measure",
+            "age_group",
+            "sex",
+            "sector",
+            "breakdown_type",
+            "breakdown_value",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+            postgresql_where=text("indicator IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    code: Mapped[str] = mapped_column(Text, unique=True)
+    code: Mapped[str] = mapped_column(Text, unique=True)  # readable label, never parsed
     name: Mapped[str] = mapped_column(Text)
     unit: Mapped[str] = mapped_column(Text)
     definition_text: Mapped[str] = mapped_column(Text)
     population: Mapped[str | None] = mapped_column(Text)
     method_notes: Mapped[str | None] = mapped_column(Text)
+    # Dimensions as columns (ADR 0020). Nullable so other datasets can omit them.
+    indicator: Mapped[str | None] = mapped_column(Text)
+    activity_measure: Mapped[str | None] = mapped_column(Text)
+    age_group: Mapped[str | None] = mapped_column(Text)
+    sex: Mapped[str | None] = mapped_column(Text)
+    sector: Mapped[str | None] = mapped_column(Text)
+    breakdown_type: Mapped[str | None] = mapped_column(Text)
+    breakdown_value: Mapped[str | None] = mapped_column(Text)
 
 
 class Geography(Base):
@@ -160,6 +225,9 @@ class Observation(Base):
     ci_high: Mapped[Decimal | None] = mapped_column(Numeric)
     source_table: Mapped[str] = mapped_column(Text)
     locator: Mapped[str] = mapped_column(Text)
+    # Second locator (P08): the report page the value is printed on, so users can check it.
+    report_page: Mapped[int | None] = mapped_column(Integer)  # PDF page number
+    report_page_label: Mapped[str | None] = mapped_column(Text)  # printed page, e.g. "A-77"
     revision: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

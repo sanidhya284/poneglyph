@@ -55,10 +55,12 @@ Users must be able to check a value in the report, so P08 stores two locators pe
 | all three | religion set (All India, PS+SS, age 15+ and all ages) | Table (50) LFPR, WPR and UR by usual status (ps+ss) for major religious groups, all-India | religion: Hinduism, Islam, Christianity, Sikhism, all | 365–369 | A-288–A-292 |
 
 Notes on the map:
-- **Verified pages vs inferred order.**
-  - Every page range and table number above was read from the page headings.
-  - The page order *within* Tables 16.0–18.0 and 30–32 (by age group) and 48/50 (by group) was read from each page.
-  - For Tables 22–24 the sector × sex order was checked on pages 202 (rural male), 203 (rural female), 205 (urban male) and 210 (rural+urban person). That order (rural male, female, person; urban …; rural + urban …) is **inferred** for the other pages and must be confirmed by P08 golden tests.
+- **Every page verified (2026-11-22).** Every page range and table number above was read from the page headings, and the order within each table was read from every page:
+  - Tables 16.0–18.0 (by age: 15-29, 15-59, 15 years and above, all ages) and 30–32 (15 years and above, all ages);
+  - Tables 48/50 (by group);
+  - all 27 pages of Tables 22–24 (rural male, female, persons; urban …; rural+urban …).
+
+  Nothing in the map is inferred. `poneglyph/ingest/plfs_report_map.py` encodes this map; printed page "A-n" = PDF page − 77.
 - In Tables 48 and 50 each page has the three indicators as rows (LFPR, WPR, UR for "persons of age 15 years and above" and "persons of all age") and sector × sex as columns.
 - **Values duplicated across slices.** The "all" page of Table 48 or 50 repeats the overall All India totals. In the API those values appear three times: under `socialGroup: "all"`, under `religion: "all"`, and in the AgeGroup-only slice.
 - **Tables not in the API.** The report also has usual principal status (ps) only tables: (16.1) p146, (17.1) p151, (18.1) p156, all ages. The API's `weekly_status` has only PS+SS and CWS, so these have no API rows.
@@ -89,7 +91,9 @@ MoSPI's PIB press release for this report, "Periodic Labour Force Survey (PLFS) 
 The bullet points above those sections use the same age group, e.g. "Labour Force Participation Rate (LFPR) in usual status (ps+ss) for persons of age 15 years and above …". The release names usual status (ps+ss) throughout. So the report's Highlights lead with all ages, while the press release leads with 15 years and above. ADR 0018 accepts both for a claim that doesn't state an age group.
 
 ## How period and geography are encoded
-- **Period:** every record has `year_type` "Calendar Year", `year` "PLFS 2025" and `frequency` "Annually". Inferred mapping: period_start 2025-01-01, period_end 2025-12-31, period_label "PLFS 2025 (January - December 2025)". The cover says "(JANUARY - DECEMBER 2025)".
+- **Period:** every record has `year_type` "Calendar Year", `year` "PLFS 2025" and `frequency` "Annually". The report defines the survey period on PDF page 32: "…the current Annual Report of the Periodic Labour Force Survey is being brought out using data collected during the survey period January–December 2025". PDF page 5 adds that the survey period "has been shifted from the usual July-June cycle to January-December cycle, with effect from 2025".
+  - Observations are stored with period_start 2025-01-01, period_end 2025-12-31 and period_label "January–December 2025".
+  - The ingester accepts only `year_type` "Calendar Year" with `year` "PLFS 2025". Anything else is counted as unparseable.
 - **Change from earlier rounds:** PDF page 5 (Explanatory Note) says the sampling methodology "was revamped from January 2025". Earlier annual reports used July–June years (e.g. the 2023-24 report covers July 2023–June 2024). Claims comparing 2025 with earlier rounds cross both a period-definition change and a design change.
 - **Geography:** `state` has 37 distinct values: "All India" plus 36 States/UTs. Manipur is present.
 - **Spellings differ between the API and the PDF.** For example:
@@ -123,6 +127,14 @@ P07 (geographies; `poneglyph/ingest/geographies.py`):
 - **The PDF spells seven geography names differently from the API:** "Andaman & N. Island", "all India", "all-India", "Tamilnadu", "D & N. Haveli & Daman & Diu", "Puduchery", "Jammu&Kashmir". Found by scanning the first column of the State/UT tables. Each is stored as an alias; covered by `test_every_pdf_spelling_resolves_to_the_same_row_as_its_api_name`.
 - **One table row wraps across two lines** in the PDF extraction ("Dadra & Nagar Haveli &" + "Daman & Diu"), which looks like a separate name. It's not a spelling and is not stored as an alias; a PDF parser must join wrapped rows.
 - **Several spellings normalise to one alias** ("All India", "all India", "all-India"; "Jammu & Kashmir", "Jammu&Kashmir"). The loader stores each alias once. Detected by `test_loading_twice_creates_nothing_new`.
+
+P08 (PLFS ingestion; `poneglyph/ingest/plfs.py`):
+- **Education rows have `AgeGroup` null in the API.** Tables 22–24 are titled "…for persons of age 15 years and above…", so these rows are stored with age group `15_plus`. Detected by inspection; covered by `test_education_rows_are_stored_as_age_15_plus`.
+- **Zero is written both "0.0" and "0".** The API's dropped trailing ".0" also applies to zero, so a test counting only "0.0" strings under-counted Mizoram's zeros (43 vs 46). Values are compared as Decimal; both are stored as zero. Detected by `test_published_zero_is_stored_as_a_value`.
+- **Blank cells are absent from the API, not empty.** Blanks are counted per indicator as places with values in the same breakdown group but none in a series. The full data gives 18 per indicator, all of them Chandigarh's rural cells.
+- **Labels are mapped with explicit tables:** "PS+SS" / "CWS"; "15-29 years", "15-59 years", "15 years and above", "All ages"; "rural + urban" → rural_urban; and so on. An unknown label is unparseable. The full data has 0 unparseable records out of 16,470.
+- **Golden check (P09):** 20 cells read from the PDF (tests/golden/plfs.yaml), including the Chandigarh rural blank and a published 0.0 (Mizoram rural female UR 15+), all match the ingested values exactly. No API/PDF disagreement was found in those cells.
+- **"Tamilnadu" is not used everywhere.** The main State/UT tables (16.0–18.0, 30–32) print "Tamil Nadu"; "Tamilnadu" appears in other tables (e.g. from PDF page 317). Golden cells use the spelling printed on their page.
 
 ## Parsing difficulty
 - **API JSON: easy.** Tidy long format, one value per record, no duplicate keys (checked on the full key of state, gender, sector, AgeGroup, weekly_status, religion, socialGroup and General_Education), all values numeric strings. Work needed: choosing slices, state-name aliases, and string-to-Decimal.

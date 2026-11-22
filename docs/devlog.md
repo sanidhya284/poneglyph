@@ -11,6 +11,81 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-23 · P08+P09 — PLFS ingestion with dimension columns, golden values from the PDF
+- **Done-when check:** `make migrate`, `make ingest` (first run, full data), `make ingest` again, `make lint test`, `make test-full` →
+  ```
+  $ make migrate
+  docker compose exec -T api alembic upgrade head
+  INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, series dimensions and report locator
+  $ make ingest   # first run (output trimmed to its last lines: register/geographies only reused rows)
+  6 file(s): 0 created, 6 reused
+  uv run poneglyph ingest geographies
+  geographies: 0 created, 37 already present; aliases: 0 created, 41 already present
+  uv run poneglyph ingest plfs
+  indicator  records  created  present  blank  unparse  series+
+  LFPR          5490     5490        0     18        0      324
+  WPR           5490     5490        0     18        0      324
+  UR            5490     5490        0     18        0      324
+  total        16470    16470        0     54        0      972
+  $ make ingest   # second run
+  uv run poneglyph ingest register
+  reused   source    1  data/raw/plfs/plfs_2025_annual_report_rev.pdf
+  reused   source    2  data/raw/plfs/plfs_2025_annual_lfpr.json
+  reused   source    3  data/raw/plfs/plfs_2025_annual_wpr.json
+  reused   source    4  data/raw/plfs/plfs_2025_annual_ur.json
+  reused   source    5  data/raw/nfhs/nfhs6_factsheets_india_states.pdf
+  reused   source    6  data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json
+  6 file(s): 0 created, 6 reused
+  uv run poneglyph ingest geographies
+  geographies: 0 created, 37 already present; aliases: 0 created, 41 already present
+  uv run poneglyph ingest plfs
+  indicator  records  created  present  blank  unparse  series+
+  LFPR          5490        0     5490     18        0        0
+  WPR           5490        0     5490     18        0        0
+  UR            5490        0     5490     18        0        0
+  total        16470        0    16470     54        0        0
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  51 files already formatted
+  Success: no issues found in 32 source files
+  uv run pytest -q -m "not fulldata"
+  ........................................................................ [ 52%]
+  ..................................................................       [100%]
+  138 passed, 21 deselected in 25.34s
+  $ make test-full
+  uv run pytest -q
+  ........................................................................ [ 45%]
+  ........................................................................ [ 90%]
+  ...............                                                          [100%]
+  159 passed in 31.26s
+  ```
+  After both runs the dev database has 972 series and 16,470 observations. **Running `make ingest` twice leaves the counts unchanged**, so there's nothing to carry to P10 on that front.
+- **Changed:**
+  - **Schema:**
+    - migration 0003 (additive): `series` dimension columns (indicator, activity_measure, age_group, sex, sector, breakdown_type, breakdown_value) with CHECK constraints and a partial `NULLS NOT DISTINCT` unique index;
+    - `observations.report_page` / `report_page_label`;
+    - ADR 0020.
+  - **poneglyph/dimensions.py (new):** the shared vocabulary; claim_file imports it, with no behaviour change.
+  - **poneglyph/ingest/plfs_report_map.py (new):** the verified table/page map.
+  - **poneglyph/ingest/plfs.py (new):**
+    - two passes: map labels, then series (one query, one flush) and observations;
+    - Decimal values; blanks counted and never stored; unparseable records logged and counted;
+    - idempotent; a changed value from the same source is refused.
+  - **CLI and make:** `poneglyph ingest plfs`; `make ingest` = register + geographies + plfs.
+  - **P09:** scripts/read_golden_cells.py writes tests/golden/plfs.yaml (20 cells read from the PDF with pdfplumber and cross-checked against the page text), tested by tests/test_plfs_golden.py (`fulldata`).
+  - **Tests:** tests/test_plfs_ingest.py (16 fixture tests); migration tests cover 0003.
+  - **Docs:** plfs.md (period citation, the page map now fully verified with no inferred pages, P08 parsing gotchas), README, CLAUDE.md Layout.
+- **Problems:**
+  1. **Slow fixture tests (63 s for 16 tests).** Each new series did a SELECT and a flush (972 round trips). Reworked into two passes with one series query and one flush: 12 s.
+  2. **My test under-counted Mizoram's zeros (43 vs 46).** The API also writes zero as "0" (the dropped-".0" quirk). The test now compares as Decimal; the ingester was already right.
+  3. **"Tamilnadu" isn't what the main tables print.** They say "Tamil Nadu"; the golden reader failed loudly on the wrong label and the cell now uses the printed spelling.
+  4. **Autogenerate missed the CHECK constraints** on the existing `series` table. They were added by hand in 0003; the models-match test confirms the result.
+  5. **Golden values:** 20 of 20 match exactly, including the Chandigarh rural blank and a published 0.0. No API/PDF disagreement to report.
+- **Decisions:** 0020 (series dimensions as columns)
+- **Learned:**
+- **Numbers:** none (row counts above are command output, not eval results)
+
 ## 2026-11-22 · P06+P07 — Source registry and geographies
 - **Done-when check:** migrate, register twice, load geographies twice, the refusal and scan tests, then `make validate-claims` and `make lint test` (alembic's two context lines trimmed; everything else verbatim) →
   ```

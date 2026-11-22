@@ -1,0 +1,305 @@
+# P09 golden values, read from data/raw/plfs/plfs_2025_annual_report_rev.pdf
+# (sha256 134bf2de5e4b1142d3bae4899c90ec5be3bf5ec03a2ff4b3f7b0bba34eee0da7) by
+# scripts/read_golden_cells.py: pdfplumber table cell, cross-checked against the page
+# text. Not from the API. value null = blank cell (no observation expected).
+# `place` is the row label as printed; `column` is the table's column number.
+- id: g01
+  pdf_page: 152
+  printed_page: A-75
+  table: Table (18.0)
+  row: Bihar
+  column: (6) urban female
+  value: '54.2'
+  place: Bihar
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: 15-29
+  sector: urban
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g02
+  pdf_page: 152
+  printed_page: A-75
+  table: Table (18.0)
+  row: all India
+  column: (10) rural_urban person
+  value: '9.9'
+  place: all India
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: 15-29
+  sector: rural_urban
+  sex: person
+  breakdown_type: null
+  breakdown_value: null
+- id: g03
+  pdf_page: 152
+  printed_page: A-75
+  table: Table (18.0)
+  row: Chandigarh
+  column: (2) rural male
+  value: null
+  place: Chandigarh
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: 15-29
+  sector: rural
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g04
+  pdf_page: 143
+  printed_page: A-66
+  table: Table (16.0)
+  row: Kerala
+  column: (2) rural male
+  value: '80.9'
+  place: Kerala
+  indicator: LFPR
+  activity_measure: ps_ss
+  age_group: 15-59
+  sector: rural
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g05
+  pdf_page: 145
+  printed_page: A-68
+  table: Table (16.0)
+  row: Goa
+  column: (7) urban person
+  value: '44.3'
+  place: Goa
+  indicator: LFPR
+  activity_measure: ps_ss
+  age_group: all_ages
+  sector: urban
+  sex: person
+  breakdown_type: null
+  breakdown_value: null
+- id: g06
+  pdf_page: 149
+  printed_page: A-72
+  table: Table (17.0)
+  row: Gujarat
+  column: (3) rural female
+  value: '56.1'
+  place: Gujarat
+  indicator: WPR
+  activity_measure: ps_ss
+  age_group: 15_plus
+  sector: rural
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g07
+  pdf_page: 150
+  printed_page: A-73
+  table: Table (17.0)
+  row: Tamil Nadu
+  column: (8) rural_urban male
+  value: '60.1'
+  place: Tamil Nadu
+  indicator: WPR
+  activity_measure: ps_ss
+  age_group: all_ages
+  sector: rural_urban
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g08
+  pdf_page: 154
+  printed_page: A-77
+  table: Table (18.0)
+  row: Mizoram
+  column: (3) rural female
+  value: '0.0'
+  place: Mizoram
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: 15_plus
+  sector: rural
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g09
+  pdf_page: 155
+  printed_page: A-78
+  table: Table (18.0)
+  row: Delhi
+  column: (5) urban male
+  value: '5.8'
+  place: Delhi
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: all_ages
+  sector: urban
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g10
+  pdf_page: 275
+  printed_page: A-198
+  table: Table (30)
+  row: Punjab
+  column: (3) rural female
+  value: '30.7'
+  place: Punjab
+  indicator: LFPR
+  activity_measure: cws
+  age_group: 15_plus
+  sector: rural
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g11
+  pdf_page: 276
+  printed_page: A-199
+  table: Table (30)
+  row: all India
+  column: (7) urban person
+  value: '40.2'
+  place: all India
+  indicator: LFPR
+  activity_measure: cws
+  age_group: all_ages
+  sector: urban
+  sex: person
+  breakdown_type: null
+  breakdown_value: null
+- id: g12
+  pdf_page: 277
+  printed_page: A-200
+  table: Table (31)
+  row: Assam
+  column: (9) rural_urban female
+  value: '36.8'
+  place: Assam
+  indicator: WPR
+  activity_measure: cws
+  age_group: 15_plus
+  sector: rural_urban
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g13
+  pdf_page: 280
+  printed_page: A-203
+  table: Table (32)
+  row: Kerala
+  column: (6) urban female
+  value: '9.0'
+  place: Kerala
+  indicator: UR
+  activity_measure: cws
+  age_group: all_ages
+  sector: urban
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g14
+  pdf_page: 279
+  printed_page: A-202
+  table: Table (32)
+  row: Andhra Pradesh
+  column: (2) rural male
+  value: '6.4'
+  place: Andhra Pradesh
+  indicator: UR
+  activity_measure: cws
+  age_group: 15_plus
+  sector: rural
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g15
+  pdf_page: 142
+  printed_page: A-65
+  table: Table (16.0)
+  row: Jharkhand
+  column: (6) urban female
+  value: '16.1'
+  place: Jharkhand
+  indicator: LFPR
+  activity_measure: ps_ss
+  age_group: 15-29
+  sector: urban
+  sex: female
+  breakdown_type: null
+  breakdown_value: null
+- id: g16
+  pdf_page: 148
+  printed_page: A-71
+  table: Table (17.0)
+  row: Haryana
+  column: (10) rural_urban person
+  value: '53.0'
+  place: Haryana
+  indicator: WPR
+  activity_measure: ps_ss
+  age_group: 15-59
+  sector: rural_urban
+  sex: person
+  breakdown_type: null
+  breakdown_value: null
+- id: g17
+  pdf_page: 153
+  printed_page: A-76
+  table: Table (18.0)
+  row: Telangana
+  column: (7) urban person
+  value: '7.1'
+  place: Telangana
+  indicator: UR
+  activity_measure: ps_ss
+  age_group: 15-59
+  sector: urban
+  sex: person
+  breakdown_type: null
+  breakdown_value: null
+- id: g18
+  pdf_page: 276
+  printed_page: A-199
+  table: Table (30)
+  row: Andaman & N. Island
+  column: (8) rural_urban male
+  value: '65.6'
+  place: Andaman & N. Island
+  indicator: LFPR
+  activity_measure: cws
+  age_group: all_ages
+  sector: rural_urban
+  sex: male
+  breakdown_type: null
+  breakdown_value: null
+- id: g19
+  pdf_page: 215
+  printed_page: A-138
+  table: Table (23)
+  row: Bihar
+  column: (5) secondary
+  value: '5.6'
+  place: Bihar
+  indicator: WPR
+  sector: urban
+  sex: female
+  activity_measure: ps_ss
+  age_group: 15_plus
+  breakdown_type: education
+  breakdown_value: 4.secondary
+- id: g20
+  pdf_page: 360
+  printed_page: A-283
+  table: Table (48)
+  row: Labour Force Participation Rate (LFPR) for persons of 15 years and above
+  column: (10) rural_urban person
+  value: '61.3'
+  place: all India
+  indicator: LFPR
+  activity_measure: ps_ss
+  age_group: 15_plus
+  sector: rural_urban
+  sex: person
+  breakdown_type: social_group
+  breakdown_value: scheduled caste

@@ -13,6 +13,7 @@ from typing import Any, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from poneglyph.config import Settings
+from poneglyph.dimensions import ActivityMeasure, AgeGroup, Sector, Sex
 
 # Same limit the API will apply to pasted claims (Settings.max_claim_chars default).
 MAX_CLAIM_CHARS: int = Settings.model_fields["max_claim_chars"].default
@@ -45,33 +46,6 @@ class Comparison(StrEnum):
     DECREASED = "decreased"
     HIGHEST = "highest"
     LOWEST = "lowest"
-
-
-class Sex(StrEnum):
-    MALE = "male"
-    FEMALE = "female"
-    PERSON = "person"
-
-
-class Sector(StrEnum):
-    RURAL = "rural"
-    URBAN = "urban"
-    RURAL_URBAN = "rural_urban"
-
-
-class ActivityMeasure(StrEnum):
-    """ps_ss and cws are in the API; ps (principal status only) is only in the report."""
-
-    PS_SS = "ps_ss"
-    CWS = "cws"
-    PS = "ps"
-
-
-class AgeGroup(StrEnum):
-    AGE_15_29 = "15-29"
-    AGE_15_59 = "15-59"
-    AGE_15_PLUS = "15_plus"
-    ALL_AGES = "all_ages"
 
 
 class MisleadingRule(StrEnum):
