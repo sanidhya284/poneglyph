@@ -15,7 +15,8 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0009 | [Security and privacy](0009-security-and-privacy.md) | Accepted | 2026-11-21 | design |
 | 0010 | [Database schema: exact numbers, append-only observations, period ranges](0010-database-schema.md) | Accepted | 2026-11-21 | P03 |
 | 0011 | [First two datasets: PLFS 2025 annual (A); dataset B open](0011-dataset-choice.md) | Accepted (A); B open | 2026-11-21 | P04 |
-| 0012 | [MISLEADING_WITHOUT_CONTEXT from a closed list of deterministic rules](0012-misleading-rules.md) | Accepted | 2026-11-22 | P05 |
+| 0012 | [MISLEADING_WITHOUT_CONTEXT from a closed list of deterministic rules](0012-misleading-rules.md) | Partly superseded by 0016 | 2026-11-22 | P05 |
 | 0013 | LLM provider: hosted vs Ollama | Planned | | P11 |
 | 0014 | Verdict tolerance | Planned | | P16 |
 | 0015 | [Synchronous SQLAlchemy and plain `def` endpoints](0015-sync-database-access.md) | Accepted | 2026-11-21 | P02 |
+| 0016 | [Refinements to misleading rules: chance-match metric and unstated-dimension search](0016-misleading-rules-refinements.md) | Accepted | 2026-11-22 | P05 |

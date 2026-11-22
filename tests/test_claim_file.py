@@ -166,7 +166,7 @@ def test_dimension_rule_matched_row_must_differ_on_that_dimension(tmp_path: Path
     assert any("must differ from the claim on sector" in e for e in errors), errors
 
 
-@pytest.mark.parametrize("rule", ["M3_age_group", "M6b_state_as_national"])
+@pytest.mark.parametrize("rule", ["M6b_state_as_national"])
 def test_rules_disabled_in_v1_are_rejected(tmp_path: Path, rule: str) -> None:
     claim = misleading_sector_claim()
     claim["expected_misleading_rule"] = rule
@@ -174,6 +174,21 @@ def test_rules_disabled_in_v1_are_rejected(tmp_path: Path, rule: str) -> None:
     errors = errors_for(tmp_path, claim)
 
     assert any("disabled in v1" in e for e in errors), errors
+
+
+def test_age_group_rule_is_enabled_again(tmp_path: Path) -> None:
+    """ADR 0016 re-enabled M3: youth rate stated, number is the all-ages figure."""
+    claim = valid_claim()
+    claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
+    claim["expected_misleading_rule"] = "M3_age_group"
+    claim["tags"] = ["age_group_mismatch"]
+    claim["expected_fields"]["age_group"] = "15-29"
+    claim["expected_evidence"] = [
+        evidence_row(age_group="15-29"),
+        evidence_row(age_group="all_ages"),
+    ]
+
+    assert errors_for(tmp_path, claim) == []
 
 
 def test_design_change_rule_needs_baseline_period(tmp_path: Path) -> None:
@@ -192,6 +207,35 @@ def test_supported_evidence_must_agree_with_stated_dimensions(tmp_path: Path) ->
     errors = errors_for(tmp_path, claim)
 
     assert any("disagrees with the claim's stated sex" in e for e in errors), errors
+
+
+def test_supported_may_vary_only_one_unstated_dimension(tmp_path: Path) -> None:
+    claim = valid_claim()  # sex and sector unstated
+    claim["expected_evidence"] = [evidence_row(sex="female", sector="urban")]
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("one unstated dimension at a time" in e for e in errors), errors
+
+
+def test_contradicted_framing_row_uses_headline_default_for_unstated(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_verdict"] = "CONTRADICTED"
+    claim["expected_evidence"] = [evidence_row(sector="urban")]  # sector unstated
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("headline default" in e for e in errors), errors
+
+
+def test_ambiguous_tag_goes_with_needs_clarification(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_verdict"] = "NEEDS_CLARIFICATION"
+    claim["expected_evidence"] = []
+    assert errors_for(tmp_path, claim) != []  # NEEDS_CLARIFICATION without the tag
+
+    claim["tags"] = ["ambiguous"]
+    assert errors_for(tmp_path / "ok", claim) == []
 
 
 def test_supported_via_unstated_dimension_records_matched_definition(tmp_path: Path) -> None:
