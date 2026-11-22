@@ -1,7 +1,7 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api migrate reset-db test lint ingest eval-smoke eval validate-claims
+.PHONY: up down api migrate reset-db test test-full lint ingest eval-smoke eval validate-claims
 
 up:  ## build and start db + api, wait until both are healthy
 	docker compose up -d --build --wait
@@ -24,7 +24,10 @@ reset-db:  ## DEV ONLY: wipe the local db volume, start, migrate
 	$(MAKE) up
 	$(MAKE) migrate
 
-test:  ## run the test suite
+test:  ## run the test suite on committed fixtures (no data/raw needed)
+	uv run pytest -q -m "not fulldata"
+
+test-full:  ## run every test, including those that need the full raw files in data/raw
 	uv run pytest -q
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)

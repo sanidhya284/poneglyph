@@ -19,7 +19,8 @@ never that it is false.
 | `make reset-db` | **Dev only.** Delete the local database volume, start, migrate. Refuses unless `PONEGLYPH_ENV=dev` and `DATABASE_URL` is localhost |
 | `uv run poneglyph ingest register` | Register every file in `data/raw/manifest.json` in `sources` (SHA-256 recomputed; a changed file or a reused path is refused) |
 | `uv run poneglyph ingest geographies` | Load India and every State/UT from the PLFS API files, with levels and aliases (ADR 0019) |
-| `make test` | Run the test suite |
+| `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
+| `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
 | `make ingest` | Ingest datasets listed in `data/raw/manifest.json` (from P08) |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |

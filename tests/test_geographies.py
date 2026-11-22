@@ -1,7 +1,6 @@
-"""Tests for geographies and aliases (P07). Need the raw PLFS files in data/raw (gitignored)."""
+"""Tests for geographies and aliases (P07). Default: committed fixtures; `fulldata`: data/raw."""
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, create_engine, select
@@ -10,43 +9,56 @@ from sqlalchemy.orm import Session
 from poneglyph.db.models import Geography, GeographyAlias
 from poneglyph.ingest.geographies import (
     CODE_PREFIX,
-    CODES_FILE,
     PDF_SPELLINGS,
-    PLFS_API_FILES,
     load_geographies,
     plfs_api_geography_names,
     read_state_codes,
 )
+from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.match.geography import find_geographies
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAW_FILES_PRESENT = all((REPO_ROOT / p).is_file() for p in (CODES_FILE, *PLFS_API_FILES))
 
-pytestmark = pytest.mark.skipif(
-    not RAW_FILES_PRESENT, reason="raw PLFS files not downloaded (data/raw is gitignored)"
-)
+def load(migrated_db_url: str, files: PlfsApiFiles) -> Engine:
+    engine = create_engine(migrated_db_url)
+    with Session(engine) as session, session.begin():
+        load_geographies(session, files)
+    return engine
 
 
 @pytest.fixture
-def loaded_engine(migrated_db_url: str) -> Iterator[Engine]:
-    engine = create_engine(migrated_db_url)
-    with Session(engine) as session, session.begin():
-        load_geographies(session, REPO_ROOT)
+def loaded_engine(migrated_db_url: str, plfs_fixture_files: PlfsApiFiles) -> Iterator[Engine]:
+    engine = load(migrated_db_url, plfs_fixture_files)
     yield engine
     engine.dispose()
 
 
-def test_every_plfs_api_geography_name_resolves_to_exactly_one_row(
-    loaded_engine: Engine,
-) -> None:
-    """The P07 scan test: every `state` value in the PLFS API files finds exactly one row."""
-    names = plfs_api_geography_names(REPO_ROOT)
-    with Session(loaded_engine) as session:
-        matches = {name: find_geographies(session, name) for name in sorted(names)}
+def assert_every_name_resolves_once(engine: Engine, names: set[str]) -> None:
+    with Session(engine) as session:
+        bad = {n: len(find_geographies(session, n)) for n in sorted(names)}
+    assert {n: c for n, c in bad.items() if c != 1} == {}
 
-    bad = {name: len(rows) for name, rows in matches.items() if len(rows) != 1}
-    assert bad == {}
-    assert len(names) == 37
+
+def test_fixture_geography_names_resolve_to_exactly_one_row(
+    loaded_engine: Engine, plfs_fixture_files: PlfsApiFiles
+) -> None:
+    names = plfs_api_geography_names(plfs_fixture_files)
+
+    assert names == {"All India", "Bihar", "Chandigarh", "Mizoram"}
+    assert_every_name_resolves_once(loaded_engine, names)
+
+
+@pytest.mark.fulldata
+def test_every_plfs_api_geography_name_resolves_to_exactly_one_row(
+    migrated_db_url: str, plfs_raw_files: PlfsApiFiles
+) -> None:
+    """The P07 scan test on the full files: all 37 names find exactly one row."""
+    engine = load(migrated_db_url, plfs_raw_files)
+    try:
+        names = plfs_api_geography_names(plfs_raw_files)
+        assert len(names) == 37
+        assert_every_name_resolves_once(engine, names)
+    finally:
+        engine.dispose()
 
 
 def test_every_pdf_spelling_resolves_to_the_same_row_as_its_api_name(
@@ -59,12 +71,15 @@ def test_every_pdf_spelling_resolves_to_the_same_row_as_its_api_name(
             assert from_pdf.id == from_api.id, spelling
 
 
-def test_codes_come_from_the_api_state_code_list(loaded_engine: Engine) -> None:
-    expected = {f"{CODE_PREFIX}{s.code}": s.name for s in read_state_codes(REPO_ROOT)}
+def test_codes_come_from_the_api_state_code_list(
+    loaded_engine: Engine, plfs_fixture_files: PlfsApiFiles
+) -> None:
+    expected = {f"{CODE_PREFIX}{s.code}": s.name for s in read_state_codes(plfs_fixture_files)}
     with Session(loaded_engine) as session:
         actual = {g.code: g.name for g in session.scalars(select(Geography))}
 
     assert actual == expected
+    assert len(actual) == 37  # the codes file is copied whole into the fixtures
 
 
 def test_levels_and_parents(loaded_engine: Engine) -> None:
@@ -78,9 +93,11 @@ def test_levels_and_parents(loaded_engine: Engine) -> None:
     assert all(g.parent_id == india.id for g in rows if g is not india)
 
 
-def test_loading_twice_creates_nothing_new(loaded_engine: Engine) -> None:
+def test_loading_twice_creates_nothing_new(
+    loaded_engine: Engine, plfs_fixture_files: PlfsApiFiles
+) -> None:
     with Session(loaded_engine) as session, session.begin():
-        result = load_geographies(session, REPO_ROOT)
+        result = load_geographies(session, plfs_fixture_files)
         alias_count = len(list(session.scalars(select(GeographyAlias))))
 
     assert (result.geographies_created, result.aliases_created) == (0, 0)
