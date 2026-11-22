@@ -23,3 +23,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0017 | [Unstated dimensions mean the headline default; only the activity measure is searched](0017-unstated-dims-default-to-headline.md) | Partly superseded by 0018 | 2026-11-22 | P05 |
 | 0018 | [An unstated age group accepts "all ages" or "15 years and above"](0018-unstated-age-accepts-15-plus.md) | Accepted | 2026-11-22 | P05 |
 | 0019 | [Geography codes from the PLFS API; levels from the NFHS-6 table of contents](0019-geography-codes-and-levels.md) | Accepted | 2026-11-22 | P07 |
+| 0020 | [Series dimensions are columns, not encoded in the series code](0020-series-dimensions-as-columns.md) | Accepted | 2026-11-22 | P08 |

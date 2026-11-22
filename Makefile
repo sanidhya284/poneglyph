@@ -33,8 +33,10 @@ test-full:  ## run every test, including those that need the full raw files in d
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
 
-ingest:  ## ingest all datasets in data/raw/manifest.json
-	@echo "not implemented yet (P08)"
+ingest:  ## register sources, load geographies, ingest PLFS (prints counts per indicator)
+	uv run poneglyph ingest register
+	uv run poneglyph ingest geographies
+	uv run poneglyph ingest plfs
 
 validate-claims:  ## validate eval claim files in eval/claims/dev and eval/claims/test (read only)
 	uv run python -m poneglyph.evaluation.validate eval/claims

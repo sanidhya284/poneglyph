@@ -1,4 +1,4 @@
-"""Command line: `poneglyph ingest register` (P06), `poneglyph ingest geographies` (P07).
+"""Command line: `poneglyph ingest register` (P06), `... geographies` (P07), `... plfs` (P08).
 
 Run with `uv run poneglyph ...`. Database settings come from DATABASE_URL (.env).
 """
@@ -11,6 +11,7 @@ import typer
 from poneglyph.config import get_settings
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
+from poneglyph.ingest.plfs import PlfsIngestError, counts_table, ingest_plfs, registered_sources
 from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.ingest.provenance import RegisterAction, SourceConflictError, register_manifest
 
@@ -71,3 +72,25 @@ def geographies(
         f"already present; aliases: {result.aliases_created} created, "
         f"{result.aliases_existing} already present"
     )
+
+
+@ingest_app.command("plfs")
+def plfs(
+    repo_root: Annotated[Path, typer.Option(help="Folder data/raw is in.")] = Path("."),
+) -> None:
+    """Ingest the PLFS LFPR/WPR/UR API files into series + observations (P08)."""
+    engine = make_engine(get_settings())
+    session_factory = make_sessionmaker(engine)
+    files = PlfsApiFiles.raw(repo_root)
+    try:
+        with session_factory.begin() as session:
+            report = ingest_plfs(session, files, registered_sources(session, files, repo_root))
+    except PlfsIngestError as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        typer.echo("nothing was ingested (rolled back)", err=True)
+        raise typer.Exit(code=1) from None
+    finally:
+        engine.dispose()
+    typer.echo(counts_table(report))
+    for line in report.problems[:20]:
+        typer.echo(f"unparseable: {line}", err=True)
