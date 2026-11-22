@@ -3,7 +3,7 @@
 import pytest
 
 from poneglyph.config import Settings, get_settings
-from tests.db_helpers import TEST_DB_NAME, recreate_test_database
+from tests.db_helpers import TEST_DB_NAME, recreate_test_database, run_alembic
 
 
 @pytest.fixture
@@ -21,3 +21,10 @@ def fresh_test_db_url() -> str:
 def test_settings(fresh_test_db_url: str) -> Settings:
     """Settings pointing at a freshly recreated, empty poneglyph_test database."""
     return Settings(database_url=fresh_test_db_url)
+
+
+@pytest.fixture
+def migrated_db_url(fresh_test_db_url: str) -> str:
+    """URL of a freshly recreated poneglyph_test database migrated to head."""
+    run_alembic(fresh_test_db_url, "upgrade", "head")
+    return fresh_test_db_url

@@ -2,6 +2,7 @@
   {
     "path": "data/raw/plfs/plfs_2025_annual_report_rev.pdf",
     "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+    "title": "Annual Report, PLFS, 2025",
     "page_url": "https://www.mospi.gov.in/publications-reports",
     "file_url": "https://www.mospi.gov.in/uploads/publications_reports/publications_reports1780040415321_0624fb13-fb47-40bc-b470-7c7e9635c3ef_PLFS_2025_F_REV_29052026.pdf",
     "release_label": "Annual Report, PLFS 2025 (January - December 2025), revised file dated 29 May 2026",
@@ -14,6 +15,7 @@
   {
     "path": "data/raw/plfs/plfs_2025_annual_lfpr.json",
     "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+    "title": "Periodic Labour Force Survey (PLFS)",
     "page_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=plfs",
     "file_url": "https://api.mospi.gov.in/api/plfs/getData?frequency_code=1&year_type_code=2&year=PLFS%202025&viz_req=true&indicator_code=1",
     "release_label": "PLFS 2025 (Calendar Year), annual estimates: LFPR",
@@ -26,6 +28,7 @@
   {
     "path": "data/raw/plfs/plfs_2025_annual_wpr.json",
     "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+    "title": "Periodic Labour Force Survey (PLFS)",
     "page_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=plfs",
     "file_url": "https://api.mospi.gov.in/api/plfs/getData?frequency_code=1&year_type_code=2&year=PLFS%202025&viz_req=true&indicator_code=2",
     "release_label": "PLFS 2025 (Calendar Year), annual estimates: WPR",
@@ -38,6 +41,7 @@
   {
     "path": "data/raw/plfs/plfs_2025_annual_ur.json",
     "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+    "title": "Periodic Labour Force Survey (PLFS)",
     "page_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=plfs",
     "file_url": "https://api.mospi.gov.in/api/plfs/getData?frequency_code=1&year_type_code=2&year=PLFS%202025&viz_req=true&indicator_code=3",
     "release_label": "PLFS 2025 (Calendar Year), annual estimates: UR",
@@ -50,6 +54,7 @@
   {
     "path": "data/raw/nfhs/nfhs6_factsheets_india_states.pdf",
     "publisher": "Department of Health & Family Welfare, Ministry of Health & Family Welfare (MoHFW), Government of India",
+    "title": "NFHS-6 (2023-24) Fact Sheets",
     "page_url": "https://master-mohfw-dohfw.digifootprint.gov.in/documents/publications?page=1",
     "file_url": "https://mohfw-dohfw.gov.in/static/uploads/2026/05/111ff4a13ca36b5cabb7f94aec5bb0ce.pdf",
     "release_label": "NFHS-6 (2023-24) Fact Sheets, published 29.05.2026",
@@ -58,5 +63,18 @@
     "licence_url": "https://master-mohfw-dohfw.digifootprint.gov.in/policies/copyright-policy",
     "licence_text": "Copyright Policy\n\nContents of this website may not be reproduced partially or fully, without due permission from Department of Health and Family Welfare. If referred to as a part of another website, the source must be appropriately acknowledged. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorization to reproduce such material must be obtained from the departments/copyright holders concerned.\n\nThese terms and conditions shall be governed by and construed in accordance with the Indian Laws. Any dispute arising under these terms and conditions shall subject to the exclusive jurisdiction of the courts of India.",
     "notes": "Listed on the MoHFW publications page as 'NFHS-6 (2023-24) Fact Sheets', 29.05.2026, 46.68 MB; that page is linked from the PIB release 'Union Health Ministry Releases National Family Health Survey – 6' (29 May 2026). file_url redirects (302) to https://www.mohfw-dohfw.gov.in/ with the same path. The IIPS portal nfhsiips.in was not used: its TLS certificate expired on 16 Nov 2026 and its compendium downloads need a login. Licence text excludes the 'Web Information Manager' contact block that follows it on the page."
+  },
+  {
+    "path": "data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json",
+    "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+    "title": "Periodic Labour Force Survey (PLFS)",
+    "page_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=plfs",
+    "file_url": "https://api.mospi.gov.in/api/plfs/getFilterByIndicatorId?indicator_code=1&frequency_code=1&year_type_code=2",
+    "release_label": "PLFS API filter lists for LFPR, annual, calendar year (includes state_code list)",
+    "retrieved_at": "2026-11-22T07:24:08Z",
+    "sha256": "1acb23e371b1e7f57f00fb13dbbcc3bc3f52526c11b4376f21973d4ee690d37f",
+    "licence_url": "https://esankhyiki.mospi.gov.in/",
+    "licence_text": "Terms of Use\n\ne-Sankhyiki Portal (https://esankhyiki.mospi.gov.in) has been designed, developed and managed by the Data Informatics and Innovation Division, Ministry of Statistics & Programme Implementation (MoSPI). This portal has been developed with a view to providing access to official statistics produced by MoSPI and other Ministries/ Departments at one place. Though all efforts have been made to ensure the accuracy of the content on this portal, the same should not be construed as a statement of law or used for any legal purposes. The portal serves solely as a platform for sharing datasets as received and does not assume responsibility for the accuracy, completeness, usefulness, or any other aspect of the content. Users are advised to verify/ check any updated information available with the concerned Government Department(s) and/ or source(s), and to obtain any appropriate professional advice before acting on the information provided in the Portal.\n\nIn no event will the Government of India or e-Sankhyiki Portal be liable for any expense, loss or damage, including, without limitation, indirect or consequential loss or damage whatsoever arising from use, or loss of use, of data, arising out of or in connection with the use of this Portal.\n\nDatasets owned and produced by NSO/MoSPI and classified as Category A under the Government Statistics Data Dissemination (GSDD) 2026 may be accessed, reproduced, redistributed, adapted and reused for commercial or non-commercial purposes, subject to appropriate attribution and such other conditions as may be applicable under law. Wherever such material is published or issued to others, the source must be prominently acknowledged. For datasets originating from other Ministries/Departments/Organisations, the terms and conditions, including any applicable permissions or restrictions on reproduction and reuse, prescribed by the concerned originating authority shall govern the use of such datasets. Users are advised to refer to the applicable terms and conditions of the originating authority before reproducing, redistributing, adapting or otherwise reusing such datasets.\n\nThe permission to reproduce or reuse material available on this Portal shall not extend to any material which is identified as being copyright of a third party. Authorisation to reproduce or reuse such material must be obtained from the concerned departments/copyright holders, wherever applicable.\n\nThese terms and conditions shall be governed by and construed in accordance with the Indian Law. Any dispute arising under these terms and conditions shall be subject to the exclusive jurisdiction of the courts of India.",
+    "notes": "Response of the open eSankhyiki PLFS API endpoint that fills the portal's filter drop-downs (guest access). Source of the state_code values used as geography codes (ADR 0019). Generated at retrieval time, so the SHA-256 identifies this response."
   }
 ]

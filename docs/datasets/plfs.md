@@ -118,6 +118,12 @@ Observed during P04 inspection (no ingestion code yet):
 - **Hindi text in the PDF extracts with misordered characters** (font encoding). Use English labels only.
 - **`viz_req=true`** returns all rows in one response. Without it the API pages 20 rows at a time (`meta_data.recordPerPage`).
 
+P07 (geographies; `poneglyph/ingest/geographies.py`):
+- **API records have State/UT names but no codes.** The codes come from a second API response, the portal's filter list (`data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json`, `state_code`, 99 = All India). state_codes 33 and 34 are not used; Dadra & Nagar Haveli & Daman & Diu is 38 (ADR 0019). Detected by reading the file; covered by `test_codes_come_from_the_api_state_code_list`.
+- **The PDF spells seven geography names differently from the API:** "Andaman & N. Island", "all India", "all-India", "Tamilnadu", "D & N. Haveli & Daman & Diu", "Puduchery", "Jammu&Kashmir". Found by scanning the first column of the State/UT tables. Each is stored as an alias; covered by `test_every_pdf_spelling_resolves_to_the_same_row_as_its_api_name`.
+- **One table row wraps across two lines** in the PDF extraction ("Dadra & Nagar Haveli &" + "Daman & Diu"), which looks like a separate name. It's not a spelling and is not stored as an alias; a PDF parser must join wrapped rows.
+- **Several spellings normalise to one alias** ("All India", "all India", "all-India"; "Jammu & Kashmir", "Jammu&Kashmir"). The loader stores each alias once. Detected by `test_loading_twice_creates_nothing_new`.
+
 ## Parsing difficulty
 - **API JSON: easy.** Tidy long format, one value per record, no duplicate keys (checked on the full key of state, gender, sector, AgeGroup, weekly_status, religion, socialGroup and General_Education), all values numeric strings. Work needed: choosing slices, state-name aliases, and string-to-Decimal.
 - **Report PDF: medium.** 653 pages, text extractable on 640. pdfplumber extracts the state tables cleanly (page 152: 41 rows × 10 columns with the header rows separate). But tables span several pages and the Hindi text is garbled. It's only needed as a cross-check while the API is available.

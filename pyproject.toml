@@ -10,8 +10,12 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
     "sqlalchemy>=2.1.9,<3",
+    "typer>=0.29.2",
     "uvicorn[standard]>=0.54.0",
 ]
+
+[project.scripts]
+poneglyph = "poneglyph.cli:app"
 
 [build-system]
 requires = ["hatchling"]

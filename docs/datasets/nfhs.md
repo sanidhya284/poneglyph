@@ -52,5 +52,8 @@ Observed during P04 inspection (no ingestion code yet):
 ## Parsing difficulty
 **Hard.** It's PDF only (no Excel/CSV found on MoHFW, IIPS or data.gov.in). Table detection fails, so line-based parsing must handle wrapped labels, glued footnote digits, two survey rounds per row, and a page offset. It's 36 geographies × 3 pages, and every value needs a golden test against the printed page. The licence also needs resolving before any values are shown to users.
 
+## Used elsewhere
+- **Geography levels (ADR 0019):** the table of contents (PDF page 21) lists 27 entries under "STATE FACT SHEETS" and 8 under "UNION TERRITORY FACT SHEETS". `poneglyph/ingest/geographies.py` uses this classification only; no NFHS values are ingested.
+
 ## Not ingested (and why)
 - [] (decided in ADR 0011)
