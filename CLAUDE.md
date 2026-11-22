@@ -50,6 +50,7 @@ docs/devlog.md     one entry per playbook prompt
 
 ## Commands
 make up          # docker compose up db
+make doctor      # Docker running, db healthy, .env has PONEGLYPH_ENV, migration at head
 make migrate     # alembic upgrade head
 make test        # pytest on committed fixtures (-m "not fulldata"); no data/raw needed
 make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/raw
@@ -63,6 +64,8 @@ make eval        # full dev set (live LLM, costs money)
   you'll touch.
 - Write the test first for anything in verdict/, match/ or explain/.
 - A task is done only when `make lint test` passes.
+- Read current observation values through the `latest_observations` view (ADR 0021).
+  Query `observations` directly only when you need history (all revisions).
 - Commit at the end of each playbook step, once its done-when check passes,
   with a message "Pnn: ...". Check that .env and .venv are not staged.
 - Keep diffs small. No new dependencies without saying why.

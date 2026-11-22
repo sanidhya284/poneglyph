@@ -14,12 +14,13 @@ never that it is false.
 |---|---|
 | `make up` | Build and start PostgreSQL 16 + pgvector and the API; waits until both are healthy |
 | `make down` | Stop containers (keeps the data volume) |
+| `make doctor` | Check Docker is running, the db container is healthy, `.env` sets `PONEGLYPH_ENV`, and the database is at the migration head; prints one fix line on failure. `make test`, `test-full`, `ingest` and `migrate` run it first |
 | `make api` | Run the API in the foreground with logs (dev image, reloads on code change) |
 | `make migrate` | Apply database migrations (`alembic upgrade head` inside the api container) |
 | `make reset-db` | **Dev only.** Delete the local database volume, start, migrate. Refuses unless `PONEGLYPH_ENV=dev` and `DATABASE_URL` is localhost |
 | `uv run poneglyph ingest register` | Register every file in `data/raw/manifest.json` in `sources` (SHA-256 recomputed; a changed file or a reused path is refused) |
 | `uv run poneglyph ingest geographies` | Load India and every State/UT from the PLFS API files, with levels and aliases (ADR 0019) |
-| `uv run poneglyph ingest plfs` | Ingest the PLFS LFPR/WPR/UR API files into `series` (dimension columns, ADR 0020) and `observations` (API and report-page locators) |
+| `uv run poneglyph ingest plfs [--folder DIR]` | Ingest the PLFS LFPR/WPR/UR API files into `series` (dimension columns, ADR 0020) and `observations` (API and report-page locators). A newer release goes in its own folder; changed values become revision + 1 (ADR 0021) |
 | `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
 | `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |

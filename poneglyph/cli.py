@@ -77,11 +77,18 @@ def geographies(
 @ingest_app.command("plfs")
 def plfs(
     repo_root: Annotated[Path, typer.Option(help="Folder data/raw is in.")] = Path("."),
+    folder: Annotated[
+        Path | None,
+        typer.Option(
+            help="Folder with the PLFS API files of one release (default data/raw/plfs). "
+            "A newer release goes in its own folder, registered in the manifest first."
+        ),
+    ] = None,
 ) -> None:
-    """Ingest the PLFS LFPR/WPR/UR API files into series + observations (P08)."""
+    """Ingest the PLFS LFPR/WPR/UR API files into series + observations (P08, P10)."""
     engine = make_engine(get_settings())
     session_factory = make_sessionmaker(engine)
-    files = PlfsApiFiles.raw(repo_root)
+    files = PlfsApiFiles.in_folder(folder) if folder else PlfsApiFiles.raw(repo_root)
     try:
         with session_factory.begin() as session:
             report = ingest_plfs(session, files, registered_sources(session, files, repo_root))

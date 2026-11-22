@@ -11,6 +11,75 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-23 · P10 — Revisions, latest_observations view, make doctor
+- **Done-when check:** `make ingest` twice, `make lint test`, `make test-full`, then `make test` with Docker Desktop quit (`reused` lines and `uv run` echo lines trimmed from the ingest output; everything else verbatim) →
+  ```
+  $ make ingest
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0004)
+  6 file(s): 0 created, 6 reused
+  geographies: 0 created, 37 already present; aliases: 0 created, 41 already present
+  indicator  records  created  revised  present  blank  unparse  series+
+  LFPR          5490        0        0     5490     18        0        0
+  WPR           5490        0        0     5490     18        0        0
+  UR            5490        0        0     5490     18        0        0
+  total        16470        0        0    16470     54        0        0
+  $ make ingest   # again
+  (same output, 0 created, 0 revised, 16470 present)
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  55 files already formatted
+  Success: no issues found in 34 source files
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0004)
+  uv run pytest -q -m "not fulldata"
+  ........................................................................ [ 47%]
+  ........................................................................ [ 95%]
+  .......                                                                  [100%]
+  151 passed, 21 deselected in 25.48s
+  $ make test-full
+  (doctor: 4 ok lines)
+  uv run pytest -q
+  ........................................................................ [ 41%]
+  ........................................................................ [ 83%]
+  ............................                                             [100%]
+  172 passed in 31.01s
+  $ make test   # Docker Desktop quit
+  FAIL  Docker is not running
+        fix: Start Docker Desktop (open -a Docker), wait for it, then rerun.
+  make: *** [test] Error 1
+  ```
+  The revision test is `tests/test_plfs_revisions.py::test_changed_value_in_newer_release_becomes_revision_2`. A changed value from a newer release creates revision 2, `latest_observations` returns it, and revision 1 is kept. It passes in the `make test` run above.
+- **Changed:**
+  - **Migration 0004** (additive): the view `latest_observations` (highest revision per series, place and period). It's modelled as a read-only `Table` on its own `MetaData`, so autogenerate ignores it.
+  - **poneglyph/ingest/plfs.py:**
+    - reads current values through the view;
+    - an unchanged value is skipped from any source;
+    - a changed value becomes revision + 1 only from a newer release (later `retrieved_at` and a different `release_label`), otherwise it's refused;
+    - a new `revised` count; `poneglyph ingest plfs --folder` for a release folder.
+  - **poneglyph/doctor.py + `make doctor`:**
+    - checks Docker, the db container's health, `.env` PONEGLYPH_ENV and the migration head;
+    - stops at the first failure with one fix line;
+    - `test`, `test-full` and `ingest` run it first; `migrate` runs it with `--skip-migration-check`.
+  - **Tests:** tests/test_plfs_revisions.py (5, synthetic releases in tmp_path), tests/test_doctor.py (8, fake runners), and the migration tests check the view.
+  - **ADR 0021.**
+  - **Docs:** CLAUDE.md (reads go through `latest_observations`; `make doctor` in Commands), README.
+  - plfs.md is unchanged: no source-file quirk changed the parser.
+- **Problems:**
+  1. A test helper derived fake source hashes from the release label only, so two downloads with the same label collided on `sources.sha256`. Hashes now come from label + date + indicator.
+  2. The Alembic post-write ruff hook removed the unused `op` import from the empty 0004 revision; it was added back with the hand-written SQL.
+  3. For the Docker-off demo I quit Docker Desktop. The first restart wait (180 s) ran out before Docker was ready, so `make up` failed and `make doctor` printed the same one-line fix. A second `open -a Docker` came up in seconds; containers healthy, doctor green.
+  4. `make doctor` (and so `make test`) needs Docker. CI (P20) will need its own Postgres service or a doctor mode for CI.
+- **Follow-ups:** ADR 0012 (not edited): misleading rules consider breakdown series (education / social group / religion) only when the claim states that breakdown. Otherwise the one-dimension-away search widens across the 972 series, and the chance-match rates in docs/datasets/plfs-chance-match.md stop applying. **To be enforced in P16.**
+- **Decisions:** 0021 (guarded revisions + latest view)
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-23 · P08+P09 — PLFS ingestion with dimension columns, golden values from the PDF
 - **Done-when check:** `make migrate`, `make ingest` (first run, full data), `make ingest` again, `make lint test`, `make test-full` →
   ```

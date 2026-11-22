@@ -107,6 +107,7 @@ def test_upgrade_from_empty_creates_all_tables(fresh_test_db_url: str, engine: E
 
     assert table_names(engine) == EXPECTED_TABLES | {"alembic_version"}
     assert vector_extension_installed(engine)
+    assert inspect(engine).get_view_names() == ["latest_observations"]
 
 
 def test_upgrade_downgrade_to_base_upgrade_round_trip(
@@ -117,6 +118,7 @@ def test_upgrade_downgrade_to_base_upgrade_round_trip(
 
     assert table_names(engine) == {"alembic_version"}
     assert not vector_extension_installed(engine)
+    assert inspect(engine).get_view_names() == []
 
     run_alembic(fresh_test_db_url, "upgrade", "head")
 
