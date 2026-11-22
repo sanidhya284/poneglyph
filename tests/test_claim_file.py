@@ -139,13 +139,49 @@ def test_misleading_with_rule_passes(tmp_path: Path) -> None:
     assert errors_for(tmp_path, misleading_sector_claim()) == []
 
 
-def test_dimension_rule_needs_the_dimension_stated(tmp_path: Path) -> None:
+def test_sector_rule_fires_on_defaulted_sector(tmp_path: Path) -> None:
+    """ADR 0017: unstated sector = rural + urban; an urban number is MISLEADING via M4."""
     claim = misleading_sector_claim()
     claim["expected_fields"]["sector"] = None
+    claim["expected_evidence"] = [
+        evidence_row(sector="rural_urban"),  # framing row at the headline default
+        evidence_row(sector="urban"),
+    ]
+
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_youth_figure_quoted_as_the_rate_is_misleading_via_m3(tmp_path: Path) -> None:
+    """ADR 0017's natural M3 pattern: no age stated, number is the 15-29 figure."""
+    claim = valid_claim()
+    claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
+    claim["expected_misleading_rule"] = "M3_age_group"
+    claim["tags"] = ["age_group_mismatch"]
+    claim["expected_fields"]["age_group"] = None
+    claim["expected_fields"]["activity_measure"] = None
+    claim["expected_evidence"] = [
+        evidence_row(age_group="all_ages"),  # framing: headline default
+        evidence_row(age_group="15-29"),
+    ]
+
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_activity_measure_rule_needs_the_measure_stated(tmp_path: Path) -> None:
+    """ADR 0017: an unstated activity measure is searched, so M2 can't fire on it."""
+    claim = valid_claim()
+    claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
+    claim["expected_misleading_rule"] = "M2_activity_measure"
+    claim["tags"] = ["activity_measure_mismatch"]
+    claim["expected_fields"]["activity_measure"] = None
+    claim["expected_evidence"] = [
+        evidence_row(activity_measure="ps_ss"),
+        evidence_row(activity_measure="cws"),
+    ]
 
     errors = errors_for(tmp_path, claim)
 
-    assert any("only fires when the claim states sector" in e for e in errors), errors
+    assert any("only fires when the claim states activity_measure" in e for e in errors), errors
 
 
 def test_dimension_rule_needs_framing_and_matched_rows(tmp_path: Path) -> None:
@@ -209,13 +245,23 @@ def test_supported_evidence_must_agree_with_stated_dimensions(tmp_path: Path) ->
     assert any("disagrees with the claim's stated sex" in e for e in errors), errors
 
 
-def test_supported_may_vary_only_one_unstated_dimension(tmp_path: Path) -> None:
+def test_supported_unstated_sector_must_be_the_default(tmp_path: Path) -> None:
+    """ADR 0017: unstated sex/sector/age mean the headline default, not a search."""
     claim = valid_claim()  # sex and sector unstated
-    claim["expected_evidence"] = [evidence_row(sex="female", sector="urban")]
+    claim["expected_evidence"] = [evidence_row(sector="urban")]
 
     errors = errors_for(tmp_path, claim)
 
-    assert any("one unstated dimension at a time" in e for e in errors), errors
+    assert any("headline default" in e for e in errors), errors
+
+
+def test_supported_unstated_measure_may_match_cws(tmp_path: Path) -> None:
+    """ADR 0017: only the activity measure is searched (ps+ss, then CWS)."""
+    claim = valid_claim()
+    claim["expected_fields"]["activity_measure"] = None
+    claim["expected_evidence"] = [evidence_row(activity_measure="cws")]
+
+    assert errors_for(tmp_path, claim) == []
 
 
 def test_contradicted_framing_row_uses_headline_default_for_unstated(tmp_path: Path) -> None:
@@ -238,12 +284,15 @@ def test_ambiguous_tag_goes_with_needs_clarification(tmp_path: Path) -> None:
     assert errors_for(tmp_path / "ok", claim) == []
 
 
-def test_supported_via_unstated_dimension_records_matched_definition(tmp_path: Path) -> None:
+def test_supported_with_unstated_age_cannot_match_another_age(tmp_path: Path) -> None:
+    """ADR 0017 replaced ADR 0016's search: this is now MISLEADING (M3), not SUPPORTED."""
     claim = valid_claim()
-    claim["expected_fields"]["age_group"] = None  # unstated: any age group may match
+    claim["expected_fields"]["age_group"] = None
     claim["expected_evidence"] = [evidence_row(age_group="15-29")]
 
-    assert errors_for(tmp_path, claim) == []
+    errors = errors_for(tmp_path, claim)
+
+    assert any("headline default" in e for e in errors), errors
 
 
 def test_not_verifiable_without_evidence_passes(tmp_path: Path) -> None:

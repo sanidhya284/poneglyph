@@ -38,8 +38,8 @@ expected_evidence:
     age_group: TODO         # 15-29 | 15-59 | 15_plus | all_ages | null
     breakdown: null         # e.g. an education level or social group, as the report names it
 expected_misleading_rule: TODO   # enabled in v1: M1_design_change | M2_activity_measure | M3_age_group | M4_sector | M5_sex | M6a_national_as_state
-# (M6b_state_as_national is disabled in v1, ADR 0016.) M2-M5 need that dimension STATED in expected_fields;
-# the 1st (framing) row uses the headline default for every unstated dimension.
+# (M6b_state_as_national is disabled in v1, ADR 0016.) M3-M5 fire on a stated OR defaulted dimension;
+# M2 needs the activity measure STATED. The 1st (framing) row uses the headline default for unstated dims (ADR 0017).
 tags: []                    # e.g. [sector_mismatch]
 author: TODO
 notes: null

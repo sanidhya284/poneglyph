@@ -1,17 +1,17 @@
 # Writing eval claims: a guide
 
-How to write the first 22 dev claims. The rules they test are in ADR 0012 and ADR 0016 (which refines it); the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
+How to write the first 22 dev claims. The rules they test are in ADR 0012, refined by ADR 0016 and ADR 0017; the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
 
 ## Before you start
 - Copy a template from `templates/` into `dev/dev-NNNN.yaml`, give it the next free id, and replace every TODO.
 - Run `make validate-claims` after each file.
 - Quote numbers and periods (`'4.2'`, `'2025'`).
-- **A dimension left `null` in `expected_fields` means the claim doesn't state it.** The system then:
-  1. tries the report's headline default (ps+ss, all ages, person, rural + urban; `docs/datasets/plfs.md`, "Headline definition");
-  2. if that doesn't match, varies **one** unstated dimension at a time (ADR 0016).
-
-  So a SUPPORTED claim's evidence row may differ from the default on at most one unstated dimension. The validator checks this.
-- **Misleading rules M2–M5 fire only on a dimension the claim states in words.** A claim that leaves the age group unstated can never hit M3; the search above makes it SUPPORTED instead.
+- **A dimension left `null` in `expected_fields` means the claim doesn't state it** (ADR 0017):
+  - An unstated **age group, sector or sex means the headline default**: all ages, rural + urban, person (`docs/datasets/plfs.md`, "Headline definition").
+  - An unstated **activity measure** is the only thing searched: ps+ss first, then CWS. Either one can make the claim SUPPORTED.
+  - So a SUPPORTED claim's evidence row must be at the default for every unstated dimension except the activity measure. The validator checks this.
+- **Misleading rules M3–M5 fire on a stated or a defaulted dimension.** "The unemployment rate in <State> is <youth figure>" is MISLEADING via M3 without the claim saying "all ages". **M2 fires only when the claim states the activity measure.**
+- **Watch out:** for LFPR and WPR, quoting the "15 years and above" figure without saying so is also M3 (the default is all ages). Write such a claim only if you mean to test that.
 - **In `expected_evidence`, the first row is the row the verdict rests on:**
   - SUPPORTED: the row that matched.
   - CONTRADICTED and MISLEADING: the framing row, with the stated dimensions plus the headline default for the rest.
@@ -35,7 +35,7 @@ Each slot is a claim *shape*. You choose the place and the numbers.
 1. A State/UT headline figure (no dimensions stated).
 2. The all-India headline figure (no dimensions stated).
 3. A figure rounded within tolerance, tagged `rounding`.
-4. A figure with the age group unstated whose number is a non-headline age group's value. This checks the one-at-a-time search, which should report which definition matched.
+4. A CWS figure with the activity measure **unstated**. This checks the activity-measure search, which should report that CWS matched.
 5. A CWS figure where the claim says "current weekly status".
 6. A female (or male) figure where the claim says so.
 7. An urban (or rural) figure where the claim says so.
@@ -52,9 +52,9 @@ Each slot is a claim *shape*. You choose the place and the numbers.
 
 | Claim | Rule it should hit | Tag | What the claim states → what the number really is |
 |---|---|---|---|
-| 1 | **M3_age_group** (re-enabled by ADR 0016) | `age_group_mismatch` | the claim explicitly says "aged 15 and above" or "of all ages" → the 15-29 (youth) figure. The youth rate stated as the overall rate. It must state the age group in words, otherwise it is SUPPORTED (see "Before you start") |
-| 2 | M2_activity_measure | `activity_measure_mismatch` | states usual status (ps+ss) → the CWS figure, or the reverse |
-| 3 | M4_sector | `sector_mismatch` | states a sector, e.g. urban → the rural + urban figure, or another sector |
+| 1 | **M3_age_group** | `age_group_mismatch` | the natural pattern: the youth (15-29) figure quoted as "the unemployment rate" of a place, with no age group mentioned. Leave `age_group` null; the framing row is the all-ages row (ADR 0017) |
+| 2 | M2_activity_measure | `activity_measure_mismatch` | the claim states the measure in words (usual status / current weekly status) → the other measure's figure. M2 needs the measure stated |
+| 3 | M4_sector | `sector_mismatch` | e.g. the urban figure quoted as a place's rate with no sector mentioned (framing row: rural + urban), or a stated sector → another sector's figure |
 
 - M1_design_change can't fire yet: only PLFS 2025 is ingested.
 - M5_sex and M6a_national_as_state are enabled but not in this batch. Add them later.

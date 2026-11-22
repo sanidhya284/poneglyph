@@ -1,6 +1,6 @@
 # 0016. Refinements to misleading rules: chance-match metric and unstated-dimension search
 
-- Status: Accepted
+- Status: Partly superseded by 0017
 - Date: 2026-11-22
 - Prompt: P05
 - Supersedes: parts of ADR 0012, namely the chance-match metric and outcomes, step 3b (the unstated-dimension search), and the v1 status of M3. Everything else in ADR 0012 stands: the evaluation order, the rule list and conditions, M2–M5 firing only on stated dimensions, and the 20% threshold value.
