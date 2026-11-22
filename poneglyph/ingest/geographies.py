@@ -1,8 +1,8 @@
 """Load geographies (India + every State/UT in the PLFS API files) and their aliases (P07).
 
 Sources, so nothing here is invented (ADR 0019):
-  - Codes: the PLFS API's own `state_code` values, from
-    data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json (99 = All India). Stored as
+  - Codes: the PLFS API's own `state_code` values, from the API filter list
+    (data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json; 99 = All India). Stored as
     "plfs_api_state_code:<n>".
   - Levels: the NFHS-6 India and State/UT Fact Sheets table of contents (PDF page 21), which
     lists "STATE FACT SHEETS" and "UNION TERRITORY FACT SHEETS". Manipur is not in NFHS-6;
@@ -14,20 +14,14 @@ Loading is idempotent: existing rows are kept; a conflicting existing row is an 
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from poneglyph.db.models import Geography, GeographyAlias
+from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.match.normalise import normalise_name
 
-CODES_FILE = Path("data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json")
-PLFS_API_FILES = (
-    Path("data/raw/plfs/plfs_2025_annual_lfpr.json"),
-    Path("data/raw/plfs/plfs_2025_annual_wpr.json"),
-    Path("data/raw/plfs/plfs_2025_annual_ur.json"),
-)
 CODE_PREFIX = "plfs_api_state_code:"
 NATIONAL_STATE_CODE = 99
 
@@ -112,19 +106,19 @@ class StateCode:
     name: str
 
 
-def read_state_codes(repo_root: Path) -> list[StateCode]:
+def read_state_codes(files: PlfsApiFiles) -> list[StateCode]:
     """The PLFS API's state_code list (code, name as the API spells it)."""
-    data = json.loads((repo_root / CODES_FILE).read_text(encoding="utf-8"))
+    data = json.loads(files.codes.read_text(encoding="utf-8"))
     return [
         StateCode(int(entry["state_code"]), entry["description"]) for entry in data["data"]["state"]
     ]
 
 
-def plfs_api_geography_names(repo_root: Path) -> set[str]:
+def plfs_api_geography_names(files: PlfsApiFiles) -> set[str]:
     """Every distinct `state` value in the PLFS API data files."""
     names: set[str] = set()
-    for path in PLFS_API_FILES:
-        records = json.loads((repo_root / path).read_text(encoding="utf-8"))["data"]
+    for path in files.indicators.values():
+        records = json.loads(path.read_text(encoding="utf-8"))["data"]
         names.update(record["state"] for record in records)
     return names
 
@@ -170,11 +164,11 @@ def add_alias(session: Session, spelling: str, geography: Geography, result: Loa
     result.aliases_created += 1
 
 
-def load_geographies(session: Session, repo_root: Path) -> LoadResult:
+def load_geographies(session: Session, files: PlfsApiFiles) -> LoadResult:
     """Create the national row, every State/UT, and their aliases. Safe to run again."""
-    states = read_state_codes(repo_root)
+    states = read_state_codes(files)
     by_name = {s.name: s for s in states}
-    missing = plfs_api_geography_names(repo_root) - by_name.keys()
+    missing = plfs_api_geography_names(files) - by_name.keys()
     if missing:
         raise GeographyLoadError(f"names in the PLFS data have no state_code: {sorted(missing)}")
 

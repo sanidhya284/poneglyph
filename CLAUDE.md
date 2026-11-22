@@ -51,7 +51,8 @@ docs/devlog.md     one entry per playbook prompt
 ## Commands
 make up          # docker compose up db
 make migrate     # alembic upgrade head
-make test        # pytest -q
+make test        # pytest on committed fixtures (-m "not fulldata"); no data/raw needed
+make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/raw
 make lint        # ruff check . && ruff format --check . && mypy poneglyph
 make ingest      # ingest all datasets in data/raw/manifest.json
 make eval-smoke  # 20 claims, replayed LLM responses, no network

@@ -11,6 +11,7 @@ import typer
 from poneglyph.config import get_settings
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
+from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.ingest.provenance import RegisterAction, SourceConflictError, register_manifest
 
 app = typer.Typer(help="Poneglyph command-line tools.", no_args_is_help=True)
@@ -58,7 +59,7 @@ def geographies(
     session_factory = make_sessionmaker(engine)
     try:
         with session_factory.begin() as session:
-            result = load_geographies(session, repo_root)
+            result = load_geographies(session, PlfsApiFiles.raw(repo_root))
     except GeographyLoadError as exc:
         typer.echo(f"refused: {exc}", err=True)
         typer.echo("nothing was loaded (rolled back)", err=True)

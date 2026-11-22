@@ -41,6 +41,9 @@ packages = ["poneglyph"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "fulldata: needs the full raw files in data/raw (gitignored); run with `make test-full`",
+]
 filterwarnings = [
     # Starlette 1.10 prefers httpx2 for TestClient; we keep httpx on purpose.
     # See docs/devlog.md, "2026-11-21 · P02 — Config, DB session, health endpoint",
