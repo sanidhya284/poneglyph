@@ -33,8 +33,8 @@ lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 ingest:  ## ingest all datasets in data/raw/manifest.json
 	@echo "not implemented yet (P08)"
 
-validate-claims:  ## validate eval claim files
-	@echo "not implemented yet (P05)"
+validate-claims:  ## validate eval claim files in eval/claims/dev and eval/claims/test (read only)
+	uv run python -m poneglyph.evaluation.validate eval/claims
 
 eval-smoke:  ## 20 claims, replayed LLM responses, no network
 	@echo "not implemented yet (P18)"

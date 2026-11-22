@@ -1,0 +1,186 @@
+"""The eval claim-file format: one YAML file per hand-labelled claim (ADR 0006).
+
+Files live in eval/claims/dev/<id>.yaml (and eval/claims/test/, which is never edited).
+Vocabularies for sex, sector, activity measure and age group are the PLFS values in
+docs/datasets/plfs.md, with spaces and "+" normalised. Misleading rule ids are the closed
+list in ADR 0012.
+"""
+
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any, Self
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from poneglyph.config import Settings
+
+# Same limit the API will apply to pasted claims (Settings.max_claim_chars default).
+MAX_CLAIM_CHARS: int = Settings.model_fields["max_claim_chars"].default
+
+
+class ExpectedVerdict(StrEnum):
+    """The four verdicts plus the two non-verdict outcomes from ADR 0005."""
+
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTED = "CONTRADICTED"
+    MISLEADING_WITHOUT_CONTEXT = "MISLEADING_WITHOUT_CONTEXT"
+    NOT_VERIFIABLE = "NOT_VERIFIABLE"
+    NEEDS_CLARIFICATION = "NEEDS_CLARIFICATION"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+
+
+# Outcomes that are decided from evidence rows, so the claim file must name them.
+VERDICTS_WITH_EVIDENCE = {
+    ExpectedVerdict.SUPPORTED,
+    ExpectedVerdict.CONTRADICTED,
+    ExpectedVerdict.MISLEADING_WITHOUT_CONTEXT,
+}
+
+
+class Comparison(StrEnum):
+    EQUALS = "equals"
+    ABOVE = "above"
+    BELOW = "below"
+    INCREASED = "increased"
+    DECREASED = "decreased"
+    HIGHEST = "highest"
+    LOWEST = "lowest"
+
+
+class Sex(StrEnum):
+    MALE = "male"
+    FEMALE = "female"
+    PERSON = "person"
+
+
+class Sector(StrEnum):
+    RURAL = "rural"
+    URBAN = "urban"
+    RURAL_URBAN = "rural_urban"
+
+
+class ActivityMeasure(StrEnum):
+    """ps_ss and cws are in the API; ps (principal status only) is only in the report."""
+
+    PS_SS = "ps_ss"
+    CWS = "cws"
+    PS = "ps"
+
+
+class AgeGroup(StrEnum):
+    AGE_15_29 = "15-29"
+    AGE_15_59 = "15-59"
+    AGE_15_PLUS = "15_plus"
+    ALL_AGES = "all_ages"
+
+
+class MisleadingRule(StrEnum):
+    """Closed list of misleading-context rules, in precedence order (ADR 0012)."""
+
+    M1_DESIGN_CHANGE = "M1_design_change"
+    M2_ACTIVITY_MEASURE = "M2_activity_measure"
+    M3_AGE_GROUP = "M3_age_group"
+    M4_SECTOR = "M4_sector"
+    M5_SEX = "M5_sex"
+    M6A_NATIONAL_AS_STATE = "M6a_national_as_state"
+    M6B_STATE_AS_NATIONAL = "M6b_state_as_national"
+
+
+class Tag(StrEnum):
+    """Closed list. Adding a tag is a code change, so typos can't create new ones."""
+
+    ROUNDING = "rounding"
+    OUTDATED = "outdated"
+    UNIT_MIX = "unit_mix"
+    STATE_VS_NATIONAL = "state_vs_national"
+    DEFINITION_MISMATCH = "definition_mismatch"
+    OUT_OF_SCOPE = "out_of_scope"
+    ACTIVITY_MEASURE_MISMATCH = "activity_measure_mismatch"
+    AGE_GROUP_MISMATCH = "age_group_mismatch"
+    SECTOR_MISMATCH = "sector_mismatch"
+    SEX_MISMATCH = "sex_mismatch"
+    DESIGN_CHANGE = "design_change"
+    AMBIGUOUS = "ambiguous"
+
+
+class _Strict(BaseModel):
+    """Unknown keys are errors, so a typo in a claim file can't be silently ignored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ExpectedFields(_Strict):
+    """What a correct extraction of the claim should produce. null = the claim doesn't say."""
+
+    metric: str | None
+    place: str | None
+    period: str | None
+    baseline_period: str | None
+    comparison: Comparison | None
+    value: Decimal | None
+    unit: str | None
+    sex: Sex | None
+    sector: Sector | None
+    activity_measure: ActivityMeasure | None
+    age_group: AgeGroup | None
+
+    @field_validator("value", mode="before")
+    @classmethod
+    def value_must_be_quoted(cls, raw: Any) -> Any:
+        """YAML reads 4.2 as a float, which can't hold every decimal exactly. Require '4.2'."""
+        if raw is None or isinstance(raw, str):
+            return raw
+        raise ValueError(f"value must be a quoted string like '4.2', got {raw!r}")
+
+    @model_validator(mode="after")
+    def value_needs_comparison(self) -> Self:
+        if self.value is not None and self.comparison is None:
+            raise ValueError("comparison must be set when value is set")
+        return self
+
+
+class EvidenceRef(_Strict):
+    """Where the expected evidence is: a manifest file, report table and period label."""
+
+    source: str = Field(min_length=1)
+    report_table: str | None = Field(default=None, pattern=r"^\d+(\.\d+)?$")
+    period: str = Field(min_length=1)
+
+
+class ClaimFile(_Strict):
+    """One labelled claim. File name must be <id>.yaml (checked by the validator)."""
+
+    id: str = Field(pattern=r"^(dev|test)-\d{4}$")
+    text: str = Field(min_length=1, max_length=MAX_CLAIM_CHARS)
+    expected_verdict: ExpectedVerdict
+    expected_fields: ExpectedFields
+    expected_evidence: list[EvidenceRef]
+    expected_misleading_rule: MisleadingRule | None
+    tags: list[Tag]
+    author: str = Field(min_length=1)
+    notes: str | None
+
+    @model_validator(mode="after")
+    def verdict_matches_evidence_and_rule(self) -> Self:
+        needs_evidence = self.expected_verdict in VERDICTS_WITH_EVIDENCE
+        if needs_evidence and not self.expected_evidence:
+            raise ValueError(
+                f"expected_evidence must not be empty for {self.expected_verdict.value}"
+            )
+        if not needs_evidence and self.expected_evidence:
+            raise ValueError(f"expected_evidence must be empty for {self.expected_verdict.value}")
+
+        is_misleading = self.expected_verdict is ExpectedVerdict.MISLEADING_WITHOUT_CONTEXT
+        if is_misleading and self.expected_misleading_rule is None:
+            raise ValueError("expected_misleading_rule is required for MISLEADING_WITHOUT_CONTEXT")
+        if not is_misleading and self.expected_misleading_rule is not None:
+            raise ValueError(
+                "expected_misleading_rule must be null unless the verdict is "
+                "MISLEADING_WITHOUT_CONTEXT"
+            )
+
+        has_tag = Tag.OUT_OF_SCOPE in self.tags
+        is_out_of_scope = self.expected_verdict is ExpectedVerdict.OUT_OF_SCOPE
+        if has_tag != is_out_of_scope:
+            raise ValueError("the out_of_scope tag and the OUT_OF_SCOPE verdict go together")
+        return self

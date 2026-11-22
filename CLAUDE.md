@@ -39,6 +39,7 @@ poneglyph/
   explain/         explanation writer + verify_numbers
   llm/             provider interface, providers, record/replay
   api/             FastAPI app, routes, rate limit
+  evaluation/      eval claim-file model + validator (make validate-claims)
 eval/              claims (dev/, test/), harness, reports/
 scripts/           one-off tools (inspect files, etc.)
 data/raw/          original downloaded files (gitignored), manifest.json committed

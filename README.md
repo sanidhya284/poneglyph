@@ -20,7 +20,7 @@ never that it is false.
 | `make test` | Run the test suite |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
 | `make ingest` | Ingest datasets listed in `data/raw/manifest.json` (from P08) |
-| `make validate-claims` | Validate eval claim files (from P05) |
+| `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
 

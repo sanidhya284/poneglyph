@@ -1,0 +1,29 @@
+# TEMPLATE: a real number attached to the wrong context (expected MISLEADING_WITHOUT_CONTEXT).
+# Copy to eval/claims/dev/<id>.yaml and replace every TODO. This folder is not validated.
+# The evidence lists the row the claim's framing points to AND the row its number really matches.
+id: TODO                    # dev-NNNN, must equal the file name
+text: TODO                  # the claim exactly as written, max 500 characters
+expected_verdict: MISLEADING_WITHOUT_CONTEXT
+expected_fields:
+  metric: TODO
+  place: TODO
+  period: TODO              # quoted
+  baseline_period: TODO     # only for change-over-time claims (rule M1), else null
+  comparison: TODO          # usually equals
+  value: TODO               # quoted decimal string
+  unit: TODO
+  sex: TODO                 # male | female | person | null
+  sector: TODO              # rural | urban | rural_urban | null
+  activity_measure: TODO    # ps_ss | cws | ps | null
+  age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+expected_evidence:
+  - source: TODO            # row the claim's framing points to
+    report_table: TODO
+    period: TODO
+  - source: TODO            # row the claimed number actually matches
+    report_table: TODO
+    period: TODO
+expected_misleading_rule: TODO   # M1_design_change | M2_activity_measure | M3_age_group | M4_sector | M5_sex | M6a_national_as_state | M6b_state_as_national (ADR 0012)
+tags: []                    # e.g. [sector_mismatch]
+author: TODO
+notes: null
