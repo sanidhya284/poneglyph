@@ -1,6 +1,7 @@
 # TEMPLATE: a claim that states a number (expected SUPPORTED or CONTRADICTED).
 # Copy to eval/claims/dev/<id>.yaml and replace every TODO. This folder is not validated.
 # Quote every number and period ('4.2', '2025'): unquoted YAML numbers are rejected.
+# null dimension in expected_fields = the claim doesn't state it (ADR 0012 tries other values).
 id: TODO                    # dev-NNNN, must equal the file name
 text: TODO                  # the claim exactly as written, max 500 characters
 expected_verdict: TODO      # SUPPORTED | CONTRADICTED
@@ -17,9 +18,16 @@ expected_fields:
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
 expected_evidence:
-  - source: TODO            # a "path" from data/raw/manifest.json
-    report_table: TODO      # report table number from docs/datasets/plfs.md, e.g. '18.0', or null
+  - source: TODO            # a "path" from data/raw/manifest.json; must agree with every STATED dimension
+    report_table: TODO      # table number from docs/datasets/plfs.md citation map, e.g. '18.0', or null
+    report_page: TODO       # PDF page number from the citation map, or null
+    place: TODO             # as the source names it
     period: TODO            # period label of the evidence row
+    sex: TODO               # the ROW's definition: male | female | person | null
+    sector: TODO            # rural | urban | rural_urban | null
+    activity_measure: TODO  # ps_ss | cws | ps | null
+    age_group: TODO         # 15-29 | 15-59 | 15_plus | all_ages | null
+    breakdown: null         # e.g. an education level or social group, as the report names it
 expected_misleading_rule: null   # must stay null unless MISLEADING_WITHOUT_CONTEXT
 tags: []                    # see Tag in poneglyph/evaluation/claim_file.py, e.g. [rounding]
 author: TODO

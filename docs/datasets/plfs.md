@@ -71,6 +71,15 @@ Quoted from the PDF (Annual Report, PLFS 2025):
 - **Usual status (ps+ss)** (page 39): "The labour force according to the usual status (ps+ss) is obtained by considering the usual principal status and the subsidiary status together. The estimate of the labour force in the usual status (ps+ss) includes (a) the persons who either worked or were seeking/available for work for a relatively long part of the 365 days preceding the date of survey and also (b) those persons among the remaining population who had worked at least for 30 days during the reference period of 365 days preceding the date of survey."
 - **Current weekly status (CWS)** (page 39): the labour force "according to the current weekly status approach is derived by considering those who worked for at least 1 hour or was seeking/ available for work for at least 1 hour on any day during the 7 days preceding the date of survey."
 
+## Headline definition (default for unstated dimensions, ADR 0012)
+The report's "Highlights" section (PDF pages 17–27, printed xii–xxii) opens: "Some of the key results at the all-India level for the period January 2025 - December 2025 emerging from PLFS are highlighted below." (PDF page 18).
+- **Activity measure: usual status (ps+ss).** The three headline sections are "A. Labour Force in usual status (ps+ss)" (PDF page 18), "B. Workforce", whose figures are "Worker Population Ratio (WPR) in usual status (ps+ss)" (PDF page 19), and "C. Unemployment Rate in usual status (ps+ss)" (PDF page 20). CWS appears only as a time series in section "E. Time Series of Key Labour Force indicators in Current Weekly …" (from PDF page 25).
+- **Age group: all ages.** Each section's lead figure is unqualified ("Labour Force Participation Rate (LFPR) in usual status (ps+ss) in India: …"), and its side label reads "for persons of all ages" (LFPR PDF page 18, WPR PDF page 19, UR PDF page 20). The figures for 15-29 years and 15 years and above follow as separate items.
+- **Sex: person. Sector: rural + urban.** The lead figure is for "India" with no sex or sector qualifier; rural/urban and male/female values are shown beside it as breakdowns (PDF pages 18–20).
+- **Geography:** the Highlights are all-India only. For a State/UT the same dimension defaults apply. That is inferred: the report doesn't state a state-level headline.
+
+So the default framing is **ps+ss, all ages, person, rural + urban**. The values themselves are not copied here.
+
 ## How period and geography are encoded
 - **Period:** every record has `year_type` "Calendar Year", `year` "PLFS 2025" and `frequency` "Annually". Inferred mapping: period_start 2025-01-01, period_end 2025-12-31, period_label "PLFS 2025 (January - December 2025)". The cover says "(JANUARY - DECEMBER 2025)".
 - **Change from earlier rounds:** PDF page 5 (Explanatory Note) says the sampling methodology "was revamped from January 2025". Earlier annual reports used July–June years (e.g. the 2023-24 report covers July 2023–June 2024). Claims comparing 2025 with earlier rounds cross both a period-definition change and a design change.

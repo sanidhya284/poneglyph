@@ -1,6 +1,6 @@
 # 0012. MISLEADING_WITHOUT_CONTEXT comes from a closed list of deterministic rules
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-22
 - Prompt: P05
 
@@ -14,118 +14,106 @@ Dataset A is PLFS 2025 (ADR 0011). Every PLFS value is defined by several dimens
 - **Sector:** rural, urban, rural + urban.
 - **Geography:** All India and 36 States/UTs.
 - **Design change:** the sample design was revamped and the survey moved to calendar years from January 2025 (report page 5).
+- **Headline:** the report's own headline figures (Highlights, PDF pages 18–20) are usual status (ps+ss), all ages, India, with no sex or sector qualifier.
 
 A number copied from the wrong slice is still a published number. Calling such a claim "false" overstates it; calling it "supported" endorses the wrong framing.
 
 ## Decision
 ### Terms
-- **Claim fields:** `metric`, `place`, `period`, `baseline_period`, `comparison`, `value`, `unit`, `sex`, `sector`, `activity_measure`, `age_group`. These are the fields in `poneglyph/evaluation/claim_file.py`; the extraction Claim schema will use the same names.
-- **Framing row F:** the observation for the claim's metric, place and period at the dimensions the claim states.
-  - Unstated `sex` → person. Unstated `sector` → rural + urban. An unqualified statement about a place is read as being about everyone in it.
-  - Unstated `activity_measure` or `age_group`: **open question below**. Until it's decided, such claims are NEEDS_CLARIFICATION (CLAUDE.md rule 5).
-- **Neighbour row of F on dimension D:** an observation equal to F on every key except D.
-- **matches(value, row):** within the tolerance defined in ADR 0014 (P16). This ADR fixes no tolerance.
+- **Claim fields:** `metric`, `place`, `period`, `baseline_period`, `comparison`, `value`, `unit`, `sex`, `sector`, `activity_measure`, `age_group` (as in `poneglyph/evaluation/claim_file.py`; the extraction Claim schema will use the same names). A dimension is **stated** when the claim gives it (non-null) and **unstated** when it is null.
+- **Default framing:** the report's headline definition (`docs/datasets/plfs.md`, "Headline definition"). That's ps+ss, all ages, person, rural + urban.
+- **Framing row F:** the observation for the claim's metric, place and period. Stated dimensions take their stated values; unstated dimensions take the default.
+- **Neighbour of F on dimension D:** an observation equal to F on every key except D.
+- **matches(value, row):** |value − row value| ≤ tolerance. The tolerance comes from ADR 0014 (P16). Until then it's **±0.1 percentage points, provisional**. A rule marked "exact" below uses value = row value at the published precision instead.
+- **NEEDS_CLARIFICATION** is only for a missing metric, place or period. Unstated dimensions are handled by the default and the fallback below, never by asking.
 
-### Evaluation order (for `comparison: equals`)
-1. F does not exist (e.g. a blank cell such as Chandigarh rural, or a ps-only table not in the API) → **NOT_VERIFIABLE**. Neighbour rows are not searched.
-2. matches(value, F) → **SUPPORTED**.
-3. Otherwise go through the rules below **in precedence order**. The first rule that fires → **MISLEADING_WITHOUT_CONTEXT**, citing F and the matching row, and naming the rule.
-4. No rule fires → **CONTRADICTED**, citing F.
+### Evaluation order
+1. **NOT_VERIFIABLE:** F does not exist (e.g. a blank cell such as Chandigarh rural, or a ps-only table not in the API). Nothing else is tried.
+2. **M1_design_change** (a framing rule; see below). If it fires → MISLEADING_WITHOUT_CONTEXT, **even if the values match**.
+3. **SUPPORTED:**
+   - (a) matches(value, F) → SUPPORTED.
+   - (b) Otherwise, if any dimensions are unstated, try every other combination of values of the **unstated dimensions only**. Stated dimensions stay fixed.
+   - Any match → SUPPORTED, and the response states which definition matched.
+   - If several combinations match, the definition reported is the first in this fixed order: activity measure ps+ss, CWS; age all ages, 15 and above, 15-59, 15-29; sex person, female, male; sector rural + urban, urban, rural. Earlier dimensions vary slowest.
+4. **M2–M6** in the order below. The first that fires → MISLEADING_WITHOUT_CONTEXT, citing F, the matching row, and the rule.
+5. **CONTRADICTED**, citing F.
 
-Rule M1 applies to change-over-time claims (`baseline_period` set). Other comparison types (above, below, highest, lowest) are out of scope for this ADR and get their own ADR before they are supported.
+**Why M1 comes first:**
+- M1 is about the *comparison*, not the number. A change measured across the 2025 design change mixes a real change with a change of sample design and reference year (`docs/datasets/plfs.md`).
+- So the claim is misleading even if both quoted values are exactly right.
+- If SUPPORTED were checked first, those claims would be endorsed.
 
-### Closed rule list (precedence order)
-**Why every rule below gives MISLEADING rather than CONTRADICTED:** the claimed number exists in the official source, so "false" would be wrong. But it belongs to a different population or definition than the claim says, so "supported" would endorse that framing.
+### Closed rule list
+**Why the slice rules (M2–M6) give MISLEADING rather than CONTRADICTED:** the number really is published, so "false" would be wrong. But it belongs to a different definition, population or geography than the claim states, so "supported" would endorse that framing.
 
-**M1_design_change**
-- **Condition:**
-  - The metric is PLFS.
-  - One of `period` / `baseline_period` starts on or after 2025-01-01, and the other ends before 2025-01-01.
-  - Observations exist for both.
-- **Example pattern:** "<Metric> in <place> rose from <A>% in <pre-2025 round> to <B>% in <2025>"
-- **Why MISLEADING:**
-  - Both values can be correctly quoted.
-  - But the change mixes a real change with a change of sample design and reference year (`docs/datasets/plfs.md`).
-- **Note:** this rule can't fire until a pre-2025 PLFS round is ingested. Until then such claims are NOT_VERIFIABLE (step 1).
+**M2–M5 fire only for a dimension the claim explicitly states.** If the claim doesn't state a dimension, every value of it is acceptable (step 3b), so no framing can be wrong on it.
 
-**M2_activity_measure**
-- **Condition:** not matches(value, F), and matches(value, the neighbour of F on activity_measure). That is, ps+ss ↔ CWS.
-- **Example pattern:** "<State>'s unemployment rate is <X>%" (stated or defaulted as ps+ss), where X is the CWS figure.
-- **Why MISLEADING:** a different definition of who is unemployed (365-day vs 7-day reference). The number is real; the definition is swapped.
+| Order | Rule | Condition | Example pattern (placeholders only) | v1 status |
+|---|---|---|---|---|
+| 1 | M1_design_change | metric is PLFS; one of `period`/`baseline_period` starts on or after 2025-01-01 and the other ends before it; both rows exist | "<metric> in <place> rose from <A>% in <pre-2025 round> to <B>% in 2025" | enabled; can't fire until a pre-2025 round is ingested (step 1 gives NOT_VERIFIABLE) |
+| 2 | M2_activity_measure | activity measure is stated; no match with F; a neighbour of F on activity measure matches | "<State>'s unemployment rate in usual status is <X>%", where X is the CWS figure | enabled (tolerance) |
+| 3 | M3_age_group | age group is stated; no match with F; a neighbour of F on age group matches | "Unemployment among <place>'s 15-29 year-olds is <X>%", where X is the all-ages figure | **disabled in v1** (chance-match check) |
+| 4 | M4_sector | sector is stated; no match with F; a neighbour of F on sector matches | "Urban unemployment in <State> is <X>%", where X is the rural + urban figure | enabled (tolerance) |
+| 5 | M5_sex | sex is stated; no match with F; a neighbour of F on sex matches | "Women's LFPR in <State> is <X>%", where X is the person figure | enabled (tolerance) |
+| 6 | M6a_national_as_state | place is a State/UT; no match with F; the All India row (same other keys) matches | "<State>'s unemployment rate is <X>%", where X is the All India figure | enabled (tolerance) |
+| 7 | M6b_state_as_national | place is India; no match with F; exactly one State/UT row (same other keys) matches | "India's <metric> is <X>%", where X is one State's figure | **disabled in v1** (chance-match check) |
 
-**M3_age_group**
-- **Condition:** not matches(value, F), and matches(value, a neighbour of F on age_group).
-- **Example pattern:** "Unemployment among <place>'s adults is <X>%", where X is the 15-29 figure.
-- **Why MISLEADING:** a narrower or wider population than stated. Youth rates are usually quoted as if they were overall rates.
+What each rule means:
+- **M2:** a different definition of who is in the labour force (365-day vs 7-day reference).
+- **M3:** a wider or narrower population than stated.
+- **M4:** a different area than stated.
+- **M5:** one sex's figure for another, or for everyone.
+- **M6a:** a national figure attributed to a State/UT.
+- **M6b:** a State/UT figure presented as national.
 
-**M4_sector**
-- **Condition:** not matches(value, F), and matches(value, a neighbour of F on sector).
-- **Example pattern:** "<State>'s unemployment rate is <X>%" (overall), where X is the urban figure.
-- **Why MISLEADING:** an urban or rural figure stated for the whole place.
+A value that matches only a row differing from F in two or more *stated* dimensions is CONTRADICTED. Such matches are hard to explain in one sentence and more likely to be coincidence.
 
-**M5_sex**
-- **Condition:** not matches(value, F), and matches(value, a neighbour of F on sex).
-- **Example pattern:** "<Place>'s labour force participation is <X>%", where X is the male figure; or "women's <metric> is <X>%", where X is the person figure.
-- **Why MISLEADING:** one sex's figure stated for everyone, or the reverse.
+### Chance-match check (threshold is a changeable choice)
+`scripts/chance_match.py` counts, for every PLFS observation, the neighbours per rule that fall within the tolerance by chance.
+- Output: `docs/datasets/plfs-chance-match.md`, at ±0.1 percentage points, provisional.
+- It reads the committed API JSON files directly, because there is no observations table yet. P08 should rerun it on the database.
 
-**M6a_national_as_state**
-- **Condition:**
-  - The claim's place is a State/UT S.
-  - Not matches(value, F).
-  - matches(value, the All India row with F's other keys).
-- **Example pattern:** "<State> has an unemployment rate of <X>%", where X is the All India figure.
-- **Why MISLEADING:** a real national figure attributed to one State/UT.
+**Threshold (a choice, set here and changeable by a new ADR): 20%.**
+- A rule whose share of observations with at least one within-tolerance neighbour is above 20% must use an exact match at published precision.
+- If its exact-match share is also above 20%, it is **disabled in v1**.
 
-**M6b_state_as_national**
-- **Condition:**
-  - The claim's place is India.
-  - Not matches(value, F).
-  - **Exactly one** State/UT row with F's other keys matches.
-- **Example pattern:** "India's <metric> is <X>%", where X is one State's figure.
-- **Why MISLEADING:** a real state figure presented as national.
-- **Risk:** with 36 States/UTs, a coincidental match is far more likely than for the other rules (which have 2–4 neighbours). The eval must report M6b precision separately, and M6b is the first rule to drop if it misfires.
+Outcome, per `docs/datasets/plfs-chance-match.md` (all slices):
+- **M2, M4, M5, M6a:** below 20% → tolerance.
+- **M3:** above 20% both within tolerance and exact → disabled.
+- **M6b:** above 20% both ways → disabled.
 
-### Precedence rationale
-- **M1 first:** the comparison itself is unsound, whatever the slices.
-- **M2 next:** it changes the definition of the indicator.
-- **M3–M5 next:** they change the population, ordered from the most to the least often misquoted (an assumption to check against the eval set).
-- **M6 last:** geography has the most candidate rows, so the most chance coincidences.
+The same report's "What drives the matches" table shows that most M3 matches are UR "15 years and above" vs "All ages" pairs whose published values are identical. Identical pairs can't cause a wrong MISLEADING, because the claim would match F and be SUPPORTED first. So the threshold metric overstates M3's real misfire risk. Re-enabling M3 needs a new ADR, e.g. one that measures only pairs with different values.
 
-When a value matches neighbours on several dimensions, only the highest-precedence rule is reported, so the outcome is deterministic.
+### Risk accepted: the unstated-dimension fallback can over-support
+Step 3b tries other values of every unstated dimension. A claim stating none of the four dimensions is compared with up to 2 × 4 × 3 × 3 = 72 definitions (activity measures × age groups × sexes × sectors in `docs/datasets/plfs.md`). A wrong number then has many chances to land within tolerance of *some* definition, giving a false SUPPORTED. The chance-match check doesn't measure this.
 
-### What does not fire a rule
-- A value that matches only a row differing from F in **two or more** dimensions is CONTRADICTED. Those matches are hard to explain in one sentence and more likely to be coincidence.
-- Rounding within tolerance is SUPPORTED, not misleading. Rounding beyond tolerance is CONTRADICTED.
-
-## Open question for the decider
-**Unstated activity measure or age group.** The report publishes several of each (`docs/datasets/plfs.md`).
-- (a) Keep NEEDS_CLARIFICATION (current default, rule 5).
-- (b) Pick a documented "headline" default from the report, citing the page that presents it as the headline.
-
-This ADR doesn't pick (b)'s values: they must come from the report, not from me.
+The eval must therefore report SUPPORTED precision separately for claims with 0, 1, 2+ unstated dimensions. If it's poor, a new ADR should limit the fallback (for example to one unstated dimension, or exact match only).
 
 ## Alternatives considered
 - **LLM decides "misleading"**: ruled out by ADR 0003. It isn't reproducible and can be injected.
-- **Match against any slice (multi-dimension)**: finds more "misleading" cases, but most would be coincidences, and the explanation ("this matches the rural female 15-29 CWS figure") wouldn't convince anyone.
-- **"Outdated figure" rule** (a value matching an older period): deferred. Only one PLFS period is ingested (ADR 0011), so it can't be tested yet.
-- **No MISLEADING at all** (treat these as CONTRADICTED): simpler, but it calls real published numbers false, which ADR 0005 exists to avoid.
+- **NEEDS_CLARIFICATION for unstated dimensions** (the earlier draft): safest against over-support, but most real claims don't state the activity measure or age group, so most claims would get no answer.
+- **Default framing only, no fallback**: no over-support risk, but correct claims quoting a non-headline definition would be called CONTRADICTED.
+- **Multi-dimension misleading matches**: more MISLEADING verdicts, mostly coincidences that would be hard to explain.
+- **"Outdated figure" rule**: deferred. Only one PLFS period is ingested (ADR 0011).
+- **No MISLEADING at all**: calls real published numbers false, which ADR 0005 exists to avoid.
 
 ## Consequences
 - Good:
-  - Every MISLEADING verdict names its rule and cites two rows, so it can be explained and tested.
-  - The list is closed, so new behaviour needs a new ADR.
-  - Eval claim files record the expected rule (`expected_misleading_rule`).
+  - Every verdict follows a fixed order, and every MISLEADING verdict names its rule and two rows.
+  - The headline default comes from the report, not from me.
+  - Rules with high chance-match rates are switched off by a measured, recorded threshold.
 - Bad / accepted cost:
-  - Misleading framings outside these rules come out as CONTRADICTED or SUPPORTED.
-  - M6b may misfire.
-  - Rules depend on the tolerance ADR (0014), so verdict tests wait for P16.
+  - The unstated-dimension fallback may over-support (see the risk above).
+  - Two rules are off in v1, so those framings come out CONTRADICTED.
+  - The tolerance is provisional until ADR 0014.
+  - The chance-match numbers come from the API files, not the database.
 - Revisit if:
-  - The eval shows a rule's precision is poor (measure per rule).
-  - Claims often need a rule that isn't on the list.
+  - ADR 0014 changes the tolerance (rerun `scripts/chance_match.py`).
+  - The eval shows poor precision for a rule or for SUPPORTED-via-fallback.
   - Dataset B adds dimensions PLFS doesn't have.
 
 ## Evidence
-None yet.
+None yet (no eval/reports file). Dataset facts and chance-match rates: `docs/datasets/plfs.md`, `docs/datasets/plfs-chance-match.md`.
 
 ## In an interview
-"Misleading" is usually where fact-checkers get subjective, so I made it a closed list of checks a test can pin down. The number has to be a real published value for a neighbouring slice (another definition, age group, sector, sex or geography), and the verdict names which slice. Anything outside the list isn't called misleading, and the riskiest rule is measured separately so I can drop it.
+"Misleading" is where fact-checkers get subjective, so I made it an ordered list of checks a test can pin down. Before turning any rule on, I measured how often it would fire by pure chance on the real data and switched off the two that would. Unstated details default to the publisher's own headline definition, and I measure the over-support risk that creates instead of pretending it isn't there.
