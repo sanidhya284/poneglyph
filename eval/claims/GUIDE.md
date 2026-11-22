@@ -1,17 +1,18 @@
 # Writing eval claims: a guide
 
-How to write the first 22 dev claims. The rules they test are in ADR 0012, refined by ADR 0016 and ADR 0017; the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
+How to write the first 22 dev claims. The rules they test are in ADR 0012, refined by ADR 0016, ADR 0017 and ADR 0018; the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
 
 ## Before you start
 - Copy a template from `templates/` into `dev/dev-NNNN.yaml`, give it the next free id, and replace every TODO.
 - Run `make validate-claims` after each file.
 - Quote numbers and periods (`'4.2'`, `'2025'`).
-- **A dimension left `null` in `expected_fields` means the claim doesn't state it** (ADR 0017):
-  - An unstated **age group, sector or sex means the headline default**: all ages, rural + urban, person (`docs/datasets/plfs.md`, "Headline definition").
-  - An unstated **activity measure** is the only thing searched: ps+ss first, then CWS. Either one can make the claim SUPPORTED.
-  - So a SUPPORTED claim's evidence row must be at the default for every unstated dimension except the activity measure. The validator checks this.
+- **A dimension left `null` in `expected_fields` means the claim doesn't state it** (ADR 0017, ADR 0018):
+  - An unstated **sector or sex means the headline default**: rural + urban, person (`docs/datasets/plfs.md`, "Headline definition").
+  - An unstated **age group** accepts **all ages** (the report's headline) or **15 years and above** (the press release's headline).
+  - An unstated **activity measure** accepts ps+ss or CWS.
+  - So a SUPPORTED claim's evidence row must be at the default for unstated sex and sector, and at one of the accepted values for unstated age group and activity measure. The validator checks this.
 - **Misleading rules M3–M5 fire on a stated or a defaulted dimension.** "The unemployment rate in <State> is <youth figure>" is MISLEADING via M3 without the claim saying "all ages". **M2 fires only when the claim states the activity measure.**
-- **Watch out:** for LFPR and WPR, quoting the "15 years and above" figure without saying so is also M3 (the default is all ages). Write such a claim only if you mean to test that.
+- **Quoting the "15 years and above" figure without stating an age is SUPPORTED** (ADR 0018), so it can't be an M3 claim. For M3, use the 15-29 or 15-59 figure.
 - **In `expected_evidence`, the first row is the row the verdict rests on:**
   - SUPPORTED: the row that matched.
   - CONTRADICTED and MISLEADING: the framing row, with the stated dimensions plus the headline default for the rest.
@@ -35,7 +36,7 @@ Each slot is a claim *shape*. You choose the place and the numbers.
 1. A State/UT headline figure (no dimensions stated).
 2. The all-India headline figure (no dimensions stated).
 3. A figure rounded within tolerance, tagged `rounding`.
-4. A CWS figure with the activity measure **unstated**. This checks the activity-measure search, which should report that CWS matched.
+4. A "15 years and above" LFPR or WPR figure with the age group **unstated** (the press-release headline, ADR 0018). The response should name the age group that matched. Optionally make the measure unstated too and use the CWS figure, to cover the activity-measure search as well.
 5. A CWS figure where the claim says "current weekly status".
 6. A female (or male) figure where the claim says so.
 7. An urban (or rural) figure where the claim says so.

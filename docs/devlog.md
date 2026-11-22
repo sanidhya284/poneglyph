@@ -143,6 +143,33 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** rates in docs/datasets/plfs-chance-match.md, sections 3–4 (a dataset note, not an eval report)
 
+### P05 follow-up 4 — ADR 0018: an unstated age accepts all ages or 15 years and above
+- **Done-when check:** `make validate-claims && make lint test` →
+  ```
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  33 files already formatted
+  Success: no issues found in 21 source files
+  uv run pytest -q
+  ........................................................................ [ 80%]
+  .................                                                        [100%]
+  89 passed in 5.04s
+  ```
+- **Changed:**
+  - docs/datasets/plfs.md: the press release's headline age group, with quotes and URL. That's the PIB release PRID 2246009, 27 Mar 2026; all three indicators are headlined "for persons of age 15 years and above".
+  - ADR 0018 (new, Accepted). ADR 0017's status is now "Partly superseded by 0018", and the index is updated.
+  - scripts/chance_match.py + regenerated docs/datasets/plfs-chance-match.md: a section 3 row and a new section 5.
+  - Validator: an unstated age accepts all ages or 15+, and M3 can't target an accepted age when the age is unstated. Tests were updated first (43 claim-file tests).
+  - Numeric template and GUIDE.md (SUPPORTED slot 4 is now the press-release 15+ figure).
+- **Problems:**
+  1. **Gate:** the report's Highlights lead with all ages, but the press release leads with 15 years and above for LFPR, WPR and UR. Since the release does headline 15+, ADR 0018 was written.
+  2. False SUPPORTED rose only from 3.7% to 3.8%, and M3 chance firing stayed at 3.7%. The small change is mostly because UR publishes the 15+ and all-ages figures as identical values (docs/datasets/plfs-chance-match.md, section 2).
+- **Decisions:** 0018 Accepted; 0017 partly superseded
+- **Learned:**
+- **Numbers:** rates in docs/datasets/plfs-chance-match.md, sections 3 and 5 (a dataset note, not an eval report)
+
 ## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
 - **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
   ```
