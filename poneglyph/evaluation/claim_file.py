@@ -86,6 +86,19 @@ class MisleadingRule(StrEnum):
     M6B_STATE_AS_NATIONAL = "M6b_state_as_national"
 
 
+# ADR 0012: rules switched off in v1 by the chance-match check. Claims can't expect them.
+DISABLED_RULES_V1 = {MisleadingRule.M3_AGE_GROUP, MisleadingRule.M6B_STATE_AS_NATIONAL}
+
+# ADR 0012: rules that fire only for a dimension the claim states, and that dimension.
+DIMENSION_OF_RULE = {
+    MisleadingRule.M2_ACTIVITY_MEASURE: "activity_measure",
+    MisleadingRule.M3_AGE_GROUP: "age_group",
+    MisleadingRule.M4_SECTOR: "sector",
+    MisleadingRule.M5_SEX: "sex",
+}
+DIMENSIONS = ("sex", "sector", "activity_measure", "age_group")
+
+
 class Tag(StrEnum):
     """Closed list. Adding a tag is a code change, so typos can't create new ones."""
 
@@ -140,11 +153,22 @@ class ExpectedFields(_Strict):
 
 
 class EvidenceRef(_Strict):
-    """Where the expected evidence is: a manifest file, report table and period label."""
+    """One expected evidence row: where it is, and which definition (dimensions) it has.
 
-    source: str = Field(min_length=1)
+    Recording the row's dimensions shows which definition a claim's number matched, e.g.
+    when an unstated dimension matched a non-headline value (ADR 0012, step 3b).
+    """
+
+    source: str = Field(min_length=1)  # a "path" in data/raw/manifest.json
     report_table: str | None = Field(default=None, pattern=r"^\d+(\.\d+)?$")
+    report_page: int | None = Field(default=None, ge=1)  # PDF page number
+    place: str = Field(min_length=1)
     period: str = Field(min_length=1)
+    sex: Sex | None
+    sector: Sector | None
+    activity_measure: ActivityMeasure | None
+    age_group: AgeGroup | None
+    breakdown: str | None  # e.g. an education level or social group, as the report names it
 
 
 class ClaimFile(_Strict):
@@ -179,8 +203,50 @@ class ClaimFile(_Strict):
                 "MISLEADING_WITHOUT_CONTEXT"
             )
 
+        if self.expected_misleading_rule is not None:
+            self._check_rule(self.expected_misleading_rule)
+        if self.expected_verdict is ExpectedVerdict.SUPPORTED:
+            self._check_row_agrees_with_stated_dimensions(0)
+
         has_tag = Tag.OUT_OF_SCOPE in self.tags
         is_out_of_scope = self.expected_verdict is ExpectedVerdict.OUT_OF_SCOPE
         if has_tag != is_out_of_scope:
             raise ValueError("the out_of_scope tag and the OUT_OF_SCOPE verdict go together")
         return self
+
+    def _stated(self, dimension: str) -> object:
+        """The claim's value for a dimension; None means unstated."""
+        return getattr(self.expected_fields, dimension)
+
+    def _check_row_agrees_with_stated_dimensions(self, index: int) -> None:
+        """Evidence row `index` must have the claim's value for every stated dimension."""
+        row = self.expected_evidence[index]
+        for dimension in DIMENSIONS:
+            stated = self._stated(dimension)
+            if stated is not None and getattr(row, dimension) != stated:
+                raise ValueError(
+                    f"expected_evidence.{index}.{dimension} disagrees with the claim's "
+                    f"stated {dimension}"
+                )
+
+    def _check_rule(self, rule: MisleadingRule) -> None:
+        """Consistency between the expected misleading rule and the claim (ADR 0012)."""
+        if rule in DISABLED_RULES_V1:
+            raise ValueError(f"expected_misleading_rule {rule.value} is disabled in v1 (ADR 0012)")
+        if rule is MisleadingRule.M1_DESIGN_CHANGE and self.expected_fields.baseline_period is None:
+            raise ValueError("M1_design_change needs expected_fields.baseline_period")
+        dimension = DIMENSION_OF_RULE.get(rule)
+        if dimension is None:
+            return
+        stated = self._stated(dimension)
+        if stated is None:
+            raise ValueError(f"{rule.value} only fires when the claim states {dimension}")
+        if len(self.expected_evidence) < 2:
+            raise ValueError(
+                f"{rule.value} needs two evidence rows: the framing row and the matched row"
+            )
+        self._check_row_agrees_with_stated_dimensions(0)
+        if getattr(self.expected_evidence[1], dimension) == stated:
+            raise ValueError(
+                f"expected_evidence.1 (the matched row) must differ from the claim on {dimension}"
+            )

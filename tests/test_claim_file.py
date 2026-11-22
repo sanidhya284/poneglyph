@@ -15,6 +15,24 @@ TEMPLATES_DIR = REPO_ROOT / "eval" / "claims" / "templates"
 MANIFEST_SOURCE = "data/raw/plfs/plfs_2025_annual_ur.json"
 
 
+def evidence_row(**overrides: Any) -> dict[str, Any]:
+    """One expected evidence row (placeholders). Defaults agree with valid_claim()."""
+    row: dict[str, Any] = {
+        "source": MANIFEST_SOURCE,
+        "report_table": "18.0",
+        "report_page": 154,
+        "place": "Placeholder State",
+        "period": "placeholder period",
+        "sex": "person",
+        "sector": "rural_urban",
+        "activity_measure": "ps_ss",
+        "age_group": "15_plus",
+        "breakdown": None,
+    }
+    row.update(overrides)
+    return row
+
+
 def valid_claim(claim_id: str = "dev-0001") -> dict[str, Any]:
     """A minimal valid claim. Values are placeholders, not real statistics."""
     return {
@@ -34,9 +52,7 @@ def valid_claim(claim_id: str = "dev-0001") -> dict[str, Any]:
             "activity_measure": "ps_ss",
             "age_group": "15_plus",
         },
-        "expected_evidence": [
-            {"source": MANIFEST_SOURCE, "report_table": "18.0", "period": "placeholder period"}
-        ],
+        "expected_evidence": [evidence_row()],
         "expected_misleading_rule": None,
         "tags": [],
         "author": "test",
@@ -105,11 +121,83 @@ def test_invalid_claims_fail(tmp_path: Path, change: Any, expected_message: str)
     assert any(expected_message in e for e in errors), errors
 
 
-def test_misleading_with_rule_passes(tmp_path: Path) -> None:
+def misleading_sector_claim() -> dict[str, Any]:
+    """States sector=urban; the number matches the rural + urban row (rule M4)."""
     claim = valid_claim()
     claim["expected_verdict"] = "MISLEADING_WITHOUT_CONTEXT"
     claim["expected_misleading_rule"] = "M4_sector"
     claim["tags"] = ["sector_mismatch"]
+    claim["expected_fields"]["sector"] = "urban"
+    claim["expected_evidence"] = [
+        evidence_row(sector="urban"),  # framing row
+        evidence_row(sector="rural_urban"),  # row the number matches
+    ]
+    return claim
+
+
+def test_misleading_with_rule_passes(tmp_path: Path) -> None:
+    assert errors_for(tmp_path, misleading_sector_claim()) == []
+
+
+def test_dimension_rule_needs_the_dimension_stated(tmp_path: Path) -> None:
+    claim = misleading_sector_claim()
+    claim["expected_fields"]["sector"] = None
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("only fires when the claim states sector" in e for e in errors), errors
+
+
+def test_dimension_rule_needs_framing_and_matched_rows(tmp_path: Path) -> None:
+    claim = misleading_sector_claim()
+    claim["expected_evidence"] = [evidence_row(sector="urban")]
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("framing row and the matched row" in e for e in errors), errors
+
+
+def test_dimension_rule_matched_row_must_differ_on_that_dimension(tmp_path: Path) -> None:
+    claim = misleading_sector_claim()
+    claim["expected_evidence"][1]["sector"] = "urban"
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("must differ from the claim on sector" in e for e in errors), errors
+
+
+@pytest.mark.parametrize("rule", ["M3_age_group", "M6b_state_as_national"])
+def test_rules_disabled_in_v1_are_rejected(tmp_path: Path, rule: str) -> None:
+    claim = misleading_sector_claim()
+    claim["expected_misleading_rule"] = rule
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("disabled in v1" in e for e in errors), errors
+
+
+def test_design_change_rule_needs_baseline_period(tmp_path: Path) -> None:
+    claim = misleading_sector_claim()
+    claim["expected_misleading_rule"] = "M1_design_change"
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("baseline_period" in e for e in errors), errors
+
+
+def test_supported_evidence_must_agree_with_stated_dimensions(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_fields"]["sex"] = "female"  # stated; evidence row says person
+
+    errors = errors_for(tmp_path, claim)
+
+    assert any("disagrees with the claim's stated sex" in e for e in errors), errors
+
+
+def test_supported_via_unstated_dimension_records_matched_definition(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_fields"]["age_group"] = None  # unstated: any age group may match
+    claim["expected_evidence"] = [evidence_row(age_group="15-29")]
 
     assert errors_for(tmp_path, claim) == []
 

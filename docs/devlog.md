@@ -42,6 +42,41 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** none
 
+### P05 follow-up — ADR 0012 accepted (order, unstated dimensions, chance-match check), claim-writing guide
+- **Done-when check:** `make validate-claims && make lint test` →
+  ```
+  uv run python -m poneglyph.evaluation.validate eval/claims
+  0 claim file(s) checked, 0 error(s)
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  33 files already formatted
+  Success: no issues found in 21 source files
+  uv run pytest -q
+  ........................................................................ [ 88%]
+  .........                                                                [100%]
+  81 passed in 5.27s
+  ```
+- **Changed:**
+  - ADR 0012 → Accepted, with three changes:
+    - the order is now NOT_VERIFIABLE → M1 → SUPPORTED (headline default, then other values of the unstated dimensions) → M2–M6 → CONTRADICTED;
+    - M2–M5 fire only on stated dimensions;
+    - a 20% chance-match threshold, which disabled M3 and M6b in v1.
+  - docs/datasets/plfs.md: "Headline definition" with page citations (Highlights, PDF pages 18–21).
+  - scripts/chance_match.py (new) and its output docs/datasets/plfs-chance-match.md.
+  - poneglyph/evaluation/claim_file.py:
+    - evidence rows record their definition (place, sex, sector, activity measure, age group, report page, breakdown);
+    - rule checks: a stated dimension for M2/M4/M5, two evidence rows, a baseline period for M1, and disabled rules rejected;
+    - a SUPPORTED claim's evidence must agree with every stated dimension.
+  - Tests updated (35 claim-file tests). Templates updated. eval/claims/GUIDE.md (new).
+- **Problems:**
+  1. The chance-match metric counts structurally identical pairs. Most M3 matches are UR "15 years and above" vs "All ages", whose published values are identical, so M3 is disabled by the threshold even though such pairs can't cause a wrong MISLEADING. Recorded in ADR 0012 under "Revisit". The script reports the top contributing pairs so this is visible.
+  2. The unstated-dimension fallback can over-support: a claim stating no dimensions is tried against up to 72 definitions. It isn't measured by the chance-match script; ADR 0012 makes it a reported eval metric.
+  3. The guide's required tags `out_of_scope` and `ambiguous` need OUT_OF_SCOPE and NEEDS_CLARIFICATION claims, which are outside the 8/5/3/4 mix. Left for your decision in the guide.
+  4. Chance-match rates come from the API JSON files, because there is no observations table yet. P08 should rerun them on the database.
+- **Decisions:** 0012 Accepted
+- **Learned:**
+- **Numbers:** chance-match shares per rule, in docs/datasets/plfs-chance-match.md (a dataset note, not an eval report)
+
 ## 2026-11-21 · P04 — Download and inspect PLFS/NFHS, dataset notes, ADR 0011 proposed
 - **Done-when check:** `make lint test && git status --short -uall && git status --short --ignored data/raw` (P04 states no command; this checks the code and that raw files stay out of git) →
   ```
