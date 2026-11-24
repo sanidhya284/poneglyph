@@ -18,6 +18,9 @@ htmlcov/
 
 # Secrets
 .env
+# AWS access key files (the key belongs in ~/.aws/credentials, never here)
+accessKey.csv
+*accessKeys*.csv
 
 # Raw data: keep only the manifest
 data/raw/*

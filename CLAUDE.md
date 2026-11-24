@@ -56,6 +56,7 @@ make test        # pytest on committed fixtures (-m "not fulldata"); no data/raw
 make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/raw
 make lint        # ruff check . && ruff format --check . && mypy poneglyph
 make ingest      # ingest all datasets in data/raw/manifest.json
+poneglyph llm check   # replay the LLM wiring check (add --record for ONE live call)
 make eval-smoke  # 20 claims, replayed LLM responses, no network
 make eval        # full dev set (live LLM, costs money)
 

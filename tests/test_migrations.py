@@ -23,6 +23,7 @@ EXPECTED_TABLES = {
     "observations",
     "metric_aliases",
     "query_log",
+    "llm_calls",
 }
 
 

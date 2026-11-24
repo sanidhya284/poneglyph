@@ -1,12 +1,52 @@
 """Shared fixtures. Needs the compose Postgres running (`make up`)."""
 
+import ipaddress
+import socket
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from poneglyph.config import Settings, get_settings
 from poneglyph.ingest.plfs_files import PlfsApiFiles
 from tests.db_helpers import TEST_DB_NAME, recreate_test_database, run_alembic
+
+
+class NetworkBlockedError(RuntimeError):
+    """A test tried to open a connection off this machine (e.g. a live LLM call)."""
+
+
+def _is_loopback(address: Any) -> bool:
+    host = address[0] if isinstance(address, tuple) else address
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def no_network_and_replay_only(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """`make test` and CI must never call a model (P11).
+
+    - LLM_MODE is forced to replay, so the factory never builds a real provider.
+    - Python sockets may only connect to loopback (the test database is on localhost;
+      psycopg's libpq sockets don't go through Python's socket module anyway).
+    """
+    monkeypatch.setenv("LLM_MODE", "replay")
+    get_settings.cache_clear()
+    real_connect = socket.socket.connect
+
+    def guarded_connect(self: socket.socket, address: Any) -> None:
+        if self.family in (socket.AF_INET, socket.AF_INET6) and not _is_loopback(address):
+            raise NetworkBlockedError(f"tests may not connect to {address!r}")
+        real_connect(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture
