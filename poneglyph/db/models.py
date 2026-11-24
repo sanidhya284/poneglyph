@@ -248,6 +248,29 @@ class MetricAlias(Base):
     added_by: Mapped[str] = mapped_column(Text)
 
 
+# Who added an indicator alias (ADR 0027): from the data itself, or a synonym the user
+# approved. Aliases from eval-claim wording are never added without approval.
+ALIAS_SOURCES = ("plfs_data", "user_approved")
+
+
+class IndicatorAlias(Base):
+    """A normalised wording for an indicator (ADR 0027). Unique per (alias, indicator), so a
+    wording that fits two indicators is kept for both and matching reports it as ambiguous."""
+
+    __tablename__ = "indicator_aliases"
+    __table_args__ = (
+        CheckConstraint(ALIAS_NORMALISED_SQL, name="alias_normalised"),
+        CheckConstraint(_in_list("indicator", _values(Indicator)), name="indicator_allowed"),
+        CheckConstraint(_in_list("added_by", ALIAS_SOURCES), name="added_by_allowed"),
+        UniqueConstraint("alias", "indicator"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    alias: Mapped[str] = mapped_column(Text)
+    indicator: Mapped[str] = mapped_column(Text)
+    added_by: Mapped[str] = mapped_column(Text)
+
+
 class QueryLog(Base):
     """One processed request. Stores the claim's SHA-256 only, never its text (rule 9)."""
 

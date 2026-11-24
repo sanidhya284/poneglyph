@@ -103,3 +103,11 @@ def test_loading_twice_creates_nothing_new(
     assert (result.geographies_created, result.aliases_created) == (0, 0)
     assert result.geographies_existing == 37
     assert alias_count == result.aliases_existing
+
+
+@pytest.mark.parametrize("spelling", ["India", "INDIA", "all-India", "All India"])
+def test_plain_national_forms_resolve_to_all_india(loaded_engine: Engine, spelling: str) -> None:
+    """P14: the report's Highlights (PDF page 19) also say just "India" for the nation."""
+    with Session(loaded_engine) as session:
+        [geography] = find_geographies(session, spelling)
+    assert geography.name == "All India" and geography.level == "national"
