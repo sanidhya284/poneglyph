@@ -21,6 +21,7 @@ never that it is false.
 | `uv run poneglyph ingest register` | Register every file in `data/raw/manifest.json` in `sources` (SHA-256 recomputed; a changed file or a reused path is refused) |
 | `uv run poneglyph ingest geographies` | Load India and every State/UT from the PLFS API files, with levels and aliases (ADR 0019) |
 | `uv run poneglyph ingest indicator-aliases` | Seed indicator aliases (lfpr, labour force participation rate, wpr, worker population ratio, unemployment rate) from the PLFS API labels and definitions (ADR 0027); part of `make ingest` |
+| `uv run poneglyph ingest approved-synonyms` | Seed the user-approved synonyms (e.g. "jobless rate" → UR, "muslim" → Islam; ADR 0028); runs in `make ingest` after the PLFS ingest |
 | `uv run poneglyph ingest plfs [--folder DIR]` | Ingest the PLFS LFPR/WPR/UR API files into `series` (dimension columns, ADR 0020) and `observations` (API and report-page locators). A newer release goes in its own folder; changed values become revision + 1 (ADR 0021) |
 | `uv run poneglyph llm check [--record] [--claim-length]` | Prove the LLM wiring on one synthetic input (input 1, or the claim-length input). Default: replay it from `eval/cassettes/` (no network). `--record`: prints the worst-case cost, then makes **one live call** through the daily budget guard and saves it as a cassette; prints tokens, cost and (on Cloudflare) neurons |
 | `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
@@ -91,7 +92,8 @@ unstated); `out_of_scope`; and `needs_clarification` with a reason. It has no ve
 `poneglyph/match/matcher.py` (ADR 0027) turns a claim's metric and place text into indicators
 and geographies:
 - aliases come only from the data (`geography_aliases`, including "India" from the report's
-  Highlights; `indicator_aliases`, migration 0007) or from synonyms the user approved;
+  Highlights; `indicator_aliases`, migration 0007) or from synonyms the user approved
+  (`indicator_aliases` and `breakdown_aliases` with `added_by = user_approved`, ADR 0028);
 - text is normalised and aliases are found as whole-word phrases, with one plural rule (a plain
   trailing "s"); several hits are kept as ambiguous, never collapsed;
 - a vague place ("there", "the region", "North India") makes the claim need clarification; a

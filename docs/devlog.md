@@ -11,6 +11,58 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P14b — User-approved synonyms seeded
+- **Done-when check:** the migration, `make ingest` twice, the synthetic metrics re-resolved, `make lint test`, `make test-full`. Trimmed: the alembic INFO preamble, the `make doctor` ok lines, ingest lines other than the alias counts, and pytest progress dots. Everything else is verbatim →
+  ```
+  $ make migrate
+  INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, breakdown_aliases
+  $ make ingest
+  geographies: 0 created, 37 already present; aliases: 0 created, 42 already present
+  indicator aliases: 0 created, 5 already present
+  approved synonyms: 17 created, 0 already present
+  $ make ingest   # again
+  geographies: 0 created, 37 already present; aliases: 0 created, 42 already present
+  indicator aliases: 0 created, 5 already present
+  approved synonyms: 0 created, 17 already present
+  # synthetic metrics resolved with AliasMatcher.from_session:
+  llm/ollama syn-0001: metric=None -> None
+  llm/ollama syn-0002: metric='female labour force participation' -> ('hit', ['LFPR'])
+  llm/ollama syn-0003: metric='a lot' -> ('no_match', [])
+  rules syn-0001: metric='unemployment rate' -> ('hit', ['UR'])
+  rules syn-0002: metric='labour force participation' -> ('hit', ['LFPR'])
+  rules syn-0003: metric=None -> None
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  95 files already formatted
+  Success: no issues found in 57 source files
+  uv run pytest -q -m "not fulldata"
+  416 passed, 21 deselected in 57.20s
+  $ make test-full
+  437 passed in 71.59s (0:01:11)
+  ```
+- **Approved and seeded** (you approved ADR 0027's proposed list as is, 2026-11-25; `added_by = user_approved`; all from domain knowledge, none from eval claims):
+  - **Indicators (9):**
+    - unemployment, jobless rate, joblessness → UR;
+    - labour force participation, labor force participation rate, labor force participation, participation rate → LFPR;
+    - work participation rate, employment to population ratio → WPR.
+  - **Breakdowns (8):**
+    - hindu → Hinduism, muslim → Islam, christian → Christianity, sikh → Sikhism;
+    - sc → scheduled caste, st → scheduled tribe, obc → other backward class, other backward classes → other backward class.
+  - **Not seeded:** employment rate, workforce participation, dalit, adivasi, tribal, and "ur".
+- **Changed:**
+  - **Migration 0008** (additive): `breakdown_aliases`, model `BreakdownAlias`.
+  - **`poneglyph/ingest/approved_synonyms.py`** (new): it refuses a synonym whose label isn't a stored `series.breakdown_value`.
+  - **CLI** `ingest approved-synonyms`, in `make ingest` after the PLFS ingest.
+  - **`AliasMatcher`** reads breakdown aliases (constructor and `from_session`).
+  - **Tests:** `tests/test_approved_synonyms.py` (10) and 10 more matcher tests, including "work participation rate" → WPR rather than LFPR via "participation rate", and "Muslims" → Islam.
+- **Problems:**
+  - **I used a deprecated SQLAlchemy call** (`Result.tuples()`, deprecated in 2.1), which produced warnings in the new tests. Replaced with plain tuple unpacking.
+  - **The flagged synonyms were seeded as you approved:** "participation rate", "work participation rate", "sc", "st", and "unemployment"/"joblessness" as counts. Whether they cause wrong matches will show in the dev-claim eval.
+- **Decisions:** ADR 0028 (approved synonyms; the `breakdown_aliases` table).
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-25 · P14 — Alias matcher, "India" alias, indicator aliases from the data
 - **Done-when check:** `make ingest` twice (the first run after migration 0007), the synthetic extractions resolved against the real tables, `make lint test`, `make test-full`. Trimmed: `reused` lines and `uv run` echo lines from ingest, the `make doctor` ok lines, and pytest progress dots. Everything else is verbatim →
   ```

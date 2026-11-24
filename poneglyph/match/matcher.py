@@ -18,7 +18,8 @@ AliasMatcher rules:
   clarification. A specific place with no alias ("Mumbai") is NO_MATCH: the stored sources
   can't settle it (NOT_VERIFIABLE, decided in P16).
 - Breakdown terms come from the stored series' breakdown labels (numbering such as "7." is
-  dropped), plus the type names "education", "religion" and "social group". "all" and
+  dropped), plus the type names "education", "religion" and "social group", plus the
+  user-approved synonyms in `breakdown_aliases` (ADR 0028, e.g. "muslim" → Islam). "all" and
   "others" are too generic to name a breakdown.
 """
 
@@ -31,7 +32,13 @@ from typing import Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from poneglyph.db.models import Geography, GeographyAlias, IndicatorAlias, Series
+from poneglyph.db.models import (
+    BreakdownAlias,
+    Geography,
+    GeographyAlias,
+    IndicatorAlias,
+    Series,
+)
 from poneglyph.dimensions import BreakdownType, Indicator
 from poneglyph.extract.claim import Claim, ClarificationReason, needing_clarification
 from poneglyph.match.normalise import normalise_name
@@ -161,6 +168,7 @@ class AliasMatcher:
         indicator_aliases: Iterable[tuple[str, Indicator]],
         place_aliases: Mapping[str, GeographyRef],
         breakdown_labels: Iterable[tuple[BreakdownType, str]],
+        breakdown_aliases: Iterable[tuple[str, BreakdownRef]] = (),
     ) -> None:
         self._indicator_phrases = [(alias.split(), ind) for alias, ind in indicator_aliases]
         self._place_aliases = dict(place_aliases)
@@ -173,6 +181,9 @@ class AliasMatcher:
             breakdown_phrases.append((_tokens(term), BreakdownRef(breakdown_type, label)))
         for term, breakdown_type in BREAKDOWN_TYPE_TERMS.items():
             breakdown_phrases.append((term.split(), BreakdownRef(breakdown_type, None)))
+        # User-approved synonyms for stored labels (ADR 0028), e.g. "muslim" → Islam.
+        for alias, ref in breakdown_aliases:
+            breakdown_phrases.append((alias.split(), ref))
         self._breakdown_phrases = breakdown_phrases
 
     @classmethod
@@ -205,7 +216,17 @@ class AliasMatcher:
             )
             if breakdown_type is not None and value is not None
         ]
-        return cls(indicators, places, breakdowns)
+        breakdown_aliases = [
+            (alias, BreakdownRef(BreakdownType(breakdown_type), value))
+            for alias, breakdown_type, value in session.execute(
+                select(
+                    BreakdownAlias.alias,
+                    BreakdownAlias.breakdown_type,
+                    BreakdownAlias.breakdown_value,
+                )
+            )
+        ]
+        return cls(indicators, places, breakdowns, breakdown_aliases)
 
     def match_metric(self, text: str) -> MetricMatch:
         words = _tokens(text)

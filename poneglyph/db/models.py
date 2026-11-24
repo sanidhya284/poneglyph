@@ -271,6 +271,28 @@ class IndicatorAlias(Base):
     added_by: Mapped[str] = mapped_column(Text)
 
 
+class BreakdownAlias(Base):
+    """A normalised wording for a stored breakdown label (ADR 0028), e.g. "muslim" → religion
+    "Islam". Only user-approved synonyms; the labels themselves are matched from `series`."""
+
+    __tablename__ = "breakdown_aliases"
+    __table_args__ = (
+        CheckConstraint(ALIAS_NORMALISED_SQL, name="alias_normalised"),
+        CheckConstraint(
+            _in_list("breakdown_type", _values(BreakdownType)), name="breakdown_type_allowed"
+        ),
+        CheckConstraint(_in_list("added_by", ALIAS_SOURCES), name="added_by_allowed"),
+        UniqueConstraint("alias", "breakdown_type", "breakdown_value"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    alias: Mapped[str] = mapped_column(Text)
+    breakdown_type: Mapped[str] = mapped_column(Text)
+    # The label exactly as stored in series.breakdown_value.
+    breakdown_value: Mapped[str] = mapped_column(Text)
+    added_by: Mapped[str] = mapped_column(Text)
+
+
 class QueryLog(Base):
     """One processed request. Stores the claim's SHA-256 only, never its text (rule 9)."""
 
