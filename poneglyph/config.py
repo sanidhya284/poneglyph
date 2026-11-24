@@ -22,13 +22,20 @@ class Settings(BaseSettings):
 
     # SQLAlchemy URL, e.g. postgresql+psycopg://user:pass@host:port/dbname. Required.
     database_url: str
-    # Which LLM provider to use: "anthropic", "ollama", or "none" (no LLM configured).
+    # Which LLM provider to use: "ollama", "cloudflare", "anthropic", or "none".
     llm_provider: str = "none"
-    # Model id for that provider, e.g. "claude-haiku-5-5" or "llama3.2:3b".
+    # Model id for that provider, always an exact, pinned id (no "latest" aliases), e.g.
+    # "llama3.2:3b" or "@cf/meta/llama-3.3-70b-instruct-fp8-fast" (ADR 0024).
     llm_model: str = ""
     # API key for a hosted provider. SecretStr: its repr is masked, and only the provider
     # reads the value. Never logged, never written to cassettes (ADR 0022).
     llm_api_key: SecretStr | None = None
+    # Cloudflare Workers AI (ADR 0024). The token is a SecretStr like llm_api_key; the
+    # account id isn't secret but is never printed either.
+    cf_api_token: SecretStr | None = None
+    cf_account_id: str = ""
+    # Neurons per UTC day the budget guard allows (Cloudflare's free allocation is 10,000).
+    cf_daily_neuron_cap: int = Field(default=8_000, ge=0)
     # "replay" (default: cassettes only, never a network call), "record" or "live".
     llm_mode: str = "replay"
     # Where a local Ollama server listens.

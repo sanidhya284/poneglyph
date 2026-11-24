@@ -289,6 +289,7 @@ class LlmCall(Base):
         CheckConstraint("tokens_in >= 0 AND tokens_out >= 0", name="tokens_non_negative"),
         CheckConstraint("cost_usd >= 0", name="cost_non_negative"),
         CheckConstraint("latency_ms >= 0", name="latency_non_negative"),
+        CheckConstraint("neurons IS NULL OR neurons >= 0", name="neurons_non_negative"),
         CheckConstraint(
             "cassette_key IS NULL OR cassette_key ~ '^[0-9a-f]{64}$'", name="cassette_key_hex"
         ),
@@ -308,6 +309,9 @@ class LlmCall(Base):
     tokens_out: Mapped[int] = mapped_column(Integer)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6))
     latency_ms: Mapped[int] = mapped_column(Integer)
+    # Cloudflare Workers AI usage in neurons (ADR 0024); NULL for providers not metered in
+    # neurons. Migration 0006.
+    neurons: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
 
 
 # Read-only view (migration 0004): the highest revision per series, place and period.

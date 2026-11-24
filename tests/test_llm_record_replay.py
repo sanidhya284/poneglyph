@@ -14,6 +14,7 @@ from poneglyph.config import Settings
 from poneglyph.llm.budget import BudgetGuard
 from poneglyph.llm.factory import build_llm
 from poneglyph.llm.probe import (
+    CLAIM_LENGTH_INPUT,
     MAX_TOKENS,
     PROMPT_VERSION,
     SYNTHETIC_INPUTS,
@@ -123,3 +124,25 @@ def test_committed_ollama_cassette_replays() -> None:
     assert result.tokens_in > 0
     assert result.cost_usd == 0  # local model: no bill
     assert result.output.place is not None
+
+
+CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+
+@pytest.mark.parametrize(
+    ("text", "place", "period"),
+    [(SYNTHETIC_INPUTS[0], "Kerala", "2025"), (CLAIM_LENGTH_INPUT, "Kerala", "2024")],
+    ids=["wiring-input", "claim-length-input"],
+)
+def test_committed_cloudflare_cassettes_replay(text: str, place: str, period: str) -> None:
+    """The two live Workers AI calls (P11b, ADR 0024) replay and parse offline. If the pinned
+    model or the schema changes, these miss their cassettes and fail: that's the drift alarm."""
+    replayer = RecordReplay(
+        "cloudflare", CF_MODEL, Mode.REPLAY, cassette_dir=REPO_ROOT / CASSETTE_DIR
+    )
+    result = call(replayer, text)
+    assert result.model == CF_MODEL
+    assert result.tokens_in > 0 and result.tokens_out > 0
+    assert result.cost_usd == 0  # free plan: metered in neurons
+    assert (result.output.place, result.output.period) == (place, period)
+    assert result.output.value is not None

@@ -11,6 +11,132 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-24 · P11b — Cloudflare Workers AI provider (free tier)
+- **Done-when check:** token checks (status lines only), the zero-cost bad-model call, the diagnostic call, the Ollama re-record, the two live Cloudflare calls, offline replays, `make lint test`, `make test-full` (`make doctor` ok lines kept; nothing else trimmed) →
+  ```
+  # Token (account-owned): verify via /accounts/{id}/tokens/verify
+  verify: 200 active
+  Workers AI models    HTTP 200 success=True items=52
+  Account details      HTTP 403 success=False items=-
+  Account members      HTTP 403 success=False items=-
+  Zones                HTTP 200 success=True items=0
+  Workers scripts      HTTP 200 success=True items=0
+  R2 buckets           HTTP 403 success=False items=-
+  D1 databases         HTTP 401 success=False items=-
+  KV namespaces        HTTP 401 success=False items=-
+  Pages projects       HTTP 403 success=False items=-
+  Billing profile      HTTP 403 success=False items=-
+  AI Gateway           HTTP 403 success=False items=-
+  Vectorize            HTTP 403 success=False items=-
+  # Unknown model id (no inference, no neurons)
+  HTTP 400 success False errors: [(7000, 'No route for that URI')]
+  # First wiring attempt (before the schema fix)
+  about to make 1 live call to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast: worst case $0.000000, 441 neurons
+  failed: cloudflare: invalid_output, status 200
+  # Diagnostic call (scratchpad script, synthetic input 1)
+  schema has $defs/$ref: False
+  envelope keys/types: {'result': 'dict', 'success': 'bool', 'errors': 'list', 'messages': 'list'}
+  usage: {'prompt_tokens': 108, 'completion_tokens': 36, 'total_tokens': 144, 'prompt_tokens_details': {'cached_tokens': 0}, 'neurons': 10.253100395202637}
+  raw response: {'metric': 'unemployment rate', 'place': 'Kerala', 'period': '2025', 'value': '7 percent', 'unit': 'percent'}
+  $ uv run poneglyph llm check --record          # Ollama re-record after the schema change
+  about to make 1 live call to ollama llama3.2:3b: worst case $0.000000
+  input 1 (record): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"%"}
+    model llama3.2:3b, tokens in 98, out 41, cost $0.000000, latency 11063 ms
+  spent today (UTC): $0.000000 of $0.5
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph llm check --record
+  about to make 1 live call to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast: worst case $0.000000, 441 neurons
+  input 1 (record): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"percent"}
+    model @cf/meta/llama-3.3-70b-instruct-fp8-fast, tokens in 108, out 35, cost $0.000000, latency 2723 ms, neurons 10.0
+  spent today (UTC): $0.000000 of $0.5
+  neurons today (UTC): 10.0 of 8,000
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph llm check --record --claim-length
+  about to make 1 live call to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast: worst case $0.000000, 444 neurons
+  claim-length input (record): {"metric":"unemployment rate among young graduates","place":"Kerala","period":"2024","value":"29","unit":"percent"}
+    model @cf/meta/llama-3.3-70b-instruct-fp8-fast, tokens in 160, out 38, cost $0.000000, latency 1390 ms, neurons 12.0
+  spent today (UTC): $0.000000 of $0.5
+  neurons today (UTC): 22.1 of 8,000
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph llm check
+  input 1 (replay): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"percent"}
+    model @cf/meta/llama-3.3-70b-instruct-fp8-fast, tokens in 108, out 35, cost $0.000000, latency 2723 ms, neurons 10.0
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph llm check --claim-length
+  claim-length input (replay): {"metric":"unemployment rate among young graduates","place":"Kerala","period":"2024","value":"29","unit":"percent"}
+    model @cf/meta/llama-3.3-70b-instruct-fp8-fast, tokens in 160, out 38, cost $0.000000, latency 1390 ms, neurons 12.0
+  $ uv run poneglyph llm check
+  input 1 (replay): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"%"}
+    model llama3.2:3b, tokens in 98, out 41, cost $0.000000, latency 11063 ms
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  73 files already formatted
+  Success: no issues found in 45 source files
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0006)
+  uv run pytest -q -m "not fulldata"
+  ........................................................................ [ 33%]
+  ........................................................................ [ 67%]
+  ....................................................................     [100%]
+  212 passed, 21 deselected in 37.77s
+  $ make test-full
+  uv run pytest -q
+  ........................................................................ [ 30%]
+  ........................................................................ [ 61%]
+  ........................................................................ [ 92%]
+  .................                                                        [100%]
+  233 passed in 45.81s
+  ```
+- **Changed:**
+  - **`poneglyph/llm/cloudflare_provider.py`** (new): REST `ai/run` with JSON mode (`json_schema`) and Pydantic re-validation.
+    - Errors keep the status code only: 429 → `limit_reached`, Cloudflare code 7000 → `model_unavailable`, a JSON-mode failure → `invalid_output`.
+    - The token goes only into the Authorization header.
+  - **`pricing.py`:** neuron rates for the pinned model, and `neurons_for`. Cloudflare's dollar cost is $0 on the free plan.
+  - **`budget.py`:** a neuron cap (`CF_DAILY_NEURON_CAP=8000`), `neurons_today(provider)`, and the "daily limit reached" refusal.
+  - **`record_replay.py`:** records neurons. A failed live call records its worst-case cost and neurons, except when the model never ran (connection error, unknown model, limit reached).
+  - **Migration 0006** (additive): `llm_calls.neurons`, NULL or ≥ 0.
+  - **`probe.py`:** `ProbeClaim.value` is `number|null` in the JSON schema (still `Decimal` in Python). Adds `CLAIM_LENGTH_INPUT` (synthetic, 327 characters).
+  - **CLI:** `llm check --record` prints the worst-case cost first; `--claim-length` selects the realistic input; neurons are printed.
+  - **Settings and dependencies:** `CF_API_TOKEN`, `CF_ACCOUNT_ID` and `CF_DAILY_NEURON_CAP` in settings. `httpx` declared as a runtime dependency (already installed through `ollama`, same version).
+  - **Cassettes:**
+    - the Ollama cassette was re-recorded, because the schema hash changed and the old one was removed;
+    - two new Cloudflare cassettes.
+  - **Tests:**
+    - mock-transport Cloudflare provider tests;
+    - neuron-cap and failed-call ledger tests;
+    - a schema test (numeric fields have no `string` alternative);
+    - cassette replay tests;
+    - the key scan now also checks for the real `CF_API_TOKEN`;
+    - a migration check-constraint test.
+  - **Docs:** cost report `eval/reports/2026-11-24-cloudflare-neuron-cost.md`.
+  - **Gemini:** the uncommitted Gemini provider was moved to branch `gemini-provider` (c078ff0, "WIP: Gemini provider, mock-tested only; key creation blocked"). It isn't merged.
+- **Problems:**
+  - **Token scope: probe ambiguous, dashboard confirms Workers AI only.**
+    - **First probe:** Workers AI 200. Account, Members, R2, D1, KV, Pages, Billing, AI Gateway and Vectorize were refused, but Workers scripts returned 200 with 0 items, and Zones 200 with 0. The API can't list a token's own permissions (403).
+    - **Dashboard check (yours):** the token's only permission is Workers AI, from the template.
+    - **The token was kept,** not recreated.
+    - **Re-probe:** the same results (output above). The Workers-scripts 200 is a known false positive of probing, not evidence of scope.
+  - **The planned models were gone.** `llama-3.1-8b-instruct-fp8-fast` (model page 404) and `llama-3.2-3b-instruct` ("Deprecated 11/20/2026") weren't in the account's catalog. The pinned model is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, the only current model on the JSON-mode list.
+  - **The first wiring call failed with `invalid_output`.** The diagnostic call showed there was no `$ref` problem and no fences. The model returned `"value": "7 percent"`, which Pydantic's default `Decimal` schema (number or string) allowed. The fix was a number-only schema for `value`.
+  - **The ledger missed failed calls.** Fixed, see above.
+    - The diagnostic call's row was **backfilled from reported usage** (10.2531 neurons; purpose "diagnostic (backfilled from reported usage)").
+    - The first failed call has no known usage, so it isn't in the ledger. `neurons_today` is low by roughly one call (about 10 neurons).
+  - **`result.response` arrives as a parsed dict**, not a string. Both shapes are handled.
+- **Design note for P12 (not code yet):**
+  - The real Claim schema keeps numbers and units in separate, strictly typed fields: `value: number` and `unit: enum`.
+  - It adds `approximate: bool` for wording like "about 7%" or "nearly 7 percent", which the verdict engine needs for rounding tolerance.
+  - Every numeric field gets an explicit number-only JSON schema, with a test that the generated schema has no `string` alternative for numeric fields (as `tests/test_llm_probe_schema.py` does now).
+- **Eval policy (ADR 0024):**
+  - every live LLM response is recorded once;
+  - repeat eval runs and ablations replay the cassettes;
+  - a live re-record needs the explicit `--record` flag, which prints the expected (worst-case) neuron cost first.
+- **P23 note (updated):**
+  - Production is planned to call Cloudflare Workers AI, so the t3.small needs no RAM for a model.
+  - The server's `.env` needs `LLM_PROVIDER=cloudflare`, the pinned `LLM_MODEL`, `CF_API_TOKEN` (Workers AI-only) and `CF_ACCOUNT_ID`.
+  - The earlier EC2 instance-role plan for Bedrock no longer applies.
+- **Decisions:** ADR 0024 (Proposed): production on Cloudflare Workers AI free tier, Ollama for local dev, Gemini parked; final choice after P12.
+- **Learned:**
+- **Numbers:** 10.048 neurons (wiring call) and 12.049 (327-character extraction). Computed neurons equal Cloudflare's reported `usage.neurons`. Under the 8,000 cap: 663 extraction-only claims a day; an estimated 136 (extract + 150-token explanation) or 100 (250-token). All from `eval/reports/2026-11-24-cloudflare-neuron-cost.md`.
+
 ## 2026-11-24 · P11 — LLM layer (local Ollama after Bedrock was blocked), record/replay, budget guard
 - **Done-when check:** the Bedrock gate, then the one live Ollama call recorded, the replay check, `make lint test`, `make test-full` (`make doctor` ok lines kept; nothing else trimmed) →
   ```
@@ -66,6 +192,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   - **The policy trim** (dropping the Marketplace statements after the first successful call) didn't happen, because no call succeeded. The `poneglyph-dev` user, its inline policy and the access key are still in AWS and unused; to be deactivated and deleted.
   - **`llm check` replayed 3 inputs** but `--record` saved only 1, so plain `check` failed after recording. Fixed by using input 1 for both.
   - **Production (P23):** the plan was an EC2 instance role with the same IAM policy. With Ollama, P23 instead needs a server with enough RAM for the model, or a hosted provider by then.
+- **Credentials removed (2026-11-24):** after P11, in the AWS console, the `poneglyph-dev` access key was deactivated and deleted, then its inline policy `poneglyph-bedrock-invoke`, then the user (IAM users: 0). The `[poneglyph-dev]` and `[profile poneglyph-dev]` sections were removed from `~/.aws/credentials` and `~/.aws/config` (both now empty), and the temporary backups deleted. `~/.zsh_history` and `~/.zsh_sessions/*` were filtered for the key ID: 0 lines matched, so 0 were removed. No AWS Budget was ever created for this project, so none was kept.
 - **Decisions:** ADR 0022 (record/replay and spend ledger), ADR 0023 (Bedrock blocked; local Ollama for now). ADR 0013 stays Proposed until the P12 comparison.
 - **Learned:**
 - **Numbers:** one wiring call, 98 tokens in, 42 out, 10,131 ms, $0 (from the cassette `eval/cassettes/ollama/llama3.2_3b/9afcbccc8b6a4a61ce70b0ed7240652a356b62a4dd19698650bf9cfbd914ae0c.json`).
