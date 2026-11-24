@@ -1,7 +1,7 @@
 """Field-level extraction accuracy: `make field-accuracy` (P12, ADR 0025).
 
 Usage:
-    python -m poneglyph.evaluation.field_accuracy [--examples DIR] [--extractor llm]
+    python -m poneglyph.evaluation.field_accuracy [--examples DIR] [--extractor llm|rules]
         [--record] [--write-report]
 
 Inputs: the dev claim files (eval/claims/dev/*.yaml) by default, or a folder of synthetic
@@ -32,6 +32,7 @@ from poneglyph.evaluation.claim_file import ClaimFile, ExpectedFields, ExpectedV
 from poneglyph.extract import Extractor
 from poneglyph.extract.claim import Claim
 from poneglyph.extract.llm_extractor import build_llm_extractor, worst_case_line
+from poneglyph.extract.rules_extractor import build_rules_extractor
 from poneglyph.llm.record_replay import Mode
 from poneglyph.match.period import canonical_period
 
@@ -165,13 +166,15 @@ def render(scores: Scores, source: str) -> str:
 def build_extractor(kind: str, settings: Settings, record: bool) -> Extractor:
     if kind == "llm":
         return build_llm_extractor(settings, "field_accuracy", Mode.RECORD if record else None)
+    if kind == "rules":
+        return build_rules_extractor(settings)
     raise SystemExit(f"unknown extractor {kind!r}")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--examples", type=Path, default=DEV_DIR)
-    parser.add_argument("--extractor", choices=["llm"], default="llm")
+    parser.add_argument("--extractor", choices=["llm", "rules"], default="llm")
     parser.add_argument("--record", action="store_true", help="live calls, saved as cassettes")
     parser.add_argument("--write-report", action="store_true")
     args = parser.parse_args(argv)
