@@ -277,6 +277,39 @@ class QueryLog(Base):
     )
 
 
+class LlmCall(Base):
+    """One billed LLM call (record or live mode), for the daily budget (ADR 0022).
+
+    Holds no claim text and no hash of it: only what was spent, on which model, and why.
+    Replayed calls cost nothing and are not written here.
+    """
+
+    __tablename__ = "llm_calls"
+    __table_args__ = (
+        CheckConstraint("tokens_in >= 0 AND tokens_out >= 0", name="tokens_non_negative"),
+        CheckConstraint("cost_usd >= 0", name="cost_non_negative"),
+        CheckConstraint("latency_ms >= 0", name="latency_non_negative"),
+        CheckConstraint(
+            "cassette_key IS NULL OR cassette_key ~ '^[0-9a-f]{64}$'", name="cassette_key_hex"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    # Indexed: the budget check sums cost_usd for the current UTC day.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    # Why the call was made, e.g. "wiring_check", "eval", "extract".
+    purpose: Mapped[str] = mapped_column(Text)
+    cassette_key: Mapped[str | None] = mapped_column(CHAR(64))
+    tokens_in: Mapped[int] = mapped_column(Integer)
+    tokens_out: Mapped[int] = mapped_column(Integer)
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    latency_ms: Mapped[int] = mapped_column(Integer)
+
+
 # Read-only view (migration 0004): the highest revision per series, place and period.
 # All reads of current values go through it; `observations` directly only for history.
 # Kept on its own MetaData so Alembic autogenerate doesn't try to create it as a table.

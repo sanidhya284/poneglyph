@@ -11,6 +11,65 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-24 · P11 — LLM layer (local Ollama after Bedrock was blocked), record/replay, budget guard
+- **Done-when check:** the Bedrock gate, then the one live Ollama call recorded, the replay check, `make lint test`, `make test-full` (`make doctor` ok lines kept; nothing else trimmed) →
+  ```
+  # Bedrock gate (scratchpad scripts, boto3 + anthropic[bedrock], profile poneglyph-dev)
+  Arn: arn:aws:iam::<aws-account-id>:user/poneglyph-dev
+  REFUSED: PermissionDeniedError status 403
+  body: {'message': 'anthropic.claude-haiku-5-5 is not available for this account. You can explore other available models on Amazon Bedrock. For additional access options, contact AWS Sales at https://aws.amazon.com/contact-us/sales-support/'}
+  REFUSED: ThrottlingException status 429
+  message: Too many tokens per day, please wait before trying again.
+  $ uv run poneglyph llm check --record
+  input 1 (record): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"percent"}
+    model llama3.2:3b, tokens in 98, out 42, cost $0.000000, latency 10131 ms
+  spent today (UTC): $0.000000 of $0.5
+  $ uv run poneglyph llm check
+  input 1 (replay): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"percent"}
+    model llama3.2:3b, tokens in 98, out 42, cost $0.000000, latency 10131 ms
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  70 files already formatted
+  Success: no issues found in 43 source files
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0005)
+  uv run pytest -q -m "not fulldata"
+  ........................................................................ [ 39%]
+  ........................................................................ [ 78%]
+  ........................................                                 [100%]
+  184 passed, 21 deselected in 35.07s
+  $ make test-full
+  ok    database is at migration head (0005)
+  uv run pytest -q
+  ........................................................................ [ 35%]
+  ........................................................................ [ 70%]
+  .............................................................            [100%]
+  205 passed in 40.37s
+  ```
+  The ledger row for the recorded call: `ollama | llama3.2:3b | wiring_check | 98 | 42 | 0.000000 | 10131`.
+- **Changed:**
+  - **poneglyph/llm/:** provider protocol and `LLMError` (`provider.py`), Anthropic and Ollama providers, `pricing.py`, `budget.py` (daily guard over the `llm_calls` ledger), `record_replay.py` (hash-keyed cassettes, replay never falls through), `factory.py`, `probe.py` (provisional schema, 3 synthetic inputs).
+  - **Migration 0005** (additive): `llm_calls` ledger. Model `LlmCall`.
+  - **CLI:** `poneglyph llm check [--record]`, on synthetic input 1 for both record and replay.
+  - **Settings:** `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` (SecretStr), `LLM_MODE`, `OLLAMA_HOST`, `LLM_DAILY_BUDGET_USD`. `.env` set to `ollama` / `llama3.2:3b`.
+  - **Dependencies:** `anthropic` (official SDK, hosted candidate) and `ollama` (official client).
+  - **Tests:** an autouse fixture forces replay and blocks every non-loopback socket; provider, record/replay, budget and key-hygiene tests. Key hygiene scans `eval/cassettes`, `eval/reports` and `docs` for the Anthropic key prefix and AWS access-key shapes.
+  - **Cassette:** `eval/cassettes/ollama/llama3.2_3b/9afcbccc….json`.
+  - **.gitignore:** `accessKey.csv` and `*accessKeys*.csv`.
+- **Problems:**
+  - **No Anthropic key** could be added (no card), so P11 moved to Amazon Bedrock on AWS free-plan credits.
+  - **Bedrock was blocked** on this account. Haiku 5.5 (Global profile, Sydney) returned 403 "not available for this account", which looks like the Marketplace payment-method requirement. Nova Lite returned 429 "Too many tokens per day" on its first ever call, and Service Quotas marks that quota not adjustable. Nothing was billed.
+  - **Saving the access key** took several tries: hidden-input pastes never registered, and the key ID got pasted onto a command line once (so it is in zsh history). It was finally saved from a file into `~/.aws/credentials` by a command I ran myself, and the file was deleted.
+  - **The policy trim** (dropping the Marketplace statements after the first successful call) didn't happen, because no call succeeded. The `poneglyph-dev` user, its inline policy and the access key are still in AWS and unused; to be deactivated and deleted.
+  - **`llm check` replayed 3 inputs** but `--record` saved only 1, so plain `check` failed after recording. Fixed by using input 1 for both.
+  - **Production (P23):** the plan was an EC2 instance role with the same IAM policy. With Ollama, P23 instead needs a server with enough RAM for the model, or a hosted provider by then.
+- **Decisions:** ADR 0022 (record/replay and spend ledger), ADR 0023 (Bedrock blocked; local Ollama for now). ADR 0013 stays Proposed until the P12 comparison.
+- **Learned:**
+- **Numbers:** one wiring call, 98 tokens in, 42 out, 10,131 ms, $0 (from the cassette `eval/cassettes/ollama/llama3.2_3b/9afcbccc8b6a4a61ce70b0ed7240652a356b62a4dd19698650bf9cfbd914ae0c.json`).
+
 ## 2026-11-23 · P10 — Revisions, latest_observations view, make doctor
 - **Done-when check:** `make ingest` twice, `make lint test`, `make test-full`, then `make test` with Docker Desktop quit (`reused` lines and `uv run` echo lines trimmed from the ingest output; everything else verbatim) →
   ```
