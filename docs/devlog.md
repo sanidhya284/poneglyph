@@ -11,6 +11,73 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P13 — Rules baseline extractor
+- **Done-when check:** the rules baseline on the synthetic examples (real alias table), `make lint test`, `make test-full`. The `make doctor` ok lines and pytest progress dots are trimmed; everything else is verbatim →
+  ```
+  $ make field-accuracy ARGS="--examples eval/claims/synthetic --extractor rules"
+  # Field accuracy: rules
+
+  Examples: 3 from `eval/claims/synthetic`
+
+  | Field | Correct | Accuracy |
+  |---|---|---|
+  | metric | 2/3 | 67% |
+  | place | 2/3 | 67% |
+  | period | 2/3 | 67% |
+  | baseline_period | 3/3 | 100% |
+  | comparison | 3/3 | 100% |
+  | value | 3/3 | 100% |
+  | unit | 3/3 | 100% |
+  | approximate | 3/3 | 100% |
+  | sex | 3/3 | 100% |
+  | sector | 3/3 | 100% |
+  | activity_measure | 3/3 | 100% |
+  | age_group | 3/3 | 100% |
+  | out_of_scope | 3/3 | 100% |
+  | needs_clarification | 2/3 | 67% |
+
+  Out of scope flagged: 0
+
+  Misses:
+  - syn-0002: needs_clarification
+  - syn-0002: metric
+  - syn-0002: place
+  - syn-0003: period
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  87 files already formatted
+  Success: no issues found in 52 source files
+  uv run pytest -q -m "not fulldata"
+  334 passed, 21 deselected in 49.21s
+  $ make test-full
+  355 passed in 74.01s (0:01:14)
+  ```
+- **Changed:**
+  - **`poneglyph/extract/rules_extractor.py`** (new): `RulesExtractor(place_aliases)`, the same `Extractor` interface as the LLM extractor, and `build_rules_extractor(settings)`, which loads the aliases from the DB.
+    - value and unit from regex (%, percent/per cent, points, lakh/crore);
+    - `approximate` from a hedge word right before the number;
+    - metric from indicator phrases;
+    - place = the longest `geography_aliases` match as a whole-word phrase, returned in the claim's own spelling;
+    - periods as years or "YYYY-YY", where the later is the period and the earlier the baseline;
+    - comparison and dimension keywords.
+    - It never sets `out_of_scope`. Missing metric, place or period → needs clarification; nothing is defaulted.
+  - **`poneglyph/match/geography.py`:** `load_place_aliases(session)`.
+  - **`field_accuracy.py`:** `--extractor rules`.
+  - **Tests:** `tests/test_extract_rules.py` (26 tests, including one on the migrated test DB for `load_place_aliases`).
+- **Why the baseline uses the alias table:**
+  - Places come from the real `geography_aliases` lookup, with the same normalisation as the matcher, not a cruder rule.
+  - A baseline that's weak on purpose inflates the LLM's advantage. The comparison in P12 should show what the LLM adds over a fair, simple method, not over a strawman.
+- **Problems:**
+  - **No plain "India" alias.** The table has "all india", so "in India" finds no place, and national claims phrased that way become needs clarification (`syn-0002`). This is a gap in the alias data for the P14 matcher, not something the baseline should paper over; it isn't changed here.
+  - **"Last year" isn't a period it recognises** (`syn-0003`). Relative periods are left to the LLM and to clarification.
+  - **The metric phrase drops qualifiers:** "labour force participation" vs the labelled "female labour force participation" (`syn-0002`). The sex is still captured as a dimension.
+  - **These 3 synthetic examples aren't evidence.** They were written in the same session as both extractors, so they share my phrasing. The rules baseline beating `llama3.2:3b` on them says nothing yet; the comparison needs the dev claims.
+  - **`ruff --fix` removed an import** that was briefly unused while editing, which broke `--extractor rules` until it was re-added.
+- **Decisions:** none (no ADR: there was no real alternative to choose between).
+- **Learned:**
+- **Numbers:** none (smoke check on 3 synthetic examples only).
+
 ## 2026-11-25 · P12 — Claim schema, LLM extractor, new-claim scaffold (build only)
 - **Done-when check:** the injection recordings (Ollama, then Cloudflare with the worst case printed first), the synthetic field-accuracy run from replay, `make lint test`, `make test-full`. The `make doctor` ok lines and alembic INFO lines are trimmed; everything else is verbatim →
   ```

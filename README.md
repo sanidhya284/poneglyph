@@ -28,7 +28,7 @@ never that it is false.
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
-| `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
+| `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--extractor rules` scores the rules baseline; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
 | `uv run poneglyph extract injections [--record]` | Run the 5 synthetic prompt-injection samples through the LLM extractor (replay by default) |
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
@@ -77,7 +77,11 @@ unstated); `out_of_scope`; and `needs_clarification` with a reason. It has no ve
   only as a quoted JSON string after a fixed system prompt, retries once on invalid output
   (recorded failures replay too, ADR 0026), then needs clarification. A missing metric, place or
   period always needs clarification; no field is ever defaulted.
-- Every extractor has the same `Extractor` interface, so the eval can compare them.
+- `rules_extractor.py` (P13): a baseline with the same interface, using regex, keywords and the
+  `geography_aliases` table for places (the claim's own spelling is kept). No LLM. Deliberately
+  simple, but not deliberately weak, so it is a fair comparison.
+- Every extractor has the same `Extractor` interface, so the eval can compare them
+  (`make field-accuracy ARGS="--extractor rules"`).
 - `poneglyph/match/period.py` maps the ways a claim writes a PLFS period ("2025", "2025 calendar
   year", "January 2025 - December 2025", "2023-24") to the stored labels.
 

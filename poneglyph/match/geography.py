@@ -15,3 +15,12 @@ def find_geographies(session: Session, name: str) -> list[Geography]:
         .where(GeographyAlias.alias == normalise_name(name))
     )
     return list(session.scalars(statement))
+
+
+def load_place_aliases(session: Session) -> dict[str, str]:
+    """Every geography alias (already normalised) mapped to its geography's name. Used by the
+    rules baseline (P13) to find places in a claim without an LLM."""
+    statement = select(GeographyAlias.alias, Geography.name).join(
+        Geography, GeographyAlias.geography_id == Geography.id
+    )
+    return {alias: name for alias, name in session.execute(statement)}
