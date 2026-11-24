@@ -11,11 +11,16 @@ import httpx2
 from pydantic import BaseModel, SecretStr
 
 from poneglyph.llm.anthropic_provider import AnthropicProvider
+from poneglyph.llm.cloudflare_provider import CloudflareProvider
 from poneglyph.llm.ollama_provider import OllamaProvider
 from poneglyph.llm.probe import ProbeClaim
 from poneglyph.llm.provider import StructuredResult
 
 FAKE_KEY = "sk-ant-test-THIS-IS-A-FAKE-KEY-0123456789"
+# Made up: a Cloudflare API token and account id with no meaning anywhere.
+FAKE_CF_TOKEN = "fake-cloudflare-token-" + "0123456789abcdefghijklmnopqrstu"
+FAKE_CF_ACCOUNT = "0" * 32
+CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 PROBE_OUTPUT = {
     "metric": "unemployment rate",
@@ -114,3 +119,27 @@ def ollama_chat(content: str, done_reason: str = "stop") -> dict[str, Any]:
         "prompt_eval_count": 210,
         "eval_count": 40,
     }
+
+
+def cloudflare_result(
+    response: object, usage: dict[str, int] | None = None, success: bool = True
+) -> dict[str, Any]:
+    """A Workers AI `ai/run` reply envelope. `response` may be a dict or a JSON string."""
+    result: dict[str, Any] = {"response": response}
+    if usage is not None:
+        result["usage"] = usage
+    return {"result": result, "success": success, "errors": [], "messages": []}
+
+
+def cloudflare_with(handler: Callable[[httpx.Request], httpx.Response]) -> CloudflareProvider:
+    """A CloudflareProvider whose HTTP requests go to `handler`, never the network."""
+    return CloudflareProvider(
+        CF_MODEL, FAKE_CF_ACCOUNT, SecretStr(FAKE_CF_TOKEN), httpx.MockTransport(handler)
+    )
+
+
+def cloudflare_json(status: int, body: dict[str, Any]) -> Callable[[httpx.Request], httpx.Response]:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json=body)
+
+    return handle

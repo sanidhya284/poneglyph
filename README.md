@@ -21,7 +21,7 @@ never that it is false.
 | `uv run poneglyph ingest register` | Register every file in `data/raw/manifest.json` in `sources` (SHA-256 recomputed; a changed file or a reused path is refused) |
 | `uv run poneglyph ingest geographies` | Load India and every State/UT from the PLFS API files, with levels and aliases (ADR 0019) |
 | `uv run poneglyph ingest plfs [--folder DIR]` | Ingest the PLFS LFPR/WPR/UR API files into `series` (dimension columns, ADR 0020) and `observations` (API and report-page locators). A newer release goes in its own folder; changed values become revision + 1 (ADR 0021) |
-| `uv run poneglyph llm check [--record]` | Prove the LLM wiring on synthetic input 1. Default: replay it from `eval/cassettes/` (no network). `--record`: **one live call** (billed on hosted providers) through the daily budget guard, saved as a cassette; prints tokens and cost |
+| `uv run poneglyph llm check [--record] [--claim-length]` | Prove the LLM wiring on one synthetic input (input 1, or the claim-length input). Default: replay it from `eval/cassettes/` (no network). `--record`: prints the worst-case cost, then makes **one live call** through the daily budget guard and saves it as a cassette; prints tokens, cost and (on Cloudflare) neurons |
 | `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
 | `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
@@ -39,22 +39,30 @@ database for each test that uses it. The schema is described in
 
 ## LLM layer
 
-`poneglyph/llm/` holds one provider interface (`provider.py`) with two implementations: Anthropic
-(official SDK, structured outputs) and Ollama (official client, JSON-schema format). Calls go
-through `RecordReplay` (ADR 0022):
+`poneglyph/llm/` holds one provider interface (`provider.py`) with three implementations: Ollama
+(official client, JSON-schema format), Cloudflare Workers AI (REST `ai/run`, JSON mode) and
+Anthropic (official SDK, structured outputs). Calls go through `RecordReplay` (ADR 0022):
 - `LLM_MODE=replay` (the default, and forced in tests) answers from cassettes in
   `eval/cassettes/` and never calls a model;
 - `record` and `live` call the model through a budget guard that refuses once today's (UTC) spend
-  could pass `LLM_DAILY_BUDGET_USD`. Every billed call is written to the `llm_calls` table.
+  could pass `LLM_DAILY_BUDGET_USD`, or, on Cloudflare, once today's neurons could pass
+  `CF_DAILY_NEURON_CAP` (8,000; the free allocation is 10,000). Every live call is written to the
+  `llm_calls` table, with its neurons on Cloudflare; a failed live call records its worst case.
 
-The configured provider is local Ollama (`llama3.2:3b`), which costs nothing: Bedrock was blocked
-on my AWS account and there's no Anthropic key yet
-([ADR 0023](docs/decisions/0023-llm-local-ollama-after-bedrock-blocked.md)). To record or run
-live, install Ollama, run `ollama pull llama3.2:3b`, and keep it serving on `OLLAMA_HOST`.
-Replay needs none of that.
+Providers ([ADR 0023](docs/decisions/0023-llm-local-ollama-after-bedrock-blocked.md),
+[ADR 0024](docs/decisions/0024-production-llm-cloudflare-workers-ai.md)):
+- **Local dev and eval: Ollama** (`llama3.2:3b`, the `.env` default, $0). To record or run live,
+  install Ollama, run `ollama pull llama3.2:3b`, and keep it serving on `OLLAMA_HOST`.
+- **Planned production: Cloudflare Workers AI free tier**, pinned to
+  `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, with `CF_API_TOKEN` (a Workers AI-only token) and
+  `CF_ACCOUNT_ID` in `.env`. Measured cost: [eval/reports/2026-11-24-cloudflare-neuron-cost.md](eval/reports/2026-11-24-cloudflare-neuron-cost.md).
+- Replay needs neither.
+
+Eval policy: every live response is recorded once; repeat runs replay. Re-recording needs
+`--record`, which prints the worst-case cost before calling.
 
 Model candidates and prices are in [ADR 0013](docs/decisions/0013-llm-provider.md), and in
-`poneglyph/llm/pricing.py`. An Anthropic key, if used, goes in `.env` as `LLM_API_KEY` only.
+`poneglyph/llm/pricing.py`. Keys and tokens go in `.env` only (`LLM_API_KEY`, `CF_API_TOKEN`) and are never logged.
 
 ## Decisions
 

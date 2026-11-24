@@ -12,7 +12,7 @@ from sqlalchemy import Engine, create_engine, delete, inspect, select, text, upd
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from poneglyph.db.models import Base, Geography, Observation, Series, Source
+from poneglyph.db.models import Base, Geography, LlmCall, Observation, Series, Source
 from tests.db_helpers import run_alembic
 
 EXPECTED_TABLES = {
@@ -168,6 +168,27 @@ def test_negative_period_range_fails_check(migrated_engine: Engine) -> None:
             session.flush()
 
     assert constraint_name(excinfo.value) == "ck_observations_period_order"
+
+
+def test_negative_neurons_fail_check(migrated_engine: Engine) -> None:
+    """Migration 0006: llm_calls.neurons is NULL or non-negative."""
+    with Session(migrated_engine) as session:
+        session.add(
+            LlmCall(
+                provider="cloudflare",
+                model="m",
+                purpose="test",
+                tokens_in=1,
+                tokens_out=1,
+                cost_usd=Decimal(0),
+                latency_ms=1,
+                neurons=Decimal("-1"),
+            )
+        )
+        with pytest.raises(IntegrityError) as excinfo:
+            session.flush()
+
+    assert constraint_name(excinfo.value) == "ck_llm_calls_neurons_non_negative"
 
 
 @pytest.mark.parametrize("operation", ["update", "delete"])

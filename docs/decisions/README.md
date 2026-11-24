@@ -27,3 +27,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0021 | [Revisions only from a newer release; reads go through `latest_observations`](0021-guarded-revisions-and-latest-view.md) | Accepted | 2026-11-23 | P10 |
 | 0022 | [LLM calls: hash-keyed cassettes that never fall through, and a database spend ledger](0022-llm-record-replay-and-budget.md) | Accepted | 2026-11-23 | P11 |
 | 0023 | [LLM via Bedrock with IAM was blocked on this account; local Ollama for now](0023-llm-local-ollama-after-bedrock-blocked.md) | Accepted | 2026-11-24 | P11 |
+| 0024 | [Production LLM: Cloudflare Workers AI free tier; Ollama for local dev](0024-production-llm-cloudflare-workers-ai.md) | Proposed | 2026-11-24 | P11b |

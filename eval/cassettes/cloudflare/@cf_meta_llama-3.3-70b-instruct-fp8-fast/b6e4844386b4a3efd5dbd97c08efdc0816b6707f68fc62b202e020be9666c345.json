@@ -1,0 +1,25 @@
+{
+  "cost_usd": "0",
+  "key": "b6e4844386b4a3efd5dbd97c08efdc0816b6707f68fc62b202e020be9666c345",
+  "latency_ms": 1390,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "metric": "unemployment rate among young graduates",
+    "period": "2024",
+    "place": "Kerala",
+    "unit": "percent",
+    "value": "29"
+  },
+  "recorded_at": "2026-11-24T17:35:04+00:00",
+  "request": {
+    "max_tokens": 2000,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "probe-v1",
+    "provider": "cloudflare",
+    "schema_sha256": "251495448cac1c07616f0f7339d3a490f983b896ff99f1d954f967c77fcac758",
+    "system_sha256": "ec9b0885cdbce87556e87238440a990ac90a91ad27b9a1077bf2ed297bd175dc",
+    "user_text_sha256": "dbf1b526cce1e3f8138db4fca50fb9cb4b1682339f72f09a6e17f088877200bb"
+  },
+  "tokens_in": 160,
+  "tokens_out": 38
+}

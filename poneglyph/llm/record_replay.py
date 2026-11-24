@@ -4,6 +4,8 @@ Modes:
 - replay (default): answer from a cassette file. A missing cassette is an error; replay
   NEVER falls through to a live call, and needs no provider object, key or network.
 - record: call the provider (through the budget guard), save the result as a cassette.
+  A live call that fails after the model may have run is written to the ledger at its
+  worst-case cost and neurons (ADR 0024), so a failure never hides spend from the caps.
 - live: call the provider (through the budget guard), save nothing.
 
 A cassette is keyed by a SHA-256 of everything that determines the request: provider, model,
@@ -24,10 +26,15 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from poneglyph.llm.budget import BudgetGuard
-from poneglyph.llm.provider import LLMProvider, StructuredResult
+from poneglyph.llm.budget import BudgetGuard, estimate_max_cost, estimate_max_neurons
+from poneglyph.llm.pricing import neurons_for
+from poneglyph.llm.provider import LLMError, LLMProvider, StructuredResult
 
 CASSETTE_DIR = Path("eval/cassettes")
+
+
+# LLMError kinds where the model never ran, so nothing was used and nothing is recorded.
+NO_INFERENCE_KINDS = frozenset({"connection_error", "model_unavailable", "limit_reached"})
 
 
 class Mode(StrEnum):
@@ -147,7 +154,35 @@ class RecordReplay:
         self._budget.check(
             self._provider_name, self._model, len(system) + len(user_text), max_tokens
         )
-        result = self._provider.structured(system, user_text, output, max_tokens)
+        prompt_chars = len(system) + len(user_text)
+        try:
+            result = self._provider.structured(system, user_text, output, max_tokens)
+        except LLMError as exc:
+            if exc.kind not in NO_INFERENCE_KINDS:
+                # The model may have run (and used neurons or been billed) even though the
+                # reply was unusable: record the worst case so the daily caps stay conservative.
+                self._budget.record(
+                    provider=self._provider_name,
+                    model=self._model,
+                    purpose=self._purpose,
+                    cassette_key=None,
+                    tokens_in=0,
+                    tokens_out=0,
+                    cost_usd=estimate_max_cost(
+                        self._provider_name, self._model, prompt_chars, max_tokens
+                    ),
+                    latency_ms=0,
+                    neurons=estimate_max_neurons(
+                        self._provider_name, self._model, prompt_chars, max_tokens
+                    ),
+                )
+            raise
+        neurons = neurons_for(self._provider_name, self._model, result.tokens_in, result.tokens_out)
+        if neurons is not None and result.tokens_in == 0 and result.tokens_out == 0:
+            # No usage in the reply: record the worst case so the daily cap stays conservative.
+            neurons = estimate_max_neurons(
+                self._provider_name, self._model, prompt_chars, max_tokens
+            )
         self._budget.record(
             provider=self._provider_name,
             model=self._model,
@@ -157,6 +192,7 @@ class RecordReplay:
             tokens_out=result.tokens_out,
             cost_usd=result.cost_usd,
             latency_ms=result.latency_ms,
+            neurons=neurons,
         )
         if self._mode is Mode.RECORD:
             write_cassette(path, key, key_fields, result)

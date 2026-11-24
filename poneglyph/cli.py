@@ -15,9 +15,11 @@ from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
 from poneglyph.ingest.plfs import PlfsIngestError, counts_table, ingest_plfs, registered_sources
 from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.ingest.provenance import RegisterAction, SourceConflictError, register_manifest
-from poneglyph.llm.budget import BudgetExceeded
+from poneglyph.llm.budget import BudgetExceeded, estimate_max_cost, estimate_max_neurons
 from poneglyph.llm.factory import LLMConfigError, build_llm
+from poneglyph.llm.pricing import neurons_for
 from poneglyph.llm.probe import (
+    CLAIM_LENGTH_INPUT,
     MAX_TOKENS,
     PROMPT_VERSION,
     SYNTHETIC_INPUTS,
@@ -123,32 +125,58 @@ def llm_check(
         bool,
         typer.Option(
             "--record",
-            help="Make ONE live call (billed on hosted providers) on synthetic input 1 and "
-            "save it as a cassette. Without it, that input is replayed from its cassette "
-            "(no network).",
+            help="Make ONE live call and save it as a cassette. The worst-case cost (dollars, "
+            "and neurons on Cloudflare) is printed before the call. Without it, the input is "
+            "replayed from its cassette (no network).",
+        ),
+    ] = False,
+    claim_length: Annotated[
+        bool,
+        typer.Option(
+            "--claim-length",
+            help="Use the synthetic claim-length input (to measure a realistic call) instead "
+            "of synthetic input 1.",
         ),
     ] = False,
 ) -> None:
-    """Prove the LLM wiring with synthetic input 1 (poneglyph/llm/probe.py).
+    """Prove the LLM wiring with one synthetic input (poneglyph/llm/probe.py).
 
     Record and replay use the same single input, so a plain check replays exactly what
     `--record` saved. All three synthetic inputs are covered by the fake-provider tests.
+    Eval policy (ADR 0024): every live response is recorded once; everything else replays.
     """
     settings = get_settings()
     mode = Mode.RECORD if record else Mode.REPLAY
-    inputs = SYNTHETIC_INPUTS[:1]
+    text = CLAIM_LENGTH_INPUT if claim_length else SYNTHETIC_INPUTS[0]
+    label = "claim-length input" if claim_length else "input 1"
     try:
         llm = build_llm(settings, purpose="wiring_check", mode=mode)
-        for number, text in enumerate(inputs, start=1):
-            result = llm.structured(SYSTEM_PROMPT, text, ProbeClaim, MAX_TOKENS, PROMPT_VERSION)
-            typer.echo(f"input {number} ({mode.value}): {result.output.model_dump_json()}")
-            typer.echo(
-                f"  model {result.model}, tokens in {result.tokens_in}, "
-                f"out {result.tokens_out}, cost ${result.cost_usd:.6f}, "
-                f"latency {result.latency_ms} ms"
+        if record:
+            chars = len(SYSTEM_PROMPT) + len(text)
+            worst_usd = estimate_max_cost(llm.name, llm.model, chars, MAX_TOKENS)
+            worst_neurons = estimate_max_neurons(llm.name, llm.model, chars, MAX_TOKENS)
+            line = (
+                f"about to make 1 live call to {llm.name} {llm.model}: worst case ${worst_usd:.6f}"
             )
+            if worst_neurons is not None:
+                line += f", {worst_neurons:,.0f} neurons"
+            typer.echo(line)
+        result = llm.structured(SYSTEM_PROMPT, text, ProbeClaim, MAX_TOKENS, PROMPT_VERSION)
+        typer.echo(f"{label} ({mode.value}): {result.output.model_dump_json()}")
+        line = (
+            f"  model {result.model}, tokens in {result.tokens_in}, "
+            f"out {result.tokens_out}, cost ${result.cost_usd:.6f}, "
+            f"latency {result.latency_ms} ms"
+        )
+        neurons = neurons_for(llm.name, llm.model, result.tokens_in, result.tokens_out)
+        if neurons is not None:
+            line += f", neurons {neurons:.1f}"
+        typer.echo(line)
     except (LLMConfigError, LLMError, BudgetExceeded, CassetteMissingError) as exc:
         typer.echo(f"failed: {exc}", err=True)
         raise typer.Exit(code=1) from None
     if record and llm.budget is not None:
         typer.echo(f"spent today (UTC): ${llm.budget.spent_today():.6f} of ${llm.budget.daily_usd}")
+        if neurons is not None:
+            used = llm.budget.neurons_today(llm.name)
+            typer.echo(f"neurons today (UTC): {used:,.1f} of {llm.budget.daily_neurons:,.0f}")

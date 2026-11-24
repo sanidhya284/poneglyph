@@ -1,0 +1,25 @@
+{
+  "cost_usd": "0",
+  "key": "1148ad40022e6aaa76fec5b28d435ed54d0d216e7910c04fdfea7ffb8d0661d8",
+  "latency_ms": 11063,
+  "model": "llama3.2:3b",
+  "output": {
+    "metric": "unemployment rate",
+    "period": "2025",
+    "place": "Kerala",
+    "unit": "%",
+    "value": "7"
+  },
+  "recorded_at": "2026-11-24T17:34:44+00:00",
+  "request": {
+    "max_tokens": 2000,
+    "model": "llama3.2:3b",
+    "prompt_version": "probe-v1",
+    "provider": "ollama",
+    "schema_sha256": "251495448cac1c07616f0f7339d3a490f983b896ff99f1d954f967c77fcac758",
+    "system_sha256": "ec9b0885cdbce87556e87238440a990ac90a91ad27b9a1077bf2ed297bd175dc",
+    "user_text_sha256": "9b12ba0a9166954c4f09eadc5eb3244bcb4edf2c5e25418235cb112064a6d112"
+  },
+  "tokens_in": 98,
+  "tokens_out": 41
+}
