@@ -14,6 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from poneglyph.config import Settings
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Sector, Sex
+from poneglyph.extract.claim import Comparison, Unit
+
+__all__ = ["Comparison", "Unit"]  # re-exported: claim files use the Claim schema's enums
 
 # Same limit the API will apply to pasted claims (Settings.max_claim_chars default).
 MAX_CLAIM_CHARS: int = Settings.model_fields["max_claim_chars"].default
@@ -36,16 +39,6 @@ VERDICTS_WITH_EVIDENCE = {
     ExpectedVerdict.CONTRADICTED,
     ExpectedVerdict.MISLEADING_WITHOUT_CONTEXT,
 }
-
-
-class Comparison(StrEnum):
-    EQUALS = "equals"
-    ABOVE = "above"
-    BELOW = "below"
-    INCREASED = "increased"
-    DECREASED = "decreased"
-    HIGHEST = "highest"
-    LOWEST = "lowest"
 
 
 class MisleadingRule(StrEnum):
@@ -124,11 +117,15 @@ class ExpectedFields(_Strict):
     baseline_period: str | None
     comparison: Comparison | None
     value: Decimal | None
-    unit: str | None
+    unit: Unit | None
+    # True when the claim hedges its number ("about 7%"). Required: never defaulted.
+    approximate: bool
     sex: Sex | None
     sector: Sector | None
     activity_measure: ActivityMeasure | None
     age_group: AgeGroup | None
+    # True only for a claim about a person's character or crimes (ADR 0005).
+    out_of_scope: bool
 
     @field_validator("value", mode="before")
     @classmethod
@@ -207,6 +204,12 @@ class ClaimFile(_Strict):
         ):
             self._check_framing_row(0)
 
+        if self.expected_fields.out_of_scope != (
+            self.expected_verdict is ExpectedVerdict.OUT_OF_SCOPE
+        ):
+            raise ValueError(
+                "expected_fields.out_of_scope is true exactly when the verdict is OUT_OF_SCOPE"
+            )
         pairs = (
             (Tag.OUT_OF_SCOPE, ExpectedVerdict.OUT_OF_SCOPE),
             (Tag.AMBIGUOUS, ExpectedVerdict.NEEDS_CLARIFICATION),

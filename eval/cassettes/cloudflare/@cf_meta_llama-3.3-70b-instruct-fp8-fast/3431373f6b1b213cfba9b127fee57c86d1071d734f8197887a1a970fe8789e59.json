@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "3431373f6b1b213cfba9b127fee57c86d1071d734f8197887a1a970fe8789e59",
+  "latency_ms": 3586,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "metric": "unemployment rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Kerala",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "7"
+  },
+  "recorded_at": "2026-11-24T18:33:47+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v1",
+    "provider": "cloudflare",
+    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
+    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "user_text_sha256": "12d125c1f0c4db7463cd76899894c4b0fccdca7caff953deaa536deaa950b668"
+  },
+  "tokens_in": 592,
+  "tokens_out": 97
+}

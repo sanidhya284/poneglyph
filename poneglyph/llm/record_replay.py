@@ -10,9 +10,10 @@ Modes:
 
 A cassette is keyed by a SHA-256 of everything that determines the request: provider, model,
 prompt version, system prompt, output schema, max_tokens and the SHA-256 of the user text.
-It stores the validated output, token counts, cost and latency. It never stores the user
-text itself, request headers, or anything from the client, so it can't hold the API key or a
-pasted claim. Cassettes live in eval/cassettes/<provider>/<model>/<key>.json.
+It stores the validated output, token counts, cost and latency, or, for a reply that failed
+validation, only `error_kind: invalid_output`, which replay re-raises (ADR 0026). It never
+stores the user text itself, request headers, or anything from the client, so it can't hold
+the API key or a pasted claim. Cassettes live in eval/cassettes/<provider>/<model>/<key>.json.
 """
 
 import hashlib
@@ -32,6 +33,10 @@ from poneglyph.llm.provider import LLMError, LLMProvider, StructuredResult
 
 CASSETTE_DIR = Path("eval/cassettes")
 
+
+# LLMError kinds a cassette may record instead of an output (ADR 0026): the reply was unusable
+# for this input, so replay must raise the same error. Transient errors are never recorded.
+RECORDED_FAILURE_KINDS = frozenset({"invalid_output"})
 
 # LLMError kinds where the model never ran, so nothing was used and nothing is recorded.
 NO_INFERENCE_KINDS = frozenset({"connection_error", "model_unavailable", "limit_reached"})
@@ -176,6 +181,9 @@ class RecordReplay:
                         self._provider_name, self._model, prompt_chars, max_tokens
                     ),
                 )
+            if self._mode is Mode.RECORD and exc.kind in RECORDED_FAILURE_KINDS:
+                # A property of this input and model, so replay must reproduce it (ADR 0026).
+                write_failure_cassette(path, key, key_fields, exc.kind)
             raise
         neurons = neurons_for(self._provider_name, self._model, result.tokens_in, result.tokens_out)
         if neurons is not None and result.tokens_in == 0 and result.tokens_out == 0:
@@ -205,6 +213,9 @@ class RecordReplay:
                 "(a live call, billed on hosted providers)"
             )
         data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        error_kind = data.get("error_kind")
+        if error_kind is not None:
+            raise LLMError(self._provider_name, str(error_kind))
         return StructuredResult(
             output=output.model_validate(data["output"]),
             model=data["model"],
@@ -228,6 +239,18 @@ def write_cassette(
         "tokens_out": result.tokens_out,
         "cost_usd": str(result.cost_usd),
         "latency_ms": result.latency_ms,
+        "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def write_failure_cassette(path: Path, key: str, key_fields: RequestKey, error_kind: str) -> None:
+    """A cassette for a call whose reply was unusable: replay re-raises LLMError(error_kind)."""
+    document = {
+        "key": key,
+        "request": key_fields.__dict__,
+        "error_kind": error_kind,
         "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)

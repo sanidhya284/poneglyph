@@ -1,5 +1,6 @@
 """Daily budget guard (ADR 0022, 0024): today's (UTC) spend or neurons plus a worst case."""
 
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -168,7 +169,9 @@ def test_failed_live_call_records_its_worst_case_neurons(
     )
     assert expected is not None
     assert guard.neurons_today("cloudflare") == expected.quantize(Decimal("0.001"))
-    assert list(tmp_path.rglob("*.json")) == []  # nothing usable, so no cassette
+    # ADR 0026: the unusable reply is recorded as a failure cassette, with no output.
+    [cassette] = tmp_path.rglob("*.json")
+    assert json.loads(cassette.read_text(encoding="utf-8"))["error_kind"] == "invalid_output"
 
 
 @pytest.mark.parametrize("kind", ["connection_error", "model_unavailable", "limit_reached"])

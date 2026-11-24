@@ -40,7 +40,7 @@ poneglyph/
   explain/         explanation writer + verify_numbers
   llm/             provider interface, providers, record/replay
   api/             FastAPI app, routes, rate limit
-  evaluation/      eval claim-file model + validator (make validate-claims)
+  evaluation/      eval claim-file model, validator, new-claim scaffold, field accuracy
 eval/              claims (dev/, test/), harness, reports/
 scripts/           one-off tools (inspect files, etc.)
 data/raw/          original downloaded files (gitignored), manifest.json committed
@@ -57,6 +57,8 @@ make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/r
 make lint        # ruff check . && ruff format --check . && mypy poneglyph
 make ingest      # ingest all datasets in data/raw/manifest.json
 poneglyph llm check   # replay the LLM wiring check (add --record for ONE live call)
+make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then validate it
+make field-accuracy  # per-field extraction accuracy (replay; ARGS="--examples eval/claims/synthetic")
 make eval-smoke  # 20 claims, replayed LLM responses, no network
 make eval        # full dev set (live LLM, costs money)
 

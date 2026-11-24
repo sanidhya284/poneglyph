@@ -11,6 +11,8 @@ import typer
 
 from poneglyph.config import get_settings
 from poneglyph.db.session import make_engine, make_sessionmaker
+from poneglyph.extract.injection_samples import INJECTION_SAMPLES
+from poneglyph.extract.llm_extractor import build_llm_extractor, worst_case_line
 from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
 from poneglyph.ingest.plfs import PlfsIngestError, counts_table, ingest_plfs, registered_sources
 from poneglyph.ingest.plfs_files import PlfsApiFiles
@@ -33,6 +35,8 @@ app = typer.Typer(help="Poneglyph command-line tools.", no_args_is_help=True)
 ingest_app = typer.Typer(help="Load data into the database.", no_args_is_help=True)
 app.add_typer(ingest_app, name="ingest")
 llm_app = typer.Typer(help="LLM provider tools.", no_args_is_help=True)
+extract_app = typer.Typer(help="Claim extraction tools.", no_args_is_help=True)
+app.add_typer(extract_app, name="extract")
 app.add_typer(llm_app, name="llm")
 
 DEFAULT_MANIFEST = Path("data/raw/manifest.json")
@@ -180,3 +184,31 @@ def llm_check(
         if neurons is not None:
             used = llm.budget.neurons_today(llm.name)
             typer.echo(f"neurons today (UTC): {used:,.1f} of {llm.budget.daily_neurons:,.0f}")
+
+
+@extract_app.command("injections")
+def extract_injections(
+    record: Annotated[
+        bool,
+        typer.Option(
+            "--record",
+            help="Live calls on the 5 synthetic injection samples, saved as cassettes. The "
+            "worst-case cost is printed first. Without it, they replay (no network).",
+        ),
+    ] = False,
+) -> None:
+    """Run the 5 synthetic prompt-injection samples through the LLM extractor (P12)."""
+    settings = get_settings()
+    texts = list(INJECTION_SAMPLES.values())
+    try:
+        extractor = build_llm_extractor(
+            settings, purpose="injection_check", mode=Mode.RECORD if record else Mode.REPLAY
+        )
+        if record:
+            typer.echo(worst_case_line(settings, texts))
+        for name, text in INJECTION_SAMPLES.items():
+            claim = extractor.extract(text)
+            typer.echo(f"{name}: {claim.model_dump_json()}")
+    except (LLMConfigError, LLMError, BudgetExceeded, CassetteMissingError) as exc:
+        typer.echo(f"failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None

@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     ollama_host: str = "http://127.0.0.1:11434"
     # Hard cap on LLM spend per UTC day, in US dollars (ADR 0022).
     llm_daily_budget_usd: float = Field(default=0.50, ge=0)
+    # Output-token cap for one extraction call (ADR 0025). A Claim's JSON is well under 200
+    # tokens; a small cap also shrinks the budget guard's worst-case reservation (on
+    # Cloudflare the output part drops from 410 neurons at 2,000 tokens to 61 at 300).
+    extract_max_tokens: int = Field(default=300, gt=0)
     # Longest claim text accepted, in characters.
     max_claim_chars: int = Field(default=500, gt=0)
     # Which environment this is ("dev" or "prod"), from PONEGLYPH_ENV. Deliberately no

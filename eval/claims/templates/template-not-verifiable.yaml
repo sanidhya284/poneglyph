@@ -12,11 +12,13 @@ expected_fields:
   baseline_period: TODO     # or null
   comparison: TODO          # or null
   value: TODO               # quoted decimal string, or null
-  unit: TODO                # or null
+  unit: TODO                # percent | percentage_points | count | other | null
+  approximate: TODO         # true if the claim hedges its number (about, nearly...), else false
   sex: TODO                 # male | female | person | null
   sector: TODO              # rural | urban | rural_urban | null
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+  out_of_scope: TODO        # true only for OUT_OF_SCOPE (a person's character or crimes), else false
 expected_evidence: []
 expected_misleading_rule: null
 tags: []                    # [out_of_scope] if and only if OUT_OF_SCOPE

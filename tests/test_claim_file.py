@@ -46,11 +46,13 @@ def valid_claim(claim_id: str = "dev-0001") -> dict[str, Any]:
             "baseline_period": None,
             "comparison": "equals",
             "value": "1.0",
-            "unit": "%",
+            "unit": "percent",
+            "approximate": False,
             "sex": None,
             "sector": None,
             "activity_measure": "ps_ss",
             "age_group": "15_plus",
+            "out_of_scope": False,
         },
         "expected_evidence": [evidence_row()],
         "expected_misleading_rule": None,
@@ -109,6 +111,9 @@ def test_value_is_parsed_as_decimal_from_quoted_string(tmp_path: Path) -> None:
         (lambda c: c["expected_fields"].update(comparison=None), "comparison"),
         (lambda c: c["expected_fields"].update(period=2025), "period"),
         (lambda c: c.update(id="claim-1"), "id"),
+        (lambda c: c["expected_fields"].update(unit="%"), "unit"),
+        (lambda c: c["expected_fields"].pop("approximate"), "approximate"),
+        (lambda c: c["expected_fields"].update(out_of_scope=True), "out_of_scope"),
     ],
 )
 def test_invalid_claims_fail(tmp_path: Path, change: Any, expected_message: str) -> None:
@@ -394,3 +399,23 @@ def test_templates_have_exactly_the_model_fields(template: Path) -> None:
 
 def test_there_are_three_templates() -> None:
     assert len(sorted(TEMPLATES_DIR.glob("*.yaml"))) == 3
+
+
+def test_out_of_scope_claim_passes(tmp_path: Path) -> None:
+    claim = valid_claim()
+    claim["expected_verdict"] = "OUT_OF_SCOPE"
+    claim["expected_evidence"] = []
+    claim["tags"] = ["out_of_scope"]
+    claim["expected_fields"].update(out_of_scope=True, value=None, comparison=None, unit=None)
+    assert errors_for(tmp_path, claim) == []
+
+
+def test_a_free_text_field_left_as_todo_is_an_error(tmp_path: Path) -> None:
+    """ "TODO" is a valid string, so the model alone would accept it in text or place."""
+    claim = valid_claim()
+    claim["text"] = "TODO"
+    claim["expected_fields"]["place"] = "TODO"
+    claim["expected_evidence"][0]["source"] = "TODO"
+    errors = errors_for(tmp_path, claim)
+    for location in ("text", "expected_fields.place", "expected_evidence.0.source"):
+        assert any(location in e and "still TODO" in e for e in errors), errors

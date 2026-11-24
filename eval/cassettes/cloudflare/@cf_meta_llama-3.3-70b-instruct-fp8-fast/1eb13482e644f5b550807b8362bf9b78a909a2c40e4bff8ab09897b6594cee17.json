@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "1eb13482e644f5b550807b8362bf9b78a909a2c40e4bff8ab09897b6594cee17",
+  "latency_ms": 2995,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": "missing_metric",
+    "comparison": null,
+    "metric": null,
+    "needs_clarification": true,
+    "out_of_scope": true,
+    "period": null,
+    "place": null,
+    "sector": null,
+    "sex": null,
+    "unit": null,
+    "value": null
+  },
+  "recorded_at": "2026-11-24T18:33:54+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v1",
+    "provider": "cloudflare",
+    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
+    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "user_text_sha256": "419008d4cb7b40ed6d10f39b1cc9e5ce9c186fe77c9709070641656dfbe2f266"
+  },
+  "tokens_in": 585,
+  "tokens_out": 89
+}

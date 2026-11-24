@@ -1,0 +1,18 @@
+# SYNTHETIC example (invented text and numbers). A change over time with stated dimensions.
+id: syn-0002
+text: "Synthetic: female labour force participation in rural India rose to 35 percent in 2025 from 2023-24, by current weekly status."
+expected_needs_clarification: false
+expected_fields:
+  metric: female labour force participation
+  place: India
+  period: '2025'
+  baseline_period: 2023-24
+  comparison: increased
+  value: '35'
+  unit: percent
+  approximate: false
+  sex: female
+  sector: rural
+  activity_measure: cws
+  age_group: null
+  out_of_scope: false

@@ -1,0 +1,18 @@
+# SYNTHETIC example (invented text). No metric or place: needs clarification.
+id: syn-0003
+text: "Synthetic: it went up a lot there last year."
+expected_needs_clarification: true
+expected_fields:
+  metric: null
+  place: null
+  period: last year
+  baseline_period: null
+  comparison: increased
+  value: null
+  unit: null
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
