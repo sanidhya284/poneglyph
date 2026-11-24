@@ -14,11 +14,13 @@ expected_fields:
   baseline_period: TODO     # earlier period for change claims, else null
   comparison: TODO          # equals | above | below | increased | decreased | highest | lowest
   value: TODO               # quoted decimal string, or null
-  unit: TODO                # as written, or null
+  unit: TODO                # percent | percentage_points | count | other | null
+  approximate: TODO         # true if the claim hedges its number (about, nearly...), else false
   sex: TODO                 # male | female | person | null
   sector: TODO              # rural | urban | rural_urban | null
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+  out_of_scope: TODO        # false (true only for OUT_OF_SCOPE claims)
 expected_evidence:
   - source: TODO            # a "path" from data/raw/manifest.json; must agree with every STATED dimension
     report_table: TODO      # table number from docs/datasets/plfs.md citation map, e.g. '18.0', or null

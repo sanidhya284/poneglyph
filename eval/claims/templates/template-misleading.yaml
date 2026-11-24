@@ -11,11 +11,13 @@ expected_fields:
   baseline_period: TODO     # only for change-over-time claims (rule M1), else null
   comparison: TODO          # usually equals
   value: TODO               # quoted decimal string
-  unit: TODO
+  unit: TODO                # percent | percentage_points | count | other | null
+  approximate: TODO         # true if the claim hedges its number (about, nearly...), else false
   sex: TODO                 # male | female | person | null
   sector: TODO              # rural | urban | rural_urban | null
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+  out_of_scope: TODO        # false (true only for OUT_OF_SCOPE claims)
 expected_evidence:
   - source: TODO            # 1st row: the framing row (claim's stated dimensions + headline defaults)
     report_table: TODO      # table number from docs/datasets/plfs.md citation map, e.g. '18.0', or null

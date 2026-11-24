@@ -3,8 +3,9 @@
 How to write the first 22 dev claims. The rules they test are in ADR 0012, refined by ADR 0016, ADR 0017 and ADR 0018; the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
 
 ## Before you start
-- Copy a template from `templates/` into `dev/dev-NNNN.yaml`, give it the next free id, and replace every TODO.
-- Run `make validate-claims` after each file.
+- Run `make new-claim` and pick the slot you're filling: it writes `dev/<next id>.yaml` from the right template, pre-fills only the verdict (and the tag and misleading rule this guide fixes for that slot), and lists every field's allowed values. Then replace every TODO. (Copying a template by hand still works.)
+- Run `make validate-claims` after each file. It reports any field still set to TODO.
+- `unit` is one of `percent | percentage_points | count | other`, as the claim states it. `approximate` is `true` when the claim hedges its number ("about", "nearly", "over"...), else `false`. `out_of_scope` is `true` only for the OUT_OF_SCOPE claim.
 - Quote numbers and periods (`'4.2'`, `'2025'`).
 - **A dimension left `null` in `expected_fields` means the claim doesn't state it** (ADR 0017, ADR 0018):
   - An unstated **sector or sex means the headline default**: rural + urban, person (`docs/datasets/plfs.md`, "Headline definition").

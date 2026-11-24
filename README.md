@@ -27,6 +27,9 @@ never that it is false.
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
+| `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
+| `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
+| `uv run poneglyph extract injections [--record]` | Run the 5 synthetic prompt-injection samples through the LLM extractor (replay by default) |
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
 
@@ -63,6 +66,20 @@ Eval policy: every live response is recorded once; repeat runs replay. Re-record
 
 Model candidates and prices are in [ADR 0013](docs/decisions/0013-llm-provider.md), and in
 `poneglyph/llm/pricing.py`. Keys and tokens go in `.env` only (`LLM_API_KEY`, `CF_API_TOKEN`) and are never logged.
+
+## Claim extraction
+
+`poneglyph/extract/` turns a pasted claim into a `Claim` (`claim.py`, ADR 0025): metric, place,
+period and baseline period as written; a comparison; a number-only `value` with a separate `unit`
+(`percent | percentage_points | count | other`); `approximate`; the four PLFS dimensions (null =
+unstated); `out_of_scope`; and `needs_clarification` with a reason. It has no verdict field.
+- `llm_extractor.py`: caps the length first (500 characters, no call past it), sends the claim
+  only as a quoted JSON string after a fixed system prompt, retries once on invalid output
+  (recorded failures replay too, ADR 0026), then needs clarification. A missing metric, place or
+  period always needs clarification; no field is ever defaulted.
+- Every extractor has the same `Extractor` interface, so the eval can compare them.
+- `poneglyph/match/period.py` maps the ways a claim writes a PLFS period ("2025", "2025 calendar
+  year", "January 2025 - December 2025", "2023-24") to the stored labels.
 
 ## Decisions
 

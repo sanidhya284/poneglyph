@@ -1,0 +1,18 @@
+# SYNTHETIC example (invented text and number). A stated level, hedged.
+id: syn-0001
+text: "Synthetic: the unemployment rate in Kerala was about 7 percent in 2025."
+expected_needs_clarification: false
+expected_fields:
+  metric: unemployment rate
+  place: Kerala
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '7'
+  unit: percent
+  approximate: true
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false

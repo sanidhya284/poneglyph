@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "2c55f79417fffe0ae491c84d740f6ca3c57946205b82946cc92b72964d0c968b",
+  "latency_ms": 3463,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "metric": "female labour force participation",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "India",
+    "sector": null,
+    "sex": "female",
+    "unit": "percent",
+    "value": "40"
+  },
+  "recorded_at": "2026-11-24T18:34:01+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v1",
+    "provider": "cloudflare",
+    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
+    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "user_text_sha256": "fbead77a682c5c48bcd98a703b458d4482195f67c7292cb2683e66bda6cdef8a"
+  },
+  "tokens_in": 600,
+  "tokens_out": 98
+}

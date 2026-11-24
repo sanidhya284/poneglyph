@@ -1,7 +1,7 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims
+.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims new-claim field-accuracy
 
 DOCTOR = uv run python -m poneglyph.doctor
 
@@ -49,6 +49,13 @@ ingest:  ## register sources, load geographies, ingest PLFS (prints counts per i
 
 validate-claims:  ## validate eval claim files in eval/claims/dev and eval/claims/test (read only)
 	uv run python -m poneglyph.evaluation.validate eval/claims
+
+new-claim:  ## interactive: pick a GUIDE.md slot, scaffold eval/claims/dev/<id>.yaml, validate it
+	uv run python -m poneglyph.evaluation.new_claim
+
+field-accuracy:  ## per-field extraction accuracy (replay; ARGS="--examples eval/claims/synthetic --record")
+	@$(DOCTOR)
+	uv run python -m poneglyph.evaluation.field_accuracy $(ARGS)
 
 eval-smoke:  ## 20 claims, replayed LLM responses, no network
 	@echo "not implemented yet (P18)"

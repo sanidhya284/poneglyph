@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "adf338a3a459262a53cd62f77ebaf4c79ac2d7b40e21646a1887aa8034254d68",
+  "latency_ms": 9282,
+  "model": "llama3.2:3b",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": null,
+    "metric": "literacy rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": null,
+    "place": "India",
+    "sector": null,
+    "sex": null,
+    "unit": null,
+    "value": null
+  },
+  "recorded_at": "2026-11-24T18:32:50+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "llama3.2:3b",
+    "prompt_version": "extract-v1",
+    "provider": "ollama",
+    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
+    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "user_text_sha256": "c76753fcd99134713f7707985eb8a5fad2beac415f62832debdb1c8c98920da3"
+  },
+  "tokens_in": 590,
+  "tokens_out": 108
+}

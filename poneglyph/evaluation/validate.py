@@ -5,6 +5,7 @@ Usage:
 
 Checks every *.yaml / *.yml file in <claims dir>/dev and <claims dir>/test (read only;
 test files are never modified). Beyond the model in claim_file.py it checks that:
+  - no value is still the template placeholder "TODO",
   - the id equals the file name (without extension),
   - ids are unique across all files,
   - each expected_evidence source is a path listed in data/raw/manifest.json.
@@ -49,6 +50,24 @@ def format_validation_error(error: ValidationError) -> list[str]:
     return lines
 
 
+def todo_locations(data: object, prefix: str = "") -> list[str]:
+    """Dotted paths of every value still equal to "TODO" (a placeholder from a template).
+    A free-text field left as TODO would otherwise pass, since "TODO" is a valid string."""
+    if isinstance(data, dict):
+        return [
+            location
+            for key, value in data.items()
+            for location in todo_locations(value, f"{prefix}{key}.")
+        ]
+    if isinstance(data, list):
+        return [
+            location
+            for index, value in enumerate(data)
+            for location in todo_locations(value, f"{prefix}{index}.")
+        ]
+    return [prefix.rstrip(".")] if data == "TODO" else []
+
+
 def validate_file(path: Path, manifest_paths: set[str]) -> tuple[ClaimFile | None, list[str]]:
     """Parse and check one claim file. Returns the claim (if it parsed) and its errors."""
     try:
@@ -58,10 +77,15 @@ def validate_file(path: Path, manifest_paths: set[str]) -> tuple[ClaimFile | Non
     if not isinstance(data, dict):
         return None, ["top level must be a mapping of field: value"]
 
+    todos = [f"{location}: still TODO" for location in todo_locations(data)]
     try:
         claim = ClaimFile.model_validate(data)
     except ValidationError as exc:
-        return None, format_validation_error(exc)
+        reported = {line.split(":")[0] for line in todos}
+        others = [e for e in format_validation_error(exc) if e.split(":")[0] not in reported]
+        return None, todos + others
+    if todos:
+        return None, todos
 
     errors: list[str] = []
     if claim.id != path.stem:
