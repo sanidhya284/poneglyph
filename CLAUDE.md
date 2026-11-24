@@ -30,7 +30,7 @@ Docker Compose, Caddy, GitHub Actions.
 
 ## Layout
 poneglyph/
-  cli.py           `poneglyph` command (typer): ingest register, geographies, indicator-aliases, plfs
+  cli.py           `poneglyph` command (typer): ingest register, geographies, indicator-aliases, plfs, approved-synonyms
   config.py        settings from env (pydantic-settings)
   db/              models, session, repositories
   ingest/          one module per dataset + shared provenance code

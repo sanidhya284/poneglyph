@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from poneglyph.dimensions import BreakdownType, Indicator
 from poneglyph.extract.claim import Claim, ClarificationReason
+from poneglyph.ingest.approved_synonyms import load_approved_synonyms
 from poneglyph.ingest.geographies import load_geographies
 from poneglyph.ingest.indicator_aliases import load_indicator_aliases
 from poneglyph.ingest.plfs import ingest_plfs
@@ -262,6 +263,7 @@ def loaded_engine(migrated_db_url: str, plfs_fixture_files: PlfsApiFiles) -> Ite
         load_indicator_aliases(session)
         sources = add_sources(session)
         ingest_plfs(session, plfs_fixture_files, sources)
+        load_approved_synonyms(session)
     yield engine
     engine.dispose()
 
@@ -274,3 +276,77 @@ def test_from_session_uses_the_tables(loaded_engine: Engine) -> None:
     assert matcher.match_metric("unemployment rate among graduates").breakdowns == (
         BreakdownRef(BreakdownType.EDUCATION, "7.graduate"),
     )
+    synonym = matcher.match_metric("joblessness among Muslims")
+    assert synonym.indicators == (Indicator.UR,)
+    assert synonym.breakdowns == (BreakdownRef(BreakdownType.RELIGION, "Islam"),)
+
+
+# --- user-approved synonyms (P14b, ADR 0028) --------------------------------------------
+
+WITH_SYNONYMS = AliasMatcher(
+    indicator_aliases=[
+        ("unemployment rate", Indicator.UR),
+        ("unemployment", Indicator.UR),
+        ("jobless rate", Indicator.UR),
+        ("labour force participation rate", Indicator.LFPR),
+        ("participation rate", Indicator.LFPR),
+        ("work participation rate", Indicator.WPR),
+    ],
+    place_aliases={"kerala": KERALA},
+    breakdown_labels=[
+        (BreakdownType.RELIGION, "Islam"),
+        (BreakdownType.SOCIAL_GROUP, "scheduled caste"),
+        (BreakdownType.SOCIAL_GROUP, "other backward class"),
+    ],
+    breakdown_aliases=[
+        ("muslim", BreakdownRef(BreakdownType.RELIGION, "Islam")),
+        ("sc", BreakdownRef(BreakdownType.SOCIAL_GROUP, "scheduled caste")),
+        ("obc", BreakdownRef(BreakdownType.SOCIAL_GROUP, "other backward class")),
+        (
+            "other backward classes",
+            BreakdownRef(BreakdownType.SOCIAL_GROUP, "other backward class"),
+        ),
+    ],
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "indicator"),
+    [
+        ("jobless rate", Indicator.UR),
+        ("unemployment", Indicator.UR),
+        ("the unemployment rate", Indicator.UR),  # "unemployment" inside it is not separate
+        ("work participation rate", Indicator.WPR),  # not LFPR via "participation rate"
+        ("participation rate", Indicator.LFPR),
+    ],
+)
+def test_indicator_synonyms(text: str, indicator: Indicator) -> None:
+    match = WITH_SYNONYMS.match_metric(text)
+    assert match.status is MatchStatus.HIT and match.indicators == (indicator,)
+
+
+@pytest.mark.parametrize(
+    ("text", "breakdown"),
+    [
+        ("unemployment among Muslims", BreakdownRef(BreakdownType.RELIGION, "Islam")),
+        (
+            "unemployment among SC women",
+            BreakdownRef(BreakdownType.SOCIAL_GROUP, "scheduled caste"),
+        ),
+        (
+            "jobless rate for OBC youth",
+            BreakdownRef(BreakdownType.SOCIAL_GROUP, "other backward class"),
+        ),
+        (
+            "unemployment among other backward classes",
+            BreakdownRef(BreakdownType.SOCIAL_GROUP, "other backward class"),
+        ),
+    ],
+)
+def test_breakdown_synonyms(text: str, breakdown: BreakdownRef) -> None:
+    assert WITH_SYNONYMS.match_metric(text).breakdowns == (breakdown,)
+
+
+def test_a_label_and_its_synonym_name_one_breakdown() -> None:
+    match = WITH_SYNONYMS.match_metric("unemployment among Muslims (Islam)")
+    assert match.breakdowns == (BreakdownRef(BreakdownType.RELIGION, "Islam"),)

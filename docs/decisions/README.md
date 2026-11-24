@@ -31,3 +31,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0025 | [Claim schema and LLM extraction: strict numbers, quoted input, one retry, never default](0025-claim-schema-and-extraction.md) | Accepted | 2026-11-25 | P12 |
 | 0026 | [Cassettes also record invalid-output failures, so retries replay deterministically](0026-failure-cassettes.md) | Accepted | 2026-11-25 | P12 |
 | 0027 | [Alias matching: indicator aliases, whole-word phrases, vague vs unknown places, breakdown gating](0027-alias-matching.md) | Accepted | 2026-11-25 | P14 |
+| 0028 | [User-approved synonyms: seeded as listed, breakdown synonyms in their own table](0028-approved-synonyms.md) | Accepted | 2026-11-25 | P14b |

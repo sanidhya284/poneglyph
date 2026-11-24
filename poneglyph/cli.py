@@ -1,5 +1,6 @@
 """Command line: `poneglyph ingest register` (P06), `... geographies` (P07), `... plfs` (P08),
-`poneglyph llm check` (P11), `poneglyph ingest indicator-aliases` (P14).
+`poneglyph llm check` (P11), `poneglyph ingest indicator-aliases` (P14),
+`poneglyph ingest approved-synonyms` (P14b).
 
 Run with `uv run poneglyph ...`. Database settings come from DATABASE_URL (.env).
 """
@@ -13,6 +14,7 @@ from poneglyph.config import get_settings
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.extract.injection_samples import INJECTION_SAMPLES
 from poneglyph.extract.llm_extractor import build_llm_extractor, worst_case_line
+from poneglyph.ingest.approved_synonyms import SynonymLoadError, load_approved_synonyms
 from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
 from poneglyph.ingest.indicator_aliases import load_indicator_aliases
 from poneglyph.ingest.plfs import PlfsIngestError, counts_table, ingest_plfs, registered_sources
@@ -105,6 +107,21 @@ def indicator_aliases() -> None:
     finally:
         engine.dispose()
     typer.echo(f"indicator aliases: {result.created} created, {result.existing} already present")
+
+
+@ingest_app.command("approved-synonyms")
+def approved_synonyms() -> None:
+    """Seed the user-approved indicator and breakdown synonyms (ADR 0028). Run after plfs."""
+    engine = make_engine(get_settings())
+    try:
+        with make_sessionmaker(engine).begin() as session:
+            result = load_approved_synonyms(session)
+    except SynonymLoadError as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    finally:
+        engine.dispose()
+    typer.echo(f"approved synonyms: {result.created} created, {result.existing} already present")
 
 
 @ingest_app.command("plfs")

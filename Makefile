@@ -41,12 +41,13 @@ test-full:  ## run every test, including those that need the full raw files in d
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
 
-ingest:  ## register sources, load geographies, seed indicator aliases, ingest PLFS (prints counts)
+ingest:  ## sources, geographies, indicator aliases, PLFS, approved synonyms (prints counts)
 	@$(DOCTOR)
 	uv run poneglyph ingest register
 	uv run poneglyph ingest geographies
 	uv run poneglyph ingest indicator-aliases
 	uv run poneglyph ingest plfs
+	uv run poneglyph ingest approved-synonyms
 
 validate-claims:  ## validate eval claim files in eval/claims/dev and eval/claims/test (read only)
 	uv run python -m poneglyph.evaluation.validate eval/claims
