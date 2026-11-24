@@ -3,6 +3,11 @@
 Source: https://platform.claude.com/docs/en/about-claude/pricing (read 2026-11-23), base
 input and output prices, USD per million tokens. A model not listed here has no price and
 `cost_usd` raises: a price is never guessed. Local Ollama models cost nothing.
+
+Gemini: only free-tier models are listed, at $0. Source: https://aistudio.google.com/docs/pricing
+(read 2026-11-24; ai.google.dev/gemini-api/docs/pricing redirects there), where these models'
+free tier is "Free of charge" for input and output. A paid-tier key is billed, so before one is
+used the paid prices must be added here from that page.
 """
 
 from dataclasses import dataclass
@@ -29,12 +34,22 @@ ANTHROPIC_LONG_PROMPT_PRICES: dict[str, Price] = {
 }
 
 
+# Free tier, text models only (ADR 0024).
+GEMINI_FREE_TIER_MODELS: frozenset[str] = frozenset(
+    {"gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"}
+)
+
+
 class UnknownPriceError(Exception):
     """The model has no entry in the price table."""
 
 
 def price_for(provider: str, model: str, tokens_in: int) -> Price:
     if provider == "ollama":
+        return Price(Decimal(0), Decimal(0))
+    if provider == "gemini":
+        if model not in GEMINI_FREE_TIER_MODELS:
+            raise UnknownPriceError(f"no price recorded for gemini model {model!r}")
         return Price(Decimal(0), Decimal(0))
     if provider != "anthropic" or model not in ANTHROPIC_PRICES:
         raise UnknownPriceError(f"no price recorded for {provider} model {model!r}")

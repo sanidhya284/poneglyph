@@ -22,13 +22,15 @@ class Settings(BaseSettings):
 
     # SQLAlchemy URL, e.g. postgresql+psycopg://user:pass@host:port/dbname. Required.
     database_url: str
-    # Which LLM provider to use: "anthropic", "ollama", or "none" (no LLM configured).
+    # Which LLM provider to use: "ollama", "gemini", "anthropic", or "none" (no LLM configured).
     llm_provider: str = "none"
-    # Model id for that provider, e.g. "claude-haiku-5-5" or "llama3.2:3b".
+    # Model id for that provider, e.g. "llama3.2:3b", "gemini-3.5-flash-lite", "claude-haiku-5-5".
     llm_model: str = ""
     # API key for a hosted provider. SecretStr: its repr is masked, and only the provider
     # reads the value. Never logged, never written to cassettes (ADR 0022).
     llm_api_key: SecretStr | None = None
+    # Gemini API key from Google AI Studio (GEMINI_API_KEY). Same handling as llm_api_key.
+    gemini_api_key: SecretStr | None = None
     # "replay" (default: cassettes only, never a network call), "record" or "live".
     llm_mode: str = "replay"
     # Where a local Ollama server listens.

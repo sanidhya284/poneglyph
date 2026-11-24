@@ -10,6 +10,7 @@ from poneglyph.config import Settings
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.llm.anthropic_provider import AnthropicProvider
 from poneglyph.llm.budget import BudgetGuard
+from poneglyph.llm.gemini_provider import GeminiProvider
 from poneglyph.llm.ollama_provider import OllamaProvider
 from poneglyph.llm.provider import LLMProvider
 from poneglyph.llm.record_replay import Mode, RecordReplay
@@ -26,6 +27,10 @@ def build_provider(settings: Settings) -> LLMProvider:
         if settings.llm_api_key is None or not settings.llm_api_key.get_secret_value():
             raise LLMConfigError("LLM_API_KEY is not set in .env")
         return AnthropicProvider(settings.llm_model, settings.llm_api_key)
+    if settings.llm_provider == "gemini":
+        if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+            raise LLMConfigError("GEMINI_API_KEY is not set in .env")
+        return GeminiProvider(settings.llm_model, settings.gemini_api_key)
     if settings.llm_provider == "ollama":
         return OllamaProvider(settings.llm_model, settings.ollama_host)
     raise LLMConfigError(f"unknown LLM_PROVIDER {settings.llm_provider!r}")

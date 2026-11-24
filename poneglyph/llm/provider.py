@@ -52,7 +52,7 @@ class LLMError(Exception):
 
 
 class LLMProvider(Protocol):
-    """What the extractor and explainer depend on. Implementations: Anthropic, Ollama."""
+    """What the extractor and explainer depend on. Implementations: Ollama, Gemini, Anthropic."""
 
     @property
     def name(self) -> str: ...

@@ -11,11 +11,14 @@ import httpx2
 from pydantic import BaseModel, SecretStr
 
 from poneglyph.llm.anthropic_provider import AnthropicProvider
+from poneglyph.llm.gemini_provider import GeminiProvider
 from poneglyph.llm.ollama_provider import OllamaProvider
 from poneglyph.llm.probe import ProbeClaim
 from poneglyph.llm.provider import StructuredResult
 
 FAKE_KEY = "sk-ant-test-THIS-IS-A-FAKE-KEY-0123456789"
+# Gemini keys are "AIza" plus 35 characters; this one is made up.
+FAKE_GEMINI_KEY = "AIza" + "TestFakeKey_ThisIsNotReal-012345678"
 
 PROBE_OUTPUT = {
     "metric": "unemployment rate",
@@ -114,3 +117,41 @@ def ollama_chat(content: str, done_reason: str = "stop") -> dict[str, Any]:
         "prompt_eval_count": 210,
         "eval_count": 40,
     }
+
+
+def gemini_response(
+    output: dict[str, Any], finish_reason: str = "STOP", text: str | None = None
+) -> dict[str, Any]:
+    """A generateContent reply body, in the REST API's camelCase shape."""
+    return {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [{"text": text if text is not None else json.dumps(output)}],
+                    "role": "model",
+                },
+                "finishReason": finish_reason,
+            }
+        ],
+        "usageMetadata": {
+            "promptTokenCount": 300,
+            "candidatesTokenCount": 60,
+            "thoughtsTokenCount": 40,
+            "totalTokenCount": 400,
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "resp_test",
+    }
+
+
+def gemini_with(handler: Handler, model: str = "gemini-3.5-flash-lite") -> GeminiProvider:
+    """A GeminiProvider whose HTTP requests go to `handler`, never the network."""
+    client = httpx2.Client(transport=httpx2.MockTransport(handler))
+    return GeminiProvider(model, SecretStr(FAKE_GEMINI_KEY), http_client=client)
+
+
+def gemini_json(status: int, body: dict[str, Any]) -> Handler:
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json=body)
+
+    return handle
