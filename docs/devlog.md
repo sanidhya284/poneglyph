@@ -11,6 +11,75 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P14 — Alias matcher, "India" alias, indicator aliases from the data
+- **Done-when check:** `make ingest` twice (the first run after migration 0007), the synthetic extractions resolved against the real tables, `make lint test`, `make test-full`. Trimmed: `reused` lines and `uv run` echo lines from ingest, the `make doctor` ok lines, and pytest progress dots. Everything else is verbatim →
+  ```
+  $ make migrate
+  INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, indicator_aliases
+  $ make ingest
+  geographies: 0 created, 37 already present; aliases: 1 created, 41 already present
+  indicator aliases: 5 created, 0 already present
+  indicator  records  created  revised  present  blank  unparse  series+
+  LFPR          5490        0        0     5490     18        0        0
+  WPR           5490        0        0     5490     18        0        0
+  UR            5490        0        0     5490     18        0        0
+  total        16470        0        0    16470     54        0        0
+  $ make ingest   # again
+  geographies: 0 created, 37 already present; aliases: 0 created, 42 already present
+  indicator aliases: 0 created, 5 already present
+  # synthetic extractions (P12/P13 cassettes and rules) resolved with AliasMatcher.from_session:
+  llm/ollama syn-0001: metric=None place=None -> metric None; place None; needs_clarification=True (extraction_failed)
+  llm/ollama syn-0002: metric='female labour force participation' place='rural India' -> metric ('no_match', [], []); place ('hit', ['All India']); needs_clarification=False (None)
+  llm/ollama syn-0003: metric='a lot' place='there' -> metric ('no_match', [], []); place ('vague', []); needs_clarification=True (missing_place)
+  rules syn-0001: metric='unemployment rate' place='Kerala' -> metric ('hit', ['UR'], []); place ('hit', ['Kerala']); needs_clarification=False (None)
+  rules syn-0002: metric='labour force participation' place='India' -> metric ('no_match', [], []); place ('hit', ['All India']); needs_clarification=False (None)
+  rules syn-0003: metric=None place=None -> metric None; place None; needs_clarification=True (missing_metric)
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  92 files already formatted
+  Success: no issues found in 55 source files
+  uv run pytest -q -m "not fulldata"
+  396 passed, 21 deselected in 57.91s
+  $ make test-full
+  417 passed in 60.12s (0:01:00)
+  ```
+- **Aliases seeded (all from the data):**
+  - **Geography:** `india` → All India, from "India" as a place in the Highlights, PDF page 19 ("persons of age 15-29 years in India: 41.4%"). Other national forms in the PDF ("all India", "all-India", "All India", "All-India", "INDIA") normalise to existing aliases or to this one. "Bharat" doesn't occur, so it isn't added.
+  - **Indicators (five):**
+    - `lfpr` and `labour force participation rate` → LFPR, from the API label "LFPR (Labour Force Participation Rate, in per cent)" and the definition "The Labour Force Participation Rate (LFPR) …";
+    - `wpr` and `worker population ratio` → WPR, from "WPR (Worker Population Ratio, in per cent)" and "Worker Population Ratio (WPR) …";
+    - `unemployment rate` → UR, from "UR (Unemployment Rate, in per cent)" and "Unemployment rate (UR) …".
+    - `ur` is deliberately not seeded (texting shorthand for "your").
+  - **Breakdown terms**, derived from `series.breakdown_value` with the numbering dropped; nothing stored:
+    - education: not literate, literate & upto primary, middle, secondary, higher secondary, diploma/ certificate course, graduate, post graduate & above, secondary & above;
+    - religion: Christianity, Hinduism, Islam, Sikhism;
+    - social group: scheduled caste, scheduled tribe, other backward class.
+    - Plus the type names education, religion and social group.
+    - "all" and "others" are excluded as too generic.
+  - **Aliases from your dev claims' wording come later,** and only after you approve them. The proposed domain-knowledge synonyms are listed in ADR 0027 and are not seeded.
+- **Changed:**
+  - **`poneglyph/ingest/geographies.py`:** `NATIONAL_SPELLINGS` ("India").
+  - **Migration 0007** (additive): `indicator_aliases`, model `IndicatorAlias`, with `added_by` in `plfs_data | user_approved`.
+  - **`poneglyph/ingest/indicator_aliases.py`** (new), and the CLI `ingest indicator-aliases`, added to `make ingest`.
+  - **`poneglyph/match/matcher.py`** (new):
+    - the `Matcher` protocol and `AliasMatcher`, with phrase matching and the plain-"s" plural rule;
+    - the vague-place list;
+    - breakdown terms and `series_is_candidate` (the gate);
+    - `resolve(claim, matcher)`.
+  - **Tests:** `tests/test_match_alias.py` (54, written first), `tests/test_indicator_aliases.py`, one more in `test_geographies.py`, and `indicator_aliases` added to `test_migrations.py`.
+- **Problems:**
+  - **`metric_aliases` can't hold indicator aliases.** It maps one alias to one series, and an indicator has many series since ADR 0020. Decided with you: a new table (ADR 0027).
+  - **"labour force participation" without "rate" doesn't match** (`syn-0002`); it's on the proposed synonym list.
+  - **The plain-"s" rule can't do "classes" or "women".** Irregular plurals need explicit aliases (proposed: "other backward classes"). Sex words are dimensions anyway.
+  - **A test read row attributes after its session closed** (`DetachedInstanceError`). Fixed by reading inside the session.
+- **Note for P16:**
+  - **Two geographies with a comparison** (higher than / lower than / above / below between places) is a comparison claim, not ambiguity. The matcher keeps both places, and P16 decides from `comparison`.
+  - **Breakdown gating** is enforced by `series_is_candidate`.
+- **Decisions:** ADR 0027 (alias matching).
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-25 · P13 — Rules baseline extractor
 - **Done-when check:** the rules baseline on the synthetic examples (real alias table), `make lint test`, `make test-full`. The `make doctor` ok lines and pytest progress dots are trimmed; everything else is verbatim →
   ```

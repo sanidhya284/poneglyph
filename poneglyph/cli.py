@@ -1,5 +1,5 @@
 """Command line: `poneglyph ingest register` (P06), `... geographies` (P07), `... plfs` (P08),
-`poneglyph llm check` (P11).
+`poneglyph llm check` (P11), `poneglyph ingest indicator-aliases` (P14).
 
 Run with `uv run poneglyph ...`. Database settings come from DATABASE_URL (.env).
 """
@@ -14,6 +14,7 @@ from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.extract.injection_samples import INJECTION_SAMPLES
 from poneglyph.extract.llm_extractor import build_llm_extractor, worst_case_line
 from poneglyph.ingest.geographies import GeographyLoadError, load_geographies
+from poneglyph.ingest.indicator_aliases import load_indicator_aliases
 from poneglyph.ingest.plfs import PlfsIngestError, counts_table, ingest_plfs, registered_sources
 from poneglyph.ingest.plfs_files import PlfsApiFiles
 from poneglyph.ingest.provenance import RegisterAction, SourceConflictError, register_manifest
@@ -92,6 +93,18 @@ def geographies(
         f"already present; aliases: {result.aliases_created} created, "
         f"{result.aliases_existing} already present"
     )
+
+
+@ingest_app.command("indicator-aliases")
+def indicator_aliases() -> None:
+    """Seed indicator aliases from the PLFS API labels and definitions (ADR 0027)."""
+    engine = make_engine(get_settings())
+    try:
+        with make_sessionmaker(engine).begin() as session:
+            result = load_indicator_aliases(session)
+    finally:
+        engine.dispose()
+    typer.echo(f"indicator aliases: {result.created} created, {result.existing} already present")
 
 
 @ingest_app.command("plfs")

@@ -8,7 +8,8 @@ Sources, so nothing here is invented (ADR 0019):
     lists "STATE FACT SHEETS" and "UNION TERRITORY FACT SHEETS". Manipur is not in NFHS-6;
     its level ("state") was confirmed by the user on 2026-11-22.
   - Parent: every State/UT's parent is India; India has none.
-  - Aliases: only spellings that occur in the PLFS API files and the PLFS report PDF.
+  - Aliases: only spellings that occur in the PLFS API files and the PLFS report PDF
+    (State/UT table spellings, and the plain "India" of the Highlights, PDF page 19).
 Loading is idempotent: existing rows are kept; a conflicting existing row is an error.
 """
 
@@ -85,6 +86,14 @@ PDF_SPELLINGS = {
     "D & N. Haveli & Daman & Diu": "Dadra & Nagar Haveli & Daman & Diu",
     "Puduchery": "Puducherry",
     "Jammu&Kashmir": "Jammu & Kashmir",
+}
+
+
+# Plain national forms the report uses for the nation outside the State/UT tables. "India"
+# appears as a place in the Highlights, PDF page 19 (e.g. "persons of age 15-29 years in
+# India"). "INDIA" normalises to the same alias. "Bharat" does not occur in the report.
+NATIONAL_SPELLINGS = {
+    "India": "All India",
 }
 
 
@@ -185,7 +194,7 @@ def load_geographies(session: Session, files: PlfsApiFiles) -> LoadResult:
 
     # Several spellings can normalise to the same alias ("all India", "all-India"); each
     # alias is stored once, and must not point to two different geographies.
-    spellings = {s.name: s.name for s in states} | PDF_SPELLINGS
+    spellings = {s.name: s.name for s in states} | PDF_SPELLINGS | NATIONAL_SPELLINGS
     target_by_alias: dict[str, str] = {}
     for spelling, api_name in spellings.items():
         alias = normalise_name(spelling)

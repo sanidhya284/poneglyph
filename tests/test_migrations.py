@@ -24,6 +24,7 @@ EXPECTED_TABLES = {
     "metric_aliases",
     "query_log",
     "llm_calls",
+    "indicator_aliases",
 }
 
 
