@@ -11,6 +11,29 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### P17 follow-up — Cloudflare is the local-dev default, with a dev neuron cap
+- **Done-when check:** the replay wiring check on the new default, `make lint test`, `make test-full`. The `make doctor` ok lines and pytest progress dots are trimmed →
+  ```
+  $ uv run poneglyph llm check
+  input 1 (replay): {"metric":"unemployment rate","place":"Kerala","period":"2025","value":"7","unit":"percent"}
+    model @cf/meta/llama-3.3-70b-instruct-fp8-fast, tokens in 108, out 35, cost $0.000000, latency 2723 ms, neurons 10.0
+  $ make lint test
+  116 files already formatted
+  Success: no issues found in 70 source files
+  599 passed, 21 deselected in 72.66s (0:01:12)
+  $ make test-full
+  620 passed in 77.98s (0:01:17)
+  ```
+- **Changed:**
+  - **Settings:** `CF_DAILY_NEURON_CAP_DEV` (default 2,000), and `daily_neuron_cap()`, which uses it when `PONEGLYPH_ENV=dev`. The budget guard gets it through `build_llm`. Tested for dev, prod and unset.
+  - **The `.env` and `.env.example` defaults** are now `LLM_PROVIDER=cloudflare`, `LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Only those two lines of `.env` were changed. Ollama stays the offline fallback (`LLM_PROVIDER=ollama`).
+  - **Docs:** ADR 0013 (still Proposed) gets a context note with the 3B model's `extract-v2` failure rate and the new dev default. ADR 0024 (Proposed) gets local dev on Cloudflare with the dev cap. README's provider section updated.
+- **Why:** `llama3.2:3b` failed the extraction schema on both attempts for 6 of the 11 recorded `extract-v2` inputs (55%; all synthetic), plus a live smoke-test claim. Cloudflare's 70B model succeeded on all 8 of its inputs (counted from the cassettes in `eval/cassettes/`; not an eval result).
+- **Problems:** none.
+- **Decisions:** none new (recorded in the Proposed ADRs 0013 and 0024).
+- **Learned:**
+- **Numbers:** the failure counts above come from the committed cassettes; there is no eval report.
+
 ## 2026-11-25 · P17 — Explanation writer, verify_numbers, POST /check end to end
 - **Done-when check:** the recordings (worst case printed first), the live smoke test, `make lint test`, `make test-full`, `make verdict-coverage`. Trimmed: the citation fields of the recorded responses (shown in full once), the `make doctor` ok lines, pytest progress dots, and the alembic INFO preamble. Everything else is verbatim →
   ```

@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     cf_account_id: str = ""
     # Neurons per UTC day the budget guard allows (Cloudflare's free allocation is 10,000).
     cf_daily_neuron_cap: int = Field(default=8_000, ge=0)
+    # Smaller cap for local development (PONEGLYPH_ENV=dev), so dev runs leave most of the free
+    # 10,000 for production on the same account.
+    cf_daily_neuron_cap_dev: int = Field(default=2_000, ge=0)
     # "replay" (default: cassettes only, never a network call), "record" or "live".
     llm_mode: str = "replay"
     # Where a local Ollama server listens.
@@ -83,3 +86,10 @@ def tolerance_config(settings: Settings) -> ToleranceConfig:
         approx_band=settings.verdict_approx_band_pp,
         approx_rel=settings.verdict_approx_rel,
     )
+
+
+def daily_neuron_cap(settings: Settings) -> int:
+    """The neuron cap in force: the dev cap when PONEGLYPH_ENV is "dev", else the main cap."""
+    if settings.poneglyph_env == "dev":
+        return settings.cf_daily_neuron_cap_dev
+    return settings.cf_daily_neuron_cap

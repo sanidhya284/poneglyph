@@ -21,8 +21,16 @@ Prices are from https://platform.claude.com/docs/en/about-claude/pricing (read 2
 - **Anthropic:** both models are called through the official `anthropic` SDK with structured outputs (`messages.parse`). Thinking can't be switched off on them, so extraction runs at `effort: "low"`; thinking tokens are billed as output.
 - **Ollama:** called through the official `ollama` client with a JSON-schema `format`.
 
+**Observed on the extraction prompt `extract-v2`** (P16–P17 recordings in `eval/cassettes/`; not an eval result):
+- `llama3.2:3b` failed the schema on both attempts for 6 of the 11 recorded inputs (55%). The 11 inputs, all synthetic, are 5 injection samples, 3 accuracy examples and 3 API inputs. A live smoke-test claim also failed.
+- Cloudflare's `@cf/meta/llama-3.3-70b-instruct-fp8-fast` succeeded on the first attempt for all 8 inputs it was given.
+- These are synthetic inputs and small counts. The P12 comparison on the dev claims decides.
+
 ## Decision
-Not decided yet. The candidates are the three above. The comparison runs once the dev claims are written (P12). Until then, the configured default is Ollama `llama3.2:3b`, because no hosted route works on my accounts yet (ADR 0023); it is used for wiring checks only. The hosted candidates join the comparison once a key or a working hosted route exists.
+Not decided yet. The comparison runs once the dev claims are written (P12).
+- **Candidates:** Ollama `llama3.2:3b`, Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (ADR 0024), and Anthropic models once a key exists.
+- **Configured default for local development:** Cloudflare, with a smaller dev neuron cap (`CF_DAILY_NEURON_CAP_DEV`, 2,000, applied when `PONEGLYPH_ENV=dev`), given the 3B model's failure rate above.
+- **Offline fallback:** Ollama, with `LLM_PROVIDER=ollama`.
 
 Comparison method, on the dev claim set, with each model behind the same provider interface and the same prompt:
 - field-level extraction accuracy against `expected_fields`;

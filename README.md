@@ -58,8 +58,11 @@ Anthropic (official SDK, structured outputs). Calls go through `RecordReplay` (A
 
 Providers ([ADR 0023](docs/decisions/0023-llm-local-ollama-after-bedrock-blocked.md),
 [ADR 0024](docs/decisions/0024-production-llm-cloudflare-workers-ai.md)):
-- **Local dev and eval: Ollama** (`llama3.2:3b`, the `.env` default, $0). To record or run live,
-  install Ollama, run `ollama pull llama3.2:3b`, and keep it serving on `OLLAMA_HOST`.
+- **Local dev: Cloudflare Workers AI** (the `.env` default), capped at 2,000 neurons a day when
+  `PONEGLYPH_ENV=dev` (`CF_DAILY_NEURON_CAP_DEV`). **Offline fallback: Ollama**
+  (`LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.2:3b`, $0): install Ollama, run `ollama pull
+  llama3.2:3b`, and keep it serving on `OLLAMA_HOST`. The 3B model often fails the extraction
+  schema (ADR 0013).
 - **Planned production: Cloudflare Workers AI free tier**, pinned to
   `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, with `CF_API_TOKEN` (a Workers AI-only token) and
   `CF_ACCOUNT_ID` in `.env`. Measured cost: [eval/reports/2026-11-24-cloudflare-neuron-cost.md](eval/reports/2026-11-24-cloudflare-neuron-cost.md).
