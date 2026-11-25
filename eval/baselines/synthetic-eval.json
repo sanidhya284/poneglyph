@@ -1,0 +1,48 @@
+{
+  "claims": {
+    "syn-0001": {
+      "citation_correct": true,
+      "outcome": "SUPPORTED",
+      "reason": "matched_framing",
+      "rule": null
+    },
+    "syn-0002": {
+      "citation_correct": true,
+      "outcome": "CONTRADICTED",
+      "reason": "no_match",
+      "rule": null
+    },
+    "syn-0003": {
+      "citation_correct": null,
+      "outcome": "NEEDS_CLARIFICATION",
+      "reason": "needs_clarification",
+      "rule": null
+    },
+    "syn-0004": {
+      "citation_correct": null,
+      "outcome": "NOT_VERIFIABLE",
+      "reason": "metric_not_matched",
+      "rule": null
+    },
+    "syn-0005": {
+      "citation_correct": true,
+      "outcome": "MISLEADING_WITHOUT_CONTEXT",
+      "reason": "rule_fired",
+      "rule": "M3_age_group"
+    },
+    "syn-0006": {
+      "citation_correct": null,
+      "outcome": "OUT_OF_SCOPE",
+      "reason": "out_of_scope",
+      "rule": null
+    }
+  },
+  "claims_set": "synthetic-eval",
+  "extractor": "llm",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "prompt_versions": {
+    "explain": "explain-v1",
+    "extract": "extract-v2"
+  },
+  "provider": "cloudflare"
+}

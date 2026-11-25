@@ -443,3 +443,27 @@ def test_smoke_list_ids_must_be_existing_dev_claims(tmp_path: Path) -> None:
     assert any("'test-0001' is not a dev claim id" in e for e in errors)
     assert any("duplicate id 'dev-0001'" in e for e in errors)
     assert len(errors) == 3
+
+
+def test_smoke_claims_may_only_cite_fixture_places(tmp_path: Path) -> None:
+    """CI replays the smoke set on the committed fixtures (P20), so every place a smoke claim
+    cites must be in them."""
+    import json
+
+    from poneglyph.evaluation.validate import smoke_place_errors
+
+    (tmp_path / "dev").mkdir()
+    inside = valid_claim("dev-0001")
+    outside = valid_claim("dev-0002")
+    outside["expected_evidence"][0]["place"] = "Kerala"
+    for claim in (inside, outside):
+        (tmp_path / "dev" / f"{claim['id']}.yaml").write_text(yaml.safe_dump(claim), "utf-8")
+    fixture = tmp_path / "ur.json"
+    states = {inside["expected_evidence"][0]["place"], "All India"}
+    fixture.write_text(json.dumps({"data": [{"state": s} for s in states]}), "utf-8")
+
+    (tmp_path / "smoke.txt").write_text("dev-0001\n", encoding="utf-8")
+    assert smoke_place_errors(tmp_path, fixture) == []
+    (tmp_path / "smoke.txt").write_text("dev-0001\ndev-0002\n", encoding="utf-8")
+    [error] = smoke_place_errors(tmp_path, fixture)
+    assert "'dev-0002' cites 'Kerala'" in error and "make_test_fixtures.py" in error

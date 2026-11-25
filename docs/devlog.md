@@ -11,11 +11,68 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P20 — CI on pull requests, with an eval flip gate
+- **Done-when check:** `make lint test`, `make verdict-coverage`, `make eval-gate`, `make validate-claims`; the flip check; then every CI step in a clean clone with no `data/raw/` and no `.env`. Trimmed: alembic INFO lines, pytest progress dots and the coverage table. Everything else is verbatim →
+  ```
+  $ make lint test
+  All checks passed!
+  124 files already formatted
+  Success: no issues found in 74 source files
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0010)
+  631 passed, 1 skipped, 21 deselected in 88.89s (0:01:28)
+  $ make verdict-coverage
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  104 passed in 0.48s
+  $ make eval-gate
+  1 passed, 1 skipped, 651 deselected in 7.42s      # smoke skipped: smoke.txt has no ids
+  $ make validate-claims
+  6 claim file(s) checked, 0 error(s)
+
+  # flip check: syn-0002's outcome edited to SUPPORTED in the baseline, then restored
+  $ make eval-gate
+  1 change(s) against eval/baselines/synthetic-eval.json:
+    syn-0002: outcome SUPPORTED -> CONTRADICTED
+  If intended, run `make eval-baseline` and commit the baseline with a reason.
+  FAILED tests/test_eval_gate.py::test_synthetic_eval_matches_baseline - Failed...
+  1 failed, 1 skipped, 651 deselected in 6.63s
+  make: *** [eval-gate] Error 1
+  $ make eval-gate          # restored
+  1 passed, 1 skipped, 651 deselected in 6.62s
+
+  # clean clone (no data/raw, no .env), CI env vars, a throwaway database
+  $ uv sync --locked                → + websockets==17.4  (last line)
+  $ make lint                       → Success: no issues found in 74 source files
+  $ uv run alembic upgrade head     → Running upgrade 0009 -> 0010, eval_runs  (last line)
+  $ make doctor                     # DOCTOR_ARGS=--ci
+  ok    PONEGLYPH_ENV is set in the environment
+  ok    database answers SELECT 1
+  ok    database is at migration head (0010)
+  $ make validate-claims            → 6 claim file(s) checked, 0 error(s)
+  $ make test                       → 631 passed, 1 skipped, 21 deselected in 99.81s (0:01:39)
+  $ make verdict-coverage           → 104 passed in 0.48s
+  ```
+- **Changed:**
+  - **The workflow:** `.github/workflows/ci.yml` (pull_request and workflow_dispatch, `contents: read`, no secrets, a `pgvector/pgvector:pg16` service).
+  - **The gate:** `tests/test_eval_gate.py` (marker `evalgate`), `poneglyph/evaluation/baseline.py` and `eval/baselines/synthetic-eval.json`. The `make eval-gate` and `make eval-baseline` targets.
+  - **A shared fixture:** `eval_engine` in `tests/conftest.py`. Every fixture source now carries the `data/raw` path it stands in for.
+  - **Smoke places:** `scripts/make_test_fixtures.py` adds every place a smoke claim cites (the fixture data is byte-identical; only the README changed). `validate.py` gets `smoke_place_errors`.
+  - **Doctor:** `poneglyph/doctor.py --ci`, passed through Make as `DOCTOR_ARGS`.
+  - **Tests:** baseline flips, the smoke place check and doctor CI mode.
+- **Problems:**
+  - **The key-hygiene test** failed on `docs/devlog.md`. The push entry quoted the Anthropic key prefix while describing the fake test key, and the scan treats that prefix as key material. I reworded it ("a deliberately fake Anthropic-format key"). No real key was involved.
+  - **Docker Desktop** had stopped after a restart (`make test`: "Docker is not running"); restarted with `open -a Docker` and `make up`.
+- **Decisions:** ADR 0033.
+- **Learned:**
+- **Numbers:** none.
+
 ### 2026-11-25 — Pushed to GitHub (private)
 - **Repo:** https://github.com/sanidhya284/poneglyph, **private**, created 2026-11-25. Branches `main` (default) and `gemini-provider` are pushed. It becomes public only after the write-up (P32) and a final scan.
 - **Pre-push scan** (every blob in all 27 commits, both branches):
   - **Clean:** no Cloudflare token or account ID, no Gemini or real Anthropic key, no AWS key IDs or secrets, no high-entropy strings, no personal paths, no `.env` or `accessKey.csv` ever committed, and only `data/raw/manifest.json` tracked under `data/raw/`.
-  - **Benign:** a deliberately fake `sk-ant-test-…` key used by the key-scan tests; fake `example.com` test credentials.
+  - **Benign:** a deliberately fake Anthropic-format key used by the key-scan tests; fake `example.com` test credentials.
   - **Fixed:** the AWS account ID (in ADR 0023 and the devlog, as an IAM ARN and bare) is replaced with `<aws-account-id>` in **every commit**, with `git filter-repo --replace-text` (run via uvx; a backup bundle was made first). All commit SHAs changed. filter-repo updated short SHAs in commit messages, but **SHAs quoted in older devlog entries and in reports refer to the pre-rewrite history.** This is the one edit to an Accepted ADR's text (0023), for privacy, with your OK.
   - **Kept while private (your choice), on the P32 checklist before going public:**
     - every commit's author/committer email is your Gmail address (rewrite to the GitHub noreply address);

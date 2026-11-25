@@ -1,9 +1,10 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic validate-claims new-claim field-accuracy verdict-coverage
+.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic eval-gate eval-baseline validate-claims new-claim field-accuracy verdict-coverage
 
-DOCTOR = uv run python -m poneglyph.doctor
+# CI passes DOCTOR_ARGS=--ci (no Docker Desktop or compose checks; see ADR 0033).
+DOCTOR = uv run python -m poneglyph.doctor $(DOCTOR_ARGS)
 
 up:  ## build and start db + api, wait until both are healthy
 	docker compose up -d --build --wait
@@ -37,6 +38,14 @@ test:  ## run the test suite on committed fixtures (no data/raw needed)
 test-full:  ## run every test, including those that need the full raw files in data/raw
 	@$(DOCTOR)
 	uv run pytest -q
+
+eval-gate:  ## replayed synthetic (+ smoke) eval vs eval/baselines; fails on any flip (also in `make test`)
+	@$(DOCTOR)
+	uv run pytest -q -m evalgate
+
+eval-baseline:  ## rewrite eval/baselines from a replayed run on the fixtures; commit it with a reason
+	@$(DOCTOR)
+	UPDATE_EVAL_BASELINE=1 uv run pytest -q -s -m evalgate
 
 verdict-coverage:  ## verdict engine tests with line coverage; fails below 95% (rule 2: fully unit-tested)
 	uv run pytest -q tests/test_verdict_engine.py tests/test_verdict_tolerance.py tests/test_verdict_purity.py --cov=poneglyph/verdict --cov-report=term-missing --cov-fail-under=95

@@ -4,6 +4,8 @@ Small copies of the PLFS API files, so data tests run without the gitignored `da
 
 **Modified data notice:** the LFPR/WPR/UR files are *subsets* of the downloaded API responses: only records for All India, Bihar, Chandigarh, Mizoram are kept, with every breakdown for them. The `meta_data` block (record counts) is left as downloaded, so it describes the full response, not this subset. No value is changed. These files are test data, not official statistics of MoSPI.
 
+**Which places:** All India (it has the religion and social-group slices), Bihar (a typical state), Chandigarh (a UT whose rural cells are blank) and Mizoram (many published 0.0 values), plus every place cited in the expected evidence of a smoke claim (`eval/claims/smoke.txt`), because CI replays the smoke set on these fixtures (P20, ADR 0033).
+
 ## Files
 
 | Fixture | Content | Fixture sha256 | From (data/raw) | Original sha256 |
