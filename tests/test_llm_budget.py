@@ -185,3 +185,11 @@ def test_failure_before_inference_records_nothing(
     with pytest.raises(LLMError):
         llm.structured(SYSTEM_PROMPT, "text", ProbeClaim, MAX_TOKENS, "probe-v1")
     assert guard.neurons_today("cloudflare") == 0
+
+
+@pytest.mark.parametrize(("env", "cap"), [("dev", 2_000), ("prod", 8_000), (None, 8_000)])
+def test_dev_environment_uses_the_smaller_neuron_cap(env: str | None, cap: int) -> None:
+    from poneglyph.config import Settings, daily_neuron_cap
+
+    settings = Settings(database_url="postgresql+psycopg://x@127.0.0.1:1/x", poneglyph_env=env)
+    assert daily_neuron_cap(settings) == cap

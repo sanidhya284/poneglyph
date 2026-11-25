@@ -15,7 +15,8 @@
 
 ## Decision
 - **Planned production provider: Cloudflare Workers AI, free tier.** The model is pinned to the exact id `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, with no alias. It's called through the REST `ai/run` endpoint with JSON mode (`json_schema`), and every reply is re-validated with Pydantic (`poneglyph/llm/cloudflare_provider.py`).
-- **Local development and evaluation: Ollama** (`llama3.2:3b`, ADR 0023). This stays the `.env` default.
+- **Local development:** Cloudflare as well, with its own smaller cap (`CF_DAILY_NEURON_CAP_DEV=2000` when `PONEGLYPH_ENV=dev`), because `llama3.2:3b` failed the `extract-v2` schema on 6 of 11 recorded inputs (ADR 0013).
+- **Offline fallback:** Ollama (`llama3.2:3b`, ADR 0023), with `LLM_PROVIDER=ollama`.
 - **Gemini is parked** on its branch.
 - **Final choice after the P12 comparison**, on the dev claims (ADR 0013).
 - **Spend control:**

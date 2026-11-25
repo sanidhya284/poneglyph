@@ -6,7 +6,7 @@ so nothing can reach the network.
 
 from decimal import Decimal
 
-from poneglyph.config import Settings
+from poneglyph.config import Settings, daily_neuron_cap
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.llm.anthropic_provider import AnthropicProvider
 from poneglyph.llm.budget import BudgetGuard
@@ -48,7 +48,7 @@ def build_llm(settings: Settings, purpose: str, mode: Mode | None = None) -> Rec
     budget = BudgetGuard(
         make_sessionmaker(make_engine(settings)),
         Decimal(str(settings.llm_daily_budget_usd)),
-        daily_neurons=Decimal(settings.cf_daily_neuron_cap),
+        daily_neurons=Decimal(daily_neuron_cap(settings)),
     )
     return RecordReplay(
         provider.name, provider.model, chosen, provider=provider, budget=budget, purpose=purpose
