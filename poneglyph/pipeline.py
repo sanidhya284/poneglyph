@@ -10,6 +10,7 @@ data (rule 9, ADR 0030). The verdict comes only from the engine (rule 1).
 
 import hashlib
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -229,9 +230,17 @@ def evaluate_claim(session: Session, text: str, pipeline: Pipeline) -> PipelineR
     return PipelineResult(claim, metric, place, verdict, response, usage)
 
 
-def run_check(session: Session, text: str, pipeline: Pipeline) -> CheckResponse:
+def run_check(
+    session: Session,
+    text: str,
+    pipeline: Pipeline,
+    before_llm: Callable[[], None] | None = None,
+) -> CheckResponse:
     """/check: cache lookup, evaluate_claim, query_log (hash only), cache store. LLM and budget
-    errors propagate to the caller."""
+    errors propagate to the caller.
+
+    `before_llm` runs after a cache miss, just before any model call; it may raise to refuse
+    the request (the API's per-client daily cap, ADR 0034). Cache hits never call it."""
     started = time.monotonic()
     digest = claim_hash(text)
     key = cache_key(session, digest, pipeline)
@@ -241,6 +250,8 @@ def run_check(session: Session, text: str, pipeline: Pipeline) -> CheckResponse:
         log_query(session, digest, response.verdict, response.reason, started)
         return response
 
+    if before_llm is not None:
+        before_llm()
     result = evaluate_claim(session, text, pipeline)
     response = result.response
     log_query(

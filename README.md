@@ -129,7 +129,7 @@ M2–M6a (M6b disabled in v1) → CONTRADICTED.
 
 ## Checking a claim: `POST /check`
 
-`POST /check` with `{"claim": "..."}` (at most 500 characters) runs `poneglyph/pipeline.py`:
+`POST /check` with `{"claim": "..."}` (at most `MAX_CLAIM_CHARS`, default 500) runs `poneglyph/pipeline.py`:
 cache → extract → match → `rows_for` → decide → explain → citations → `query_log` → cache
 (ADR 0030). The response has the verdict, reason code, misleading rule, a 2–3 sentence
 explanation (`explanation_source`: `llm` or `template`), the matched definition, a note when
@@ -144,6 +144,15 @@ and page, period, place, definition, value) and `understood_as` (canonical value
 - `query_log` stores the claim's SHA-256 only; responses and the `response_cache` table hold no
   pasted or extracted text. The cache key includes the prompt versions, the model and a data
   fingerprint, so new data changes it.
+
+Abuse guards (ADR 0034):
+- **Per client** (IPv4 address, or IPv6 /64; `X-Forwarded-For` only from `TRUSTED_PROXIES`):
+  - a burst of 5 then 6 a minute gives `429 rate_limited`, checked by middleware before the body is parsed;
+  - 25 model-reaching checks per UTC day gives `429 daily_ip_limit` (cache hits don't count).
+  - Both send `Retry-After`. The state is in memory, and no client address is stored or logged (uvicorn runs with `--no-access-log`).
+- **Size:** a body over `4 × MAX_CLAIM_CHARS + 1024` bytes gets `413 request_too_large`; a claim over `MAX_CLAIM_CHARS` gets `422 claim_too_long`.
+- **Daily model budget:** `503 daily_limit_reached` (cached claims are still answered).
+- **Notices:** every `/check` response, errors included, carries `notices.independence` and `notices.personal_information`. The second says only what Cloudflare's Workers AI terms state (inputs not kept after the request, not used for training), with a link.
 
 ## Evaluation
 

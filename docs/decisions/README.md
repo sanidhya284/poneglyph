@@ -37,3 +37,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032 | 2026-11-25 | P18 |
 | 0032 | [The record pre-flight estimates from recorded calls when there are enough](0032-preflight-estimate-from-recorded-calls.md) | Accepted | 2026-11-25 | P18 follow-up |
 | 0033 | [CI on pull requests, with a replayed eval flip gate](0033-ci-eval-flip-gate.md) | Accepted | 2026-11-25 | P20 |
+| 0034 | [Abuse guards on POST /check: in-memory per-client limits, checks before parsing, notices from the provider's own terms](0034-abuse-guards-on-check.md) | Accepted | 2026-11-25 | P21 |

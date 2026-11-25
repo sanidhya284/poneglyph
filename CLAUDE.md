@@ -78,6 +78,10 @@ make doctor DOCTOR_ARGS=--ci  # CI mode: no Docker Desktop / compose / .env chec
   Query `observations` directly only when you need history (all revisions).
 - Commit at the end of each playbook step, once its done-when check passes,
   with a message "Pnn: ...". Check that .env and .venv are not staged.
+- Each playbook step goes on its own branch (`pNN-short-name`) cut from an
+  up-to-date main, and lands through a PR whose description contains the
+  done-when output. Merge only when CI is green, with a merge commit (not
+  squash), then delete the branch and pull main.
 - Keep diffs small. No new dependencies without saying why.
 - When a design choice has a real alternative, write a short ADR in
   docs/decisions/.

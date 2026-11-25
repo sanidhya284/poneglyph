@@ -65,6 +65,17 @@ class Settings(BaseSettings):
     explain_max_tokens: int = Field(default=120, gt=0)
     # Longest claim text accepted, in characters.
     max_claim_chars: int = Field(default=500, gt=0)
+    # Per-client limits on POST /check (ADR 0034), kept in the API process's memory. A burst of
+    # RATE_LIMIT_BURST requests refilled at RATE_LIMIT_PER_MINUTE; at most RATE_LIMIT_PER_DAY
+    # requests per UTC day that reach the LLM (cache hits don't count); at most
+    # RATE_LIMIT_MAX_CLIENTS clients remembered (least recently seen forgotten first).
+    rate_limit_burst: int = Field(default=5, gt=0)
+    rate_limit_per_minute: float = Field(default=6, gt=0)
+    rate_limit_per_day: int = Field(default=25, gt=0)
+    rate_limit_max_clients: int = Field(default=10_000, gt=0)
+    # Comma-separated addresses or CIDRs of reverse proxies whose X-Forwarded-For is believed
+    # (Caddy in production). Empty: the direct peer is the client.
+    trusted_proxies: str = ""
     # Which environment this is ("dev" or "prod"), from PONEGLYPH_ENV. Deliberately no
     # default value: None means "not stated", and destructive dev tools (make reset-db)
     # refuse unless it is explicitly "dev".
