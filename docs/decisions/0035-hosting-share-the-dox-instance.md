@@ -1,6 +1,6 @@
 # 0035. Host Poneglyph on the Dox instance, at poneglyph.dox-chat.in
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-26
 - Prompt: hosting decision before P22
 
@@ -68,7 +68,7 @@
   - available memory on the Dox server (`free -m`) drops below 300 MB, or swap use grows past 1 GiB (check after P23 and monthly);
   - the month-to-date spend nears the $35 limit;
   - Dox's traffic grows.
-- **When this ADR is accepted,** ADR 0008's status becomes "Superseded by 0035".
+- **ADR 0008** is superseded by this ADR (accepted 2026-11-26, P23a).
 
 ## Evidence
 None yet in `eval/reports/`; the figures above are console, server and price-list readings from 2026-11-26.
