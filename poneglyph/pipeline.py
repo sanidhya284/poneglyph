@@ -23,17 +23,20 @@ from poneglyph.db.observations import rows_for
 from poneglyph.explain.evidence import build_evidence
 from poneglyph.explain.templates import UNIT_WORDING_NOTE, indicator_name
 from poneglyph.explain.writer import EXPLAIN_PROMPT_VERSION, ExplanationWriter
+from poneglyph.extract import TrackedExtractor
+from poneglyph.extract.claim import Claim
 from poneglyph.extract.llm_extractor import PROMPT_VERSION as EXTRACT_PROMPT_VERSION
-from poneglyph.extract.llm_extractor import LLMExtractor
+from poneglyph.llm.provider import Usage
 from poneglyph.match.matcher import AliasMatcher, resolve
 from poneglyph.match.period import canonical_period
-from poneglyph.match.types import MatchStatus
+from poneglyph.match.types import MatchStatus, MetricMatch, PlaceMatch
 from poneglyph.verdict.engine import decide
 from poneglyph.verdict.framing import describe
 from poneglyph.verdict.types import ReasonCode, Row, Verdict
 
 
 class Citation(BaseModel):
+    source_file: str | None  # the manifest path of the source file, e.g. plfs/...ur.json
     publisher: str
     title: str
     url: str
@@ -77,7 +80,7 @@ class CheckResponse(BaseModel):
 
 @dataclass(frozen=True)
 class Pipeline:
-    extractor: LLMExtractor
+    extractor: TrackedExtractor
     writer: ExplanationWriter
     settings: Settings
     provider: str
@@ -115,6 +118,7 @@ def _citations(session: Session, rows: tuple[Row, ...]) -> list[Citation]:
             continue
         citations.append(
             Citation(
+                source_file=source.raw_path,
                 publisher=source.publisher,
                 title=source.title,
                 url=source.url,
@@ -154,17 +158,21 @@ def log_query(
     )
 
 
-def run_check(session: Session, text: str, pipeline: Pipeline) -> CheckResponse:
-    """Run one claim through the pipeline. LLM and budget errors propagate to the caller."""
-    started = time.monotonic()
-    digest = claim_hash(text)
-    key = cache_key(session, digest, pipeline)
-    hit = session.scalar(select(ResponseCache).where(ResponseCache.cache_key == key))
-    if hit is not None:
-        response = CheckResponse.model_validate({**hit.response, "cached": True})
-        log_query(session, digest, response.verdict, response.reason, started)
-        return response
+@dataclass(frozen=True)
+class PipelineResult:
+    """Everything one claim produced (the eval harness reads all of it)."""
 
+    claim: Claim
+    metric: MetricMatch | None
+    place: PlaceMatch | None
+    verdict: Verdict
+    response: CheckResponse
+    usage: Usage
+
+
+def evaluate_claim(session: Session, text: str, pipeline: Pipeline) -> PipelineResult:
+    """extract → resolve → rows_for → decide → explain → citations. No cache and no query_log:
+    /check (run_check) adds those; the eval harness calls this directly."""
     claim = pipeline.extractor.extract(text)
     resolution = resolve(claim, AliasMatcher.from_session(session))
     claim = resolution.claim
@@ -212,11 +220,38 @@ def run_check(session: Session, text: str, pipeline: Pipeline) -> CheckResponse:
             comparison=claim.comparison.value if claim.comparison else None,
         ),
     )
-    usage_in = pipeline.extractor.last_usage.tokens_in + pipeline.writer.last_usage.tokens_in
-    usage_out = pipeline.extractor.last_usage.tokens_out + pipeline.writer.last_usage.tokens_out
-    cost = pipeline.extractor.last_usage.cost_usd + pipeline.writer.last_usage.cost_usd
+    usage = Usage()
+    for part in (pipeline.extractor.last_usage, pipeline.writer.last_usage):
+        usage.tokens_in += part.tokens_in
+        usage.tokens_out += part.tokens_out
+        usage.cost_usd += part.cost_usd
+        usage.latency_ms += part.latency_ms
+    return PipelineResult(claim, metric, place, verdict, response, usage)
+
+
+def run_check(session: Session, text: str, pipeline: Pipeline) -> CheckResponse:
+    """/check: cache lookup, evaluate_claim, query_log (hash only), cache store. LLM and budget
+    errors propagate to the caller."""
+    started = time.monotonic()
+    digest = claim_hash(text)
+    key = cache_key(session, digest, pipeline)
+    hit = session.scalar(select(ResponseCache).where(ResponseCache.cache_key == key))
+    if hit is not None:
+        response = CheckResponse.model_validate({**hit.response, "cached": True})
+        log_query(session, digest, response.verdict, response.reason, started)
+        return response
+
+    result = evaluate_claim(session, text, pipeline)
+    response = result.response
     log_query(
-        session, digest, response.verdict, response.reason, started, usage_in, usage_out, cost
+        session,
+        digest,
+        response.verdict,
+        response.reason,
+        started,
+        tokens_in=result.usage.tokens_in,
+        tokens_out=result.usage.tokens_out,
+        cost_usd=result.usage.cost_usd,
     )
     session.add(
         ResponseCache(cache_key=key, claim_sha256=digest, response=response.model_dump(mode="json"))

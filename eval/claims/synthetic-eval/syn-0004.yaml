@@ -1,0 +1,24 @@
+# SYNTHETIC (P18): a count of people, which PLFS doesn't publish.
+id: syn-0004
+text: "Synthetic test claim: Bihar had 3 crore unemployed people in 2025."
+expected_verdict: NOT_VERIFIABLE
+expected_fields:
+  metric: unemployed people
+  place: Bihar
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '3'
+  unit: count
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+author: claude-code (synthetic)
+notes: SYNTHETIC; the number is invented.

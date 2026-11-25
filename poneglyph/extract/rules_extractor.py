@@ -33,6 +33,7 @@ from poneglyph.extract.claim import (
     enforce_required_fields,
     unextracted,
 )
+from poneglyph.llm.provider import Usage
 from poneglyph.match.geography import load_place_aliases
 
 DEFAULT_MAX_CHARS: int = Settings.model_fields["max_claim_chars"].default
@@ -115,6 +116,8 @@ class RulesExtractor:
     def __init__(self, place_aliases: dict[str, str], max_chars: int = DEFAULT_MAX_CHARS) -> None:
         self._alias_tokens = [alias.split() for alias in place_aliases]
         self._max_chars = max_chars
+        # No LLM, so nothing is ever used (same interface as the LLM extractor).
+        self.last_usage = Usage()
 
     @property
     def name(self) -> str:

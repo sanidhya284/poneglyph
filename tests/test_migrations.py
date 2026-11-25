@@ -26,6 +26,7 @@ EXPECTED_TABLES = {
     "llm_calls",
     "indicator_aliases",
     "response_cache",
+    "eval_runs",
     "breakdown_aliases",
 }
 

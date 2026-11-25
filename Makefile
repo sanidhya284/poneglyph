@@ -1,7 +1,7 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims new-claim field-accuracy verdict-coverage
+.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic validate-claims new-claim field-accuracy verdict-coverage
 
 DOCTOR = uv run python -m poneglyph.doctor
 
@@ -62,8 +62,14 @@ field-accuracy:  ## per-field extraction accuracy (replay; ARGS="--examples eval
 	@$(DOCTOR)
 	uv run python -m poneglyph.evaluation.field_accuracy $(ARGS)
 
-eval-smoke:  ## 20 claims, replayed LLM responses, no network
-	@echo "not implemented yet (P18)"
+eval-smoke:  ## the claims listed in eval/claims/smoke.txt, replayed (no network, no report)
+	@$(DOCTOR)
+	LLM_MODE=replay uv run python -m poneglyph.evaluation.harness --smoke
 
-eval:  ## full dev set, live LLM (costs money)
-	@echo "not implemented yet (P18)"
+eval-synthetic:  ## the synthetic eval set (SYNTHETIC, reports only under eval/reports/synthetic/)
+	@$(DOCTOR)
+	uv run python -m poneglyph.evaluation.harness --claims eval/claims/synthetic-eval $(ARGS)
+
+eval:  ## the dev split through the full pipeline (replay; ARGS="--record" for live, "--write-report" to save)
+	@$(DOCTOR)
+	uv run python -m poneglyph.evaluation.harness --split dev $(ARGS)

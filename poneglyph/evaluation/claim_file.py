@@ -64,6 +64,13 @@ DIMENSION_OF_RULE = {
 STATED_ONLY_RULES = {MisleadingRule.M2_ACTIVITY_MEASURE}
 
 
+class Phrasing(StrEnum):
+    """Who wrote the claim's wording (every eval metric is split by it, P18)."""
+
+    HUMAN = "human"  # written by a person, in their own words
+    LLM_ASSISTED = "llm_assisted"  # drafted or reworded with an LLM's help
+
+
 class Tag(StrEnum):
     """Closed list. Adding a tag is a code change, so typos can't create new ones."""
 
@@ -143,13 +150,16 @@ class EvidenceRef(_Strict):
 class ClaimFile(_Strict):
     """One labelled claim. File name must be <id>.yaml (checked by the validator)."""
 
-    id: str = Field(pattern=r"^(dev|test)-\d{4}$")
+    # dev-/test- for the splits; syn- only in eval/claims/synthetic-eval (checked by the
+    # validator, which matches the prefix to the folder).
+    id: str = Field(pattern=r"^(dev|test|syn)-\d{4}$")
     text: str = Field(min_length=1, max_length=MAX_CLAIM_CHARS)
     expected_verdict: ExpectedVerdict
     expected_fields: ExpectedFields
     expected_evidence: list[EvidenceRef]
     expected_misleading_rule: MisleadingRule | None
     tags: list[Tag]
+    phrasing: Phrasing
     author: str = Field(min_length=1)
     notes: str | None
 

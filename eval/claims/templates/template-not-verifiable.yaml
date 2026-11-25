@@ -22,5 +22,6 @@ expected_fields:
 expected_evidence: []
 expected_misleading_rule: null
 tags: []                    # [out_of_scope] if and only if OUT_OF_SCOPE
+phrasing: TODO              # human (your own words) | llm_assisted (drafted or reworded with an LLM)
 author: TODO
 notes: null

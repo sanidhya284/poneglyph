@@ -1,7 +1,7 @@
 {
   "cost_usd": "0",
   "key": "ef8ca1cc1b7653f448dd2ede4124c3e63af371b21f4f2b5f0ad12a17315415b5",
-  "latency_ms": 3758,
+  "latency_ms": 6320,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "activity_measure": null,
@@ -20,7 +20,7 @@
     "unit": "percent",
     "value": "3.8"
   },
-  "recorded_at": "2026-11-25T13:52:55+00:00",
+  "recorded_at": "2026-11-25T14:15:01+00:00",
   "request": {
     "max_tokens": 300,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

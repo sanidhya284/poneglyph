@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "cc6fbc430350013cc621458e586c9b8834a2af632338101ce91af9f68f54e958",
-  "latency_ms": 3182,
+  "latency_ms": 3906,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "explanation": "The Unemployment Rate in Mizoram for January\u2013December 2025 is CONTRADICTED. The claimed value of 9.5 percent does not match the published value of 2.4 percent for usual status (ps+ss), all ages, person, rural + urban. The gap from the claimed value is 7.1 percent."
   },
-  "recorded_at": "2026-11-25T13:53:11+00:00",
+  "recorded_at": "2026-11-25T14:15:18+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

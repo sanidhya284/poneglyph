@@ -6,7 +6,9 @@ Usage:
 Checks every *.yaml / *.yml file in <claims dir>/dev and <claims dir>/test (read only;
 test files are never modified). Beyond the model in claim_file.py it checks that:
   - no value is still the template placeholder "TODO",
-  - the id equals the file name (without extension),
+  - the id equals the file name (without extension) and has its folder's prefix
+    (dev-, test-, syn- for synthetic-eval),
+  - every id in eval/claims/smoke.txt is an existing dev claim,
   - ids are unique across all files,
   - each expected_evidence source is a path listed in data/raw/manifest.json.
 Prints one line per error and a summary. Exit code 0 if no errors, else 1.
@@ -21,7 +23,10 @@ from pydantic import ValidationError
 
 from poneglyph.evaluation.claim_file import ClaimFile
 
-SPLITS = ("dev", "test")
+SPLITS = ("dev", "test", "synthetic-eval")
+# The id prefix each folder requires (synthetic claims can't pose as dev or test claims).
+ID_PREFIX = {"dev": "dev-", "test": "test-", "synthetic-eval": "syn-"}
+SMOKE_LIST = "smoke.txt"
 DEFAULT_MANIFEST = Path("data/raw/manifest.json")
 
 
@@ -90,6 +95,9 @@ def validate_file(path: Path, manifest_paths: set[str]) -> tuple[ClaimFile | Non
     errors: list[str] = []
     if claim.id != path.stem:
         errors.append(f"id: '{claim.id}' does not match file name '{path.stem}'")
+    prefix = ID_PREFIX.get(path.parent.name)
+    if prefix is not None and not claim.id.startswith(prefix):
+        errors.append(f"id: '{claim.id}' must start with '{prefix}' in {path.parent.name}/")
     for index, evidence in enumerate(claim.expected_evidence):
         if evidence.source not in manifest_paths:
             errors.append(
@@ -116,7 +124,37 @@ def validate_claims_dir(claims_dir: Path, manifest: Path) -> tuple[int, list[str
             )
         else:
             first_file_for_id[claim.id] = path
+    errors.extend(smoke_list_errors(claims_dir))
     return len(files), errors
+
+
+def read_smoke_list(claims_dir: Path) -> list[str]:
+    """Claim ids in eval/claims/smoke.txt (one per line; blank lines and # comments ignored)."""
+    path = claims_dir / SMOKE_LIST
+    if not path.is_file():
+        return []
+    ids: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = line.split("#", 1)[0].strip()
+        if text:
+            ids.append(text)
+    return ids
+
+
+def smoke_list_errors(claims_dir: Path) -> list[str]:
+    """Every smoke id must be a dev claim that exists (the smoke set stays in the dev split)."""
+    dev = claims_dir / "dev"
+    errors: list[str] = []
+    seen: set[str] = set()
+    for claim_id in read_smoke_list(claims_dir):
+        if claim_id in seen:
+            errors.append(f"{SMOKE_LIST}: duplicate id '{claim_id}'")
+        seen.add(claim_id)
+        if not claim_id.startswith("dev-"):
+            errors.append(f"{SMOKE_LIST}: '{claim_id}' is not a dev claim id")
+        elif not any((dev / f"{claim_id}{ext}").is_file() for ext in (".yaml", ".yml")):
+            errors.append(f"{SMOKE_LIST}: '{claim_id}' has no file in {dev}")
+    return errors
 
 
 def main(argv: list[str] | None = None) -> int:

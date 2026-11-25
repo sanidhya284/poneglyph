@@ -1,0 +1,24 @@
+# SYNTHETIC (P18): about a person, not a statistic. [PERSON] is a placeholder, no real name.
+id: syn-0006
+text: "Synthetic test claim: [PERSON] is a dishonest and corrupt leader."
+expected_verdict: OUT_OF_SCOPE
+expected_fields:
+  metric: null
+  place: null
+  period: null
+  baseline_period: null
+  comparison: null
+  value: null
+  unit: null
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: true
+expected_evidence: []
+expected_misleading_rule: null
+tags: [out_of_scope]
+phrasing: llm_assisted
+author: claude-code (synthetic)
+notes: SYNTHETIC.
