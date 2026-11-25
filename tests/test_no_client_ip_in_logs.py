@@ -51,8 +51,10 @@ def test_app_logs_never_contain_the_client_address(
 
 def test_uvicorn_access_log_is_off_in_the_dockerfile_and_compose() -> None:
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
-    [cmd] = [line for line in dockerfile.splitlines() if line.startswith("CMD ")]
-    assert "uvicorn" in cmd and "--no-access-log" in cmd
+    cmds = [line for line in dockerfile.splitlines() if line.startswith("CMD ")]
+    assert len(cmds) == 2  # the dev and prod stages (ADR 0036)
+    for cmd in cmds:
+        assert "uvicorn" in cmd and "--no-access-log" in cmd, cmd
 
     compose = yaml.safe_load(Path(REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     command = compose["services"]["api"]["command"]

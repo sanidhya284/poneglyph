@@ -14,8 +14,10 @@ services:
       retries: 10
 
   api:
-    # Dev-only image (see Dockerfile); source is mounted and uvicorn reloads on change.
-    build: .
+    # Dev image (the Dockerfile's `dev` stage); source is mounted and uvicorn reloads on change.
+    build:
+      context: .
+      target: dev
     command:
       - uvicorn
       - poneglyph.api.app:create_app
