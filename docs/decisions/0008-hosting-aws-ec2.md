@@ -1,6 +1,6 @@
 # 0008. Host on a single AWS EC2 instance with Docker Compose, same pattern as Dox
 
-- Status: Accepted (hostname and region still open)
+- Status: Superseded by 0035
 - Date: 2026-11-21
 - Prompt: pre-build design (implemented P22-P23, P29-P30)
 
