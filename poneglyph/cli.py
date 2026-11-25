@@ -12,6 +12,7 @@ import typer
 
 from poneglyph.config import get_settings
 from poneglyph.db.session import make_engine, make_sessionmaker
+from poneglyph.explain.writer import EXPLAIN_SYSTEM_PROMPT, ExplanationWriter
 from poneglyph.extract.injection_samples import INJECTION_SAMPLES
 from poneglyph.extract.llm_extractor import build_llm_extractor, worst_case_line
 from poneglyph.ingest.approved_synonyms import SynonymLoadError, load_approved_synonyms
@@ -33,6 +34,10 @@ from poneglyph.llm.probe import (
 )
 from poneglyph.llm.provider import LLMError
 from poneglyph.llm.record_replay import CassetteMissingError, Mode
+from poneglyph.pipeline import Pipeline, run_check
+
+# A generous upper bound on the explanation's input (canonical values and labelled evidence).
+EXPLAIN_INPUT_CHARS_WORST_CASE = 4_000
 
 app = typer.Typer(help="Poneglyph command-line tools.", no_args_is_help=True)
 ingest_app = typer.Typer(help="Load data into the database.", no_args_is_help=True)
@@ -242,3 +247,50 @@ def extract_injections(
     except (LLMConfigError, LLMError, BudgetExceeded, CassetteMissingError) as exc:
         typer.echo(f"failed: {exc}", err=True)
         raise typer.Exit(code=1) from None
+
+
+@app.command("check")
+def check(
+    claim_text: Annotated[str, typer.Argument(help="The claim to check (never stored).")],
+    record: Annotated[
+        bool,
+        typer.Option(
+            "--record",
+            help="Live calls saved as cassettes (worst case printed first). Default: replay.",
+        ),
+    ] = False,
+) -> None:
+    """Run one claim through the /check pipeline and print the response JSON (P17)."""
+    settings = get_settings()
+    mode = Mode.RECORD if record else Mode(settings.llm_mode)
+    if record:
+        typer.echo(worst_case_line(settings, [claim_text]))
+        explain_neurons = estimate_max_neurons(
+            settings.llm_provider,
+            settings.llm_model,
+            len(EXPLAIN_SYSTEM_PROMPT) + EXPLAIN_INPUT_CHARS_WORST_CASE,
+            settings.explain_max_tokens,
+        )
+        line = f"plus at most one explanation call (max_tokens {settings.explain_max_tokens})"
+        if explain_neurons is not None:
+            line += f": up to {explain_neurons:,.0f} neurons"
+        typer.echo(line)
+    engine = make_engine(settings)
+    pipeline = Pipeline(
+        extractor=build_llm_extractor(settings, purpose="check", mode=mode),
+        writer=ExplanationWriter(
+            build_llm(settings, purpose="check_explain", mode=mode), settings.explain_max_tokens
+        ),
+        settings=settings,
+        provider=settings.llm_provider,
+        model=settings.llm_model,
+    )
+    try:
+        with make_sessionmaker(engine).begin() as session:
+            response = run_check(session, claim_text, pipeline)
+    except (LLMConfigError, LLMError, BudgetExceeded, CassetteMissingError) as exc:
+        typer.echo(f"failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    finally:
+        engine.dispose()
+    typer.echo(response.model_dump_json(indent=2))

@@ -26,7 +26,7 @@ from poneglyph.extract.claim import (
 )
 from poneglyph.llm.budget import estimate_max_cost, estimate_max_neurons
 from poneglyph.llm.factory import build_llm
-from poneglyph.llm.provider import LLMError
+from poneglyph.llm.provider import LLMError, Usage
 from poneglyph.llm.record_replay import Mode, RecordReplay
 
 PROMPT_VERSION = "extract-v2"
@@ -86,12 +86,15 @@ class LLMExtractor:
         self._llm = llm
         self._max_tokens = max_tokens
         self._max_chars = max_chars
+        # Tokens and cost of the last extract() call, summed over its retry (for query_log).
+        self.last_usage = Usage()
 
     @property
     def name(self) -> str:
         return f"llm/{self._llm.name}/{self._llm.model}"
 
     def extract(self, text: str) -> Claim:
+        self.last_usage = Usage()
         if len(text) > self._max_chars:
             return unextracted(ClarificationReason.TOO_LONG)
         content = user_content(text)
@@ -104,6 +107,7 @@ class LLMExtractor:
                 if exc.kind != "invalid_output":
                     raise
                 continue
+            self.last_usage.add(result)
             return enforce_required_fields(result.output)
         return unextracted(ClarificationReason.EXTRACTION_FAILED)
 

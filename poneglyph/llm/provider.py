@@ -24,6 +24,20 @@ class StructuredResult[T: BaseModel]:
     latency_ms: int
 
 
+@dataclass
+class Usage:
+    """Tokens and cost summed over one request's calls (for query_log)."""
+
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: Decimal = Decimal(0)
+
+    def add(self, result: "StructuredResult[BaseModel]") -> None:
+        self.tokens_in += result.tokens_in
+        self.tokens_out += result.tokens_out
+        self.cost_usd += result.cost_usd
+
+
 class LLMError(Exception):
     """A provider call failed.
 

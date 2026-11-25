@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     verdict_misleading_cap_pp: Decimal = Field(default=Decimal("0.3"), gt=0)
     verdict_approx_band_pp: Decimal = Field(default=Decimal("0.5"), gt=0)
     verdict_approx_rel: Decimal = Field(default=Decimal("0.05"), gt=0)
+    # Output-token cap for one explanation (ADR 0030): 2-3 sentences fit in about 90 tokens,
+    # and output tokens set Cloudflare's neuron capacity (ADR 0024).
+    explain_max_tokens: int = Field(default=120, gt=0)
     # Longest claim text accepted, in characters.
     max_claim_chars: int = Field(default=500, gt=0)
     # Which environment this is ("dev" or "prod"), from PONEGLYPH_ENV. Deliberately no

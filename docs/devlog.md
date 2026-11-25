@@ -11,6 +11,95 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P17 — Explanation writer, verify_numbers, POST /check end to end
+- **Done-when check:** the recordings (worst case printed first), the live smoke test, `make lint test`, `make test-full`, `make verdict-coverage`. Trimmed: the citation fields of the recorded responses (shown in full once), the `make doctor` ok lines, pytest progress dots, and the alembic INFO preamble. Everything else is verbatim →
+  ```
+  $ make migrate
+  INFO  [alembic.runtime.migration] Running upgrade 0008 -> 0009, response_cache
+  $ uv run poneglyph check --record "<each synthetic input>"      # Ollama llama3.2:3b, $0
+  about to make 1 live extraction call(s) to ollama llama3.2:3b (max_tokens 300): worst case $0.000000; a retry per call could add as much again
+  plus at most one explanation call (max_tokens 120)
+  # all three: "verdict": "NEEDS_CLARIFICATION", "explanation": "The claim couldn't be read reliably; please restate it with the statistic, place and period." (the schema failed twice)
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph check --record "Synthetic test claim: Bihar's unemployment rate was 3.8 percent in 2025."
+  about to make 1 live extraction call(s) to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast (max_tokens 300): worst case $0.000000, 122 neurons; a retry per call could add as much again
+  plus at most one explanation call (max_tokens 120): up to 111 neurons
+  {
+    "verdict": "SUPPORTED",
+    "reason": "matched_framing",
+    "rule": null,
+    "explanation": "The Unemployment Rate in Bihar for January–December 2025 is 3.8 percent, which is the claimed value. This figure is for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict for this claim is SUPPORTED.",
+    "explanation_source": "llm",
+    "matched_definition": "usual status (ps+ss), all ages, person, rural + urban",
+    "unit_note": null,
+    "citations": [
+      {
+        "publisher": "Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
+        "title": "Periodic Labour Force Survey (PLFS)",
+        "url": "https://api.mospi.gov.in/api/plfs/getData?frequency_code=1&year_type_code=2&year=PLFS%202025&viz_req=true&indicator_code=3",
+        "release_label": "PLFS 2025 (Calendar Year), annual estimates: UR",
+        "report_table": "Table (18.0)",
+        "report_page": 155,
+        "period": "January–December 2025",
+        "place": "Bihar",
+        "definition": "usual status (ps+ss), all ages, person, rural + urban",
+        "value": "3.8"
+      }
+    ],
+    "understood_as": {"indicator": "Unemployment Rate", "geography": "Bihar", "period": "January–December 2025", "sex": null, "sector": null, "activity_measure": null, "age_group": null, "value": "3.8", "unit": "percent", "approximate": false, "comparison": "equals"},
+    "cached": false
+  }
+  # "...in Mizoram was 9.5 percent in 2025." → "verdict": "CONTRADICTED", "reason": "no_match", "explanation_source": "llm":
+  #   "The Unemployment Rate in Mizoram for January–December 2025 is CONTRADICTED. The claimed value of 9.5 percent does not match the published value of 2.4 percent for usual status (ps+ss), all ages, person, rural + urban. The gap from the claimed value is 7.1 percent."
+  # "...unemployment there was 4 percent in 2025." → "verdict": "NEEDS_CLARIFICATION", "explanation": "Which place does the claim refer to?", "explanation_source": "template"
+  # ledger (Cloudflare, today): check|3|110.012   check_explain|2|55.982
+  $ LLM_MODE=live uv run uvicorn poneglyph.api.app:create_app --factory --port 8010   # Ollama, $0
+  $ curl -s http://127.0.0.1:8010/health
+  {"status":"ok","db":"ok","version":"0.1.0"}
+  $ curl -s -X POST http://127.0.0.1:8010/check -H 'Content-Type: application/json' -d '{"claim": "Synthetic smoke test: unemployment in Kerala was 6 percent in 2025."}'
+  "verdict": "NEEDS_CLARIFICATION", "reason": "needs_clarification", "explanation_source": "template", "cached": false
+  $ # the same request again
+  verdict NEEDS_CLARIFICATION cached True
+  # query_log (latest two): fd78f9d9…201c | (no verdict) | needs_clarification | 8 ms ; fd78f9d9…201c | | needs_clarification | 29201 ms
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  116 files already formatted
+  Success: no issues found in 70 source files
+  uv run pytest -q -m "not fulldata"
+  596 passed, 21 deselected in 75.70s (0:01:15)
+  $ make test-full
+  617 passed in 78.82s (0:01:18)
+  $ make verdict-coverage
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  104 passed in 0.51s
+  ```
+- **Changed:**
+  - **`poneglyph/explain/`** (new, tests first):
+    - `numbers.py` (numbers compared as numbers; Western and Indian grouping; ranges);
+    - `evidence.py` (labelled evidence numbers, including code-derived gaps);
+    - `verify.py` (`verify_numbers`);
+    - `templates.py` (every reason code; the fixed out-of-scope text);
+    - `writer.py` (canonical-only input, `explain-v1`, one retry, the four fallback triggers).
+  - **`poneglyph/pipeline.py`** (new): `run_check`, citations from `sources`, `understood_as`, the hash-only `query_log`, and the response cache.
+  - **`api/app.py`:** `POST /check` (422 on empty or over-long text; 503 `llm_unavailable` / `daily_limit_reached`). The pipeline is built on the first `/check` call, so `/health` works without LLM settings.
+  - **Migration 0009** (additive): `response_cache`, model `ResponseCache`.
+  - **Settings:** `EXPLAIN_MAX_TOKENS=120`.
+  - **CLI:** `poneglyph check "<claim>" [--record]`.
+  - **Usage tracking:** `Usage` in `llm/provider.py`, recorded by the extractor and the writer, summed into `query_log`.
+  - **Tests:** `test_explain_numbers.py`, `test_explain_verify.py`, `test_explain_writer.py`, and `test_api_check.py` (13 cases, replay only). `response_cache` added to `test_migrations.py`.
+  - **Cassettes:** the 3 synthetic API inputs, on Ollama (extraction, including failure cassettes) and on Cloudflare (extraction and explanation).
+- **Problems:**
+  - **The 3B model failed the extraction schema twice on all three API inputs** and on the smoke-test claim (29 s), so local `/check` with Ollama mostly returns clarification questions. The success paths were recorded on Cloudflare, with synthetic inputs and the worst case printed first: 166 neurons. This matters for the P12 comparison and for local development.
+  - **ADR 0005 calls for a fixed out-of-scope response but gives no wording.** The text in `templates.py` (`OUT_OF_SCOPE_TEXT`) is new and yours to confirm.
+  - **The 70B explanation said "the gap … is 7.1 percent"** where "percentage points" is right. It passes `verify_numbers` (7.1 is the code-derived gap); unit wording in explanations isn't checked.
+  - **`/health` must keep working without LLM settings,** so the pipeline is built on the first `/check` call, not at startup.
+- **Design note:**
+  - The SUPPORTED test input uses Bihar's **stored** headline value (3.8), read from the data, not an invented number; the others are invented.
+  - The poisoned-extraction test reuses the Bihar explanation cassette, because the canonical input is identical. That shows the explanation model's input doesn't depend on the extracted text.
+- **Decisions:** ADR 0030 (canonical-only explanation input, LLM only for verdicts with rows, the response cache).
+- **Learned:**
+- **Numbers:** none from an eval report. Cloudflare usage for these recordings: 110.0 neurons (extraction, 3 calls) and 56.0 (explanation, 2 calls), from the `llm_calls` ledger.
+
 ### P16 follow-up — ADR 0029: split SUPPORTED and misleading tolerance bands
 - **Done-when check:** the chance-match section 7 (the stop condition: integer claims' false SUPPORTED at or under 20%), `make verdict-coverage`, `make lint test`, `make test-full`. Trimmed: the `make doctor` ok lines and pytest progress dots. Everything else is verbatim →
   ```

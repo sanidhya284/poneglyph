@@ -25,6 +25,7 @@ EXPECTED_TABLES = {
     "query_log",
     "llm_calls",
     "indicator_aliases",
+    "response_cache",
     "breakdown_aliases",
 }
 

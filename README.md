@@ -32,6 +32,7 @@ never that it is false.
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
 | `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--extractor rules` scores the rules baseline; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
 | `make verdict-coverage` | Verdict engine tests with line coverage of `poneglyph/verdict`; fails below 95% |
+| `uv run poneglyph check "<claim>" [--record]` | Run one claim through the `/check` pipeline and print the response JSON (replay by default; `--record` prints the worst case first) |
 | `uv run poneglyph extract injections [--record]` | Run the 5 synthetic prompt-injection samples through the LLM extractor (replay by default) |
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
@@ -121,6 +122,24 @@ M2–M6a (M6b disabled in v1) → CONTRADICTED.
   2025 are M1; ratios and stated differences are NOT_VERIFIABLE.
 - Breakdown series take part only when the claim names the breakdown.
 - `poneglyph/db/observations.py` (`rows_for`) reads the rows from `latest_observations`.
+
+## Checking a claim: `POST /check`
+
+`POST /check` with `{"claim": "..."}` (at most 500 characters) runs `poneglyph/pipeline.py`:
+cache → extract → match → `rows_for` → decide → explain → citations → `query_log` → cache
+(ADR 0030). The response has the verdict, reason code, misleading rule, a 2–3 sentence
+explanation (`explanation_source`: `llm` or `template`), the matched definition, a note when
+"points" was used for a level, citations (publisher, title, URL, release label, report table
+and page, period, place, definition, value) and `understood_as` (canonical values only).
+- The explanation model (`poneglyph/explain/`) sees only canonical values from the database and
+  the engine, never the pasted text or extracted wording; only SUPPORTED, CONTRADICTED and
+  MISLEADING verdicts call it (`EXPLAIN_MAX_TOKENS=120`); everything else uses a template.
+- `verify_numbers` checks every number in an explanation against the evidence (row values,
+  periods, definitions, table and page, the claimed number, and code-derived gaps); a failure
+  falls back to the template.
+- `query_log` stores the claim's SHA-256 only; responses and the `response_cache` table hold no
+  pasted or extracted text. The cache key includes the prompt versions, the model and a data
+  fingerprint, so new data changes it.
 
 ## Decisions
 

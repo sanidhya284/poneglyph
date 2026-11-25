@@ -33,3 +33,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0027 | [Alias matching: indicator aliases, whole-word phrases, vague vs unknown places, breakdown gating](0027-alias-matching.md) | Accepted | 2026-11-25 | P14 |
 | 0028 | [User-approved synonyms: seeded as listed, breakdown synonyms in their own table](0028-approved-synonyms.md) | Accepted | 2026-11-25 | P14b |
 | 0029 | [Split the SUPPORTED and misleading-rule tolerance bands](0029-split-tolerance-bands.md) | Accepted | 2026-11-25 | P16 refinement |
+| 0030 | [Explanations from canonical values only; LLM only for verdicts with rows; a response cache in the database](0030-explanations-and-check-endpoint.md) | Accepted | 2026-11-25 | P17 |

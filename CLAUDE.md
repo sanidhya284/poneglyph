@@ -39,7 +39,8 @@ poneglyph/
   verdict/         pure comparison + verdict logic
   explain/         explanation writer + verify_numbers
   llm/             provider interface, providers, record/replay
-  api/             FastAPI app, routes, rate limit
+  pipeline.py      /check pipeline: extract, match, decide, explain, cite, log, cache
+  api/             FastAPI app, routes (/health, /check), rate limit
   evaluation/      eval claim-file model, validator, new-claim scaffold, field accuracy
 eval/              claims (dev/, test/), harness, reports/
 scripts/           one-off tools (inspect files, etc.)
@@ -60,6 +61,7 @@ poneglyph llm check   # replay the LLM wiring check (add --record for ONE live c
 make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then validate it
 make field-accuracy  # per-field extraction accuracy (replay; ARGS="--examples eval/claims/synthetic --extractor llm|rules")
 make verdict-coverage  # verdict engine tests + coverage of poneglyph/verdict (fails below 95%)
+poneglyph check "<claim>"  # the /check pipeline from the command line (replay; --record for live)
 make eval-smoke  # 20 claims, replayed LLM responses, no network
 make eval        # full dev set (live LLM, costs money)
 
