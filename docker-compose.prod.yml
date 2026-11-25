@@ -1,0 +1,127 @@
+# Production stack (ADR 0035, ADR 0036): Poneglyph's Caddy -> api -> Postgres.
+# On the Dox server, Dox's Caddy forwards poneglyph.dox-chat.in to `poneglyph-caddy` over the
+# external `edge` network. Run through the Makefile: make prod-up / prod-migrate / prod-ingest.
+# Secrets come from .env.prod at run time (gitignored; see .env.prod.example), never the image.
+
+name: poneglyph-prod
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      # Local testing only. On the server, P23's override removes this: traffic arrives
+      # from Dox's Caddy over `edge`.
+      - "127.0.0.1:8080:80"
+    networks:
+      # Fixed addresses, so TRUSTED_PROXIES names exactly the proxies and not a whole
+      # subnet (whose gateway, .1, is where published-port traffic appears to come from).
+      internal:
+        ipv4_address: 10.89.1.10
+      edge:
+        ipv4_address: 10.89.0.20
+        aliases: [poneglyph-caddy]
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 64m
+
+  api:
+    build:
+      context: .
+      target: prod
+    image: poneglyph:prod
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Exactly the two Caddys: Dox's on `edge` (joined at 10.89.0.10, docs/runbook.md) and
+      # ours on `internal` (ADR 0036).
+      TRUSTED_PROXIES: 10.89.0.10,10.89.1.10
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 256m
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file: .env.prod
+    # Sized for a 256 MiB container on a shared 2 GiB box (ADR 0036).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+    volumes:
+      - pgdata-prod:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 256m
+
+  # One-off: `make prod-migrate` (also run by `make prod-up`).
+  migrate:
+    image: poneglyph:prod
+    profiles: [tools]
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    command: ["alembic", "upgrade", "head"]
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+
+  # One-off: `make prod-ingest`, with the downloaded files mounted read-only.
+  ingest:
+    image: poneglyph:prod
+    profiles: [tools]
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - "poneglyph ingest register && poneglyph ingest geographies && poneglyph ingest indicator-aliases && poneglyph ingest plfs && poneglyph ingest approved-synonyms"
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 10.89.1.0/24
+  # Shared with Dox's Caddy on the server; `make prod-up` creates it if missing.
+  edge:
+    external: true
+
+volumes:
+  pgdata-prod:
