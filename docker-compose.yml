@@ -29,9 +29,17 @@ services:
       - --reload
       - --reload-dir
       - poneglyph
+    # Settings (LLM provider, model, Cloudflare token, caps) come from .env at run time, so
+    # /check works here; .env is in .dockerignore and never enters the image. `environment`
+    # below overrides .env where the container needs something different.
+    env_file: .env
     environment:
       # Inside the compose network the database is `db:5432`, not localhost:5433.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # This is the dev server: it calls the model live (cassettes aren't in the image), under
+      # the dev neuron cap (CF_DAILY_NEURON_CAP_DEV, 2,000/day). Tests and the CLI stay replay.
+      PONEGLYPH_ENV: dev
+      LLM_MODE: live
     volumes:
       # Mount only the package, so the container keeps its own Linux .venv.
       - ./poneglyph:/app/poneglyph
