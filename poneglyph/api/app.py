@@ -1,9 +1,21 @@
-"""FastAPI app factory, GET /health and POST /check (P17)."""
+"""FastAPI app factory, GET /health and POST /check (P17), with abuse guards (P21, ADR 0034).
+
+POST /check, in order:
+  1. CheckGuards middleware (before the body is parsed): per-client burst limit (429
+     rate_limited), then Content-Length (413 request_too_large).
+  2. Body validation; a claim longer than MAX_CLAIM_CHARS gets 422 claim_too_long.
+  3. run_check: a cache hit is answered at once; on a miss, the per-client daily cap (429
+     daily_ip_limit) is counted just before the model is called.
+  4. The neuron/dollar budget guard: 503 daily_limit_reached.
+Every /check response, success or error, carries the independence and personal-information
+notices (poneglyph/api/notices.py), added here and never cached.
+"""
 
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import FastAPI, Request
@@ -14,6 +26,10 @@ from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import poneglyph
+from poneglyph.api.client_ip import parse_networks
+from poneglyph.api.guards import CheckGuards
+from poneglyph.api.notices import NOTICES, Notices, error_response
+from poneglyph.api.rate_limit import DailyCounter, TokenBucketLimiter
 from poneglyph.config import Settings, get_settings
 from poneglyph.db.session import make_engine
 from poneglyph.explain.writer import ExplanationWriter
@@ -32,7 +48,20 @@ class CheckRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    claim: str = Field(min_length=1, max_length=Settings.model_fields["max_claim_chars"].default)
+    # The length cap is MAX_CLAIM_CHARS, checked in the handler (it's a runtime setting).
+    claim: str = Field(min_length=1)
+
+
+class CheckApiResponse(CheckResponse):
+    """The /check body: the pipeline's response plus the notices (never cached)."""
+
+    notices: Notices
+
+
+class DailyIpLimitReached(Exception):
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__("per-client daily limit reached")
+        self.retry_after_seconds = retry_after_seconds
 
 
 class HealthResponse(BaseModel):
@@ -57,8 +86,18 @@ def redacted_db_target(database_url: str) -> str:
     return f"{host}:{port}"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the FastAPI app. Pass settings in tests; otherwise read from the environment."""
+def max_body_bytes(max_claim_chars: int) -> int:
+    """The largest /check body accepted: up to 4 UTF-8 bytes per character, plus JSON room."""
+    return 4 * max_claim_chars + 1024
+
+
+def create_app(
+    settings: Settings | None = None,
+    monotonic: Callable[[], float] = time.monotonic,
+    utc_now: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> FastAPI:
+    """Build the FastAPI app. Pass settings (and clocks) in tests; otherwise read from the
+    environment."""
     app_settings = settings if settings is not None else get_settings()
     engine = make_engine(app_settings)
     db_target = redacted_db_target(app_settings.database_url)
@@ -70,6 +109,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Poneglyph", version=poneglyph.__version__, lifespan=lifespan)
     app.state.engine = engine
+    app.add_middleware(
+        CheckGuards,
+        limiter=TokenBucketLimiter(
+            app_settings.rate_limit_burst,
+            app_settings.rate_limit_per_minute,
+            app_settings.rate_limit_max_clients,
+            monotonic,
+        ),
+        trusted_proxies=parse_networks(app_settings.trusted_proxies.split(",")),
+        max_body_bytes=max_body_bytes(app_settings.max_claim_chars),
+    )
+    daily = DailyCounter(
+        app_settings.rate_limit_per_day, app_settings.rate_limit_max_clients, utc_now
+    )
 
     @app.get("/health", response_model=HealthResponse)
     def health(request: Request) -> JSONResponse:
@@ -103,13 +156,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.pipeline = built
         return built
 
-    @app.post("/check", response_model=CheckResponse)
-    def check(body: CheckRequest) -> CheckResponse | JSONResponse:
+    @app.post("/check", response_model=CheckApiResponse)
+    def check(body: CheckRequest, request: Request) -> CheckApiResponse | JSONResponse:
         """Check one claim (ADR 0030). The claim text is never stored or logged (rule 9)."""
+        if len(body.claim) > app_settings.max_claim_chars:
+            return error_response(422, "claim_too_long", max_chars=app_settings.max_claim_chars)
+        # Set by CheckGuards; the fallback only matters if the middleware were removed.
+        client_key: str = getattr(request.state, "client_key", "unknown")
+
+        def before_llm() -> None:
+            decision = daily.take(client_key)
+            if not decision.allowed:
+                raise DailyIpLimitReached(decision.retry_after_seconds)
+
         started = time.monotonic()
         try:
             with Session(engine) as session, session.begin():
-                return run_check(session, body.claim, pipeline())
+                response = run_check(session, body.claim, pipeline(), before_llm=before_llm)
+            return CheckApiResponse(**response.model_dump(), notices=NOTICES)
+        except DailyIpLimitReached as refused:
+            # Refused before any model call; nothing is written (like the burst limit).
+            return error_response(429, "daily_ip_limit", refused.retry_after_seconds)
         except BudgetExceeded:
             error = "daily_limit_reached"
         except (LLMError, CassetteMissingError):
@@ -117,6 +184,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.warning("check: %s", error)
         with Session(engine) as session, session.begin():
             log_query(session, claim_hash(body.claim), None, error, started)
-        return JSONResponse(status_code=503, content={"error": error})
+        return error_response(503, error)
 
     return app
