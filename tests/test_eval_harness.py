@@ -2,18 +2,16 @@
 placement, eval_runs, and byte-identical replay runs on eval/claims/synthetic-eval."""
 
 import json
-from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, create_engine, select
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from poneglyph.config import Settings
 from poneglyph.db.models import EvalRun
-from poneglyph.dimensions import Indicator
 from poneglyph.evaluation import harness
 from poneglyph.evaluation.harness import (
     SYNTHETIC_BANNER,
@@ -23,31 +21,15 @@ from poneglyph.evaluation.harness import (
     report_dir,
     run,
 )
-from poneglyph.ingest.approved_synonyms import load_approved_synonyms
-from poneglyph.ingest.geographies import load_geographies
-from poneglyph.ingest.indicator_aliases import load_indicator_aliases
-from poneglyph.ingest.plfs import ingest_plfs
-from poneglyph.ingest.plfs_files import PlfsApiFiles
 from tests.conftest import REPO_ROOT
-from tests.test_plfs_ingest import add_sources
 
 SYNTHETIC = REPO_ROOT / "eval/claims/synthetic-eval"
 MANIFEST = REPO_ROOT / "data/raw/manifest.json"
 
 
 @pytest.fixture
-def engine(migrated_db_url: str, plfs_fixture_files: PlfsApiFiles) -> Iterator[Engine]:
-    engine = create_engine(migrated_db_url)
-    with Session(engine) as session, session.begin():
-        load_geographies(session, plfs_fixture_files)
-        load_indicator_aliases(session)
-        sources = add_sources(session)
-        # The fixture sources stand in for the real files; citations compare source paths.
-        sources[Indicator.UR].raw_path = "data/raw/plfs/plfs_2025_annual_ur.json"
-        ingest_plfs(session, plfs_fixture_files, sources)
-        load_approved_synonyms(session)
-    yield engine
-    engine.dispose()
+def engine(eval_engine: Engine) -> Engine:
+    return eval_engine
 
 
 def settings(url: str, **changes: Any) -> Settings:
