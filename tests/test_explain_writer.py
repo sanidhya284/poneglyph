@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Indicator, Sector, Sex
 from poneglyph.explain.evidence import build_evidence
 from poneglyph.explain.templates import OUT_OF_SCOPE_TEXT, template_text
-from poneglyph.explain.verify import verify_numbers
+from poneglyph.explain.verify import verify_numbers, verify_units
 from poneglyph.explain.writer import ExplanationWriter
 from poneglyph.extract.claim import Claim
 from poneglyph.llm.budget import BudgetGuard
@@ -110,7 +110,10 @@ def test_every_reason_has_a_template_that_passes_verify_numbers(reason: ReasonCo
     verdict = VERDICTS.get(reason, Verdict(Outcome.NOT_VERIFIABLE, reason))
     text = template_text(verdict, Decimal("25"))
     assert text
-    assert verify_numbers(text, build_evidence(Decimal("25"), verdict)).ok, text
+    evidence = build_evidence(Decimal("25"), verdict)
+    assert verify_numbers(text, evidence).ok, text
+    # No template states a derived difference in percent (P-fix: percentage points).
+    assert verify_units(text, evidence).ok, text
 
 
 def test_m1_template_passes_verify_numbers() -> None:
@@ -246,3 +249,29 @@ def test_other_outcomes_use_templates_without_a_call(
         verdict = Verdict(outcome, ReasonCode.OUT_OF_SCOPE)
     result = explain(spy, sessions, tmp_path, verdict)
     assert result.source == "template" and spy.requests == []
+
+
+def test_a_gap_in_percent_falls_back_to_the_template(
+    sessions: sessionmaker[Session], tmp_path: Path
+) -> None:
+    """The devlog case: every number is in the evidence, but the 1.2 gap is called "percent"."""
+    verdict = Verdict(Outcome.CONTRADICTED, ReasonCode.NO_MATCH, None, (row("5.7"),))
+    c = claim(value="4.5")
+    spy = SpyProvider(
+        "The published value is 5.7 percent. The gap from the claimed value is 1.2 percent."
+    )
+    result = writer(spy, sessions, tmp_path).explain(c, verdict, build_evidence(c.value, verdict))
+    assert (result.source, result.fallback_reason) == ("template", "unit")
+    kept = writer(
+        SpyProvider("The published value is 5.7%, 1.2 percentage points above the claim."),
+        sessions,
+        tmp_path / "second",
+    ).explain(c, verdict, build_evidence(c.value, verdict))
+    assert kept.source == "llm"
+
+
+def test_the_prompt_says_differences_are_percentage_points() -> None:
+    from poneglyph.explain.writer import EXPLAIN_PROMPT_VERSION, EXPLAIN_SYSTEM_PROMPT
+
+    assert EXPLAIN_PROMPT_VERSION == "explain-v2"
+    assert "percentage points" in EXPLAIN_SYSTEM_PROMPT

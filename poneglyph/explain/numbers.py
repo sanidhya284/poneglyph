@@ -26,10 +26,16 @@ def _parse(token: str) -> list[Decimal]:
 
 def extract_numbers(text: str) -> list[Decimal]:
     """Every number in `text`, in order, as non-negative Decimals."""
-    numbers: list[Decimal] = []
+    return [number for number, _end in number_spans(text)]
+
+
+def number_spans(text: str) -> list[tuple[Decimal, int]]:
+    """Every number in `text` with the position just after it, parsed as extract_numbers does.
+    A token holding several numbers ("2023,2024") gives each the token's end position."""
+    spans: list[tuple[Decimal, int]] = []
     for match in _TOKEN.finditer(text):
-        numbers.extend(_parse(match.group(0)))
-    return numbers
+        spans.extend((number, match.end()) for number in _parse(match.group(0)))
+    return spans
 
 
 def same_number(a: Decimal, b: Decimal) -> bool:

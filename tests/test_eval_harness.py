@@ -176,7 +176,7 @@ def test_each_run_is_recorded_in_eval_runs(
         [row] = session.scalars(select(EvalRun)).all()
         assert len(row.git_sha) == 40 and row.synthetic is True and row.mode == "replay"
         assert len(row.claims_hash) == 64 and row.n_claims == 6
-        assert row.prompt_versions == {"extract": "extract-v2", "explain": "explain-v1"}
+        assert row.prompt_versions == {"extract": "extract-v2", "explain": "explain-v2"}
         assert "data/raw/plfs/plfs_2025_annual_ur.json" in row.dataset_hashes
         assert row.cap_override is None and row.report_path is None
 

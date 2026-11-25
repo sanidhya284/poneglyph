@@ -3,6 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Indicator, Sector, Sex
 from poneglyph.explain.evidence import build_evidence
 from poneglyph.explain.verify import verify_numbers
@@ -68,3 +70,55 @@ def test_labels_name_each_number() -> None:
     labels = {n.label for n in EVIDENCE.numbers}
     assert "the claimed value" in labels
     assert any(label.startswith("Placeholder State") for label in labels)
+
+
+# --- derived differences are percentage points (rule 3; the 2026-11-26 devlog case) -----
+
+from poneglyph.explain.verify import verify_units  # noqa: E402
+
+# A CONTRADICTED claim: published 5.7, claimed 4.5, so the code-derived gap is 1.2.
+CONTRADICTED = Verdict(Outcome.CONTRADICTED, ReasonCode.NO_MATCH, rows_used=(row("5.7"),))
+GAP_EVIDENCE = build_evidence(Decimal("4.5"), CONTRADICTED)
+
+
+def test_derived_gaps_are_labelled_percentage_points() -> None:
+    derived = [n for n in GAP_EVIDENCE.numbers if n.derived]
+    assert [n.value for n in derived] == [Decimal("1.2")]
+    assert all("percentage points" in n.label for n in derived)
+    two_rows = [n for n in EVIDENCE.numbers if n.label == "gap between the two rows"]
+    assert two_rows == []  # renamed: every derived label now names its unit
+    assert any(
+        n.label == "gap between the two rows, in percentage points" for n in EVIDENCE.numbers
+    )
+
+
+def test_the_devlog_case_is_rejected() -> None:
+    text = (
+        "The claim that the Unemployment Rate in Chandigarh is 4.5 percent has been verdicted "
+        "as CONTRADICTED. The published value for this definition is 5.7 percent. The gap "
+        "from the claimed value is 1.2 percent."
+    )
+    assert verify_numbers(text, GAP_EVIDENCE).ok  # every number exists...
+    result = verify_units(text, GAP_EVIDENCE)  # ...but the gap is in the wrong unit
+    assert not result.ok and result.unknown == (Decimal("1.2"),)
+
+
+@pytest.mark.parametrize("wording", ["1.2%", "1.2 %", "1.2 per cent", "1.2 Percent"])
+def test_a_gap_in_percent_is_rejected(wording: str) -> None:
+    assert not verify_units(f"The claim is off by {wording}.", GAP_EVIDENCE).ok
+
+
+@pytest.mark.parametrize(
+    "wording", ["1.2 percentage points", "1.2 percentage point", "1.2 points", "1.2 pp"]
+)
+def test_a_gap_in_points_passes(wording: str) -> None:
+    assert verify_units(f"The claim is off by {wording}.", GAP_EVIDENCE).ok
+
+
+def test_published_and_claimed_values_may_be_percent() -> None:
+    assert verify_units("The rate is 5.7 percent, not 4.5%.", GAP_EVIDENCE).ok
+
+
+def test_a_gap_that_equals_another_evidence_number_is_left_alone() -> None:
+    # In EVIDENCE the gap 15 is also the age bound in "15-29", so "15%" may mean that number.
+    assert verify_units("The gap is 15%.", EVIDENCE).ok
