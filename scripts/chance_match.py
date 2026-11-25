@@ -18,6 +18,10 @@ and writes a markdown report with three sections:
 4. Misleading rules M3/M4/M5 firing on *defaulted* dimensions (ADR 0017): same simulated
    claims as section 3, excluding those the activity-measure search makes SUPPORTED.
 5. The same for ADR 0018, where an unstated age group accepts all ages or 15 years and above.
+7. Split bands (ADR 0029): false SUPPORTED by claim precision. Integer-precision claims are
+   simulated as whole numbers that miss the headline default by more than their band; one-
+   decimal claims as one-decimal values. SUPPORTED bands: half a unit of the claim's precision
+   capped at 0.5 (split) vs capped at 0.3 (ADR 0014 single cap).
 6. Hedged claims (ADR 0014): false SUPPORTED when a hedged claim's value misses the headline
    default by more than its hedge band but lands within the band of an accepted alternative,
    for the chosen band rule min(0.5 pp, 5% of the value) and the other settings measured.
@@ -446,6 +450,55 @@ def hedge_search(observations: list[Observation]) -> HedgeResult:
     return result
 
 
+@dataclass
+class PrecisionResult:
+    """Section 7: false SUPPORTED for unhedged claims, by stated precision and band."""
+
+    defaults: int = 0
+    trials: dict[str, int] = field(default_factory=Counter)
+    false_supported: dict[str, int] = field(default_factory=Counter)
+
+
+# (label, step between simulated claim values, SUPPORTED band)
+PRECISION_CASES = [
+    ("integer claims, band 0.5 (split, ADR 0029)", Decimal(1), Decimal("0.5")),
+    ("integer claims, band 0.3 (single cap, ADR 0014)", Decimal(1), Decimal("0.3")),
+    ("one-decimal claims, band 0.05 (both)", Decimal("0.1"), Decimal("0.05")),
+]
+
+
+def precision_search(observations: list[Observation]) -> PrecisionResult:
+    """Headline-default cuts (core slice, every place); a simulated claim value is wrong when
+    it misses the default by more than its band, and falsely SUPPORTED when it is within the
+    band of an alternative an unstated measure or age group accepts (ADR 0018)."""
+    index = {(o.indicator, o.key): o.value for o in observations if o.is_core}
+    result = PrecisionResult()
+    for indicator, key in list(index):
+        if key != with_dims(key, DEFAULT):
+            continue
+        default_value = index[(indicator, key)]
+        accepted: list[Decimal] = []
+        for measure in ACCEPTED_MEASURES_WHEN_UNSTATED:
+            for age in ACCEPTED_AGES_WHEN_UNSTATED:
+                dims = {"weekly_status": measure, "AgeGroup": age}
+                found = index.get((indicator, with_dims(key, dims)))
+                if found is not None and with_dims(key, dims) != key:
+                    accepted.append(found)
+        result.defaults += 1
+        for label, step, band in PRECISION_CASES:
+            # Claim values at the claim's precision, up to 3 pp either side of the default.
+            start = (default_value / step).to_integral_value() * step
+            count = int(Decimal(3) / step)
+            for k in range(-count, count + 1):
+                v = start + k * step
+                if not MIN_VALUE <= v <= MAX_VALUE or abs(v - default_value) <= band:
+                    continue
+                result.trials[label] += 1
+                if any(within(v, a, band) for a in accepted):
+                    result.false_supported[label] += 1
+    return result
+
+
 def outcome(result: TrialResult) -> str:
     """ADR 0016 threshold on the firing share: tolerance, exact only, or disabled."""
     if result.trials == 0:
@@ -658,6 +711,24 @@ def render(observations: list[Observation], tolerance: Decimal) -> str:
         bad = hedge.false_supported[name]
         lines.append(f"| {name} | {trials} | {bad} ({pct(bad, trials)}) |")
     lines += ["", f"Headline-default cuts tested: {hedge.defaults}.", ""]
+    precision = precision_search(observations)
+    lines += [
+        "## 7. Split bands: false SUPPORTED by claim precision (ADR 0029)",
+        "",
+        "Unhedged claims stating no dimension. Simulated claim values are written at the "
+        "claim's precision (whole numbers, or one decimal) within 3 pp of the headline default, "
+        "keeping only values that miss the default by more than their band. False SUPPORTED: "
+        "the value is within the band of an accepted alternative (ADR 0018). This section "
+        "does not depend on `--tolerance`.",
+        "",
+        "| Claims and SUPPORTED band | Trials | False SUPPORTED |",
+        "|---|---|---|",
+    ]
+    for label, _, _ in PRECISION_CASES:
+        trials = precision.trials[label]
+        bad = precision.false_supported[label]
+        lines.append(f"| {label} | {trials} | {bad} ({pct(bad, trials)}) |")
+    lines += ["", f"Headline-default cuts tested: {precision.defaults}.", ""]
     return "\n".join(lines)
 
 

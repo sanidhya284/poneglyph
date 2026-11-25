@@ -49,10 +49,12 @@ class Settings(BaseSettings):
     # tokens; a small cap also shrinks the budget guard's worst-case reservation (on
     # Cloudflare the output part drops from 410 neurons at 2,000 tokens to 61 at 300).
     extract_max_tokens: int = Field(default=300, gt=0)
-    # Verdict tolerance (ADR 0014), in percentage points. Exact claims: half a unit of the
-    # claim's own precision, at most this cap. Hedged claims ("about 7%"): min(band, rel ×
-    # published value), never narrower than the exact band.
-    verdict_exact_cap_pp: Decimal = Field(default=Decimal("0.3"), gt=0)
+    # Verdict tolerance (ADR 0014, split by ADR 0029), in percentage points. Exact claims:
+    # half a unit of the claim's own precision, at most the SUPPORTED cap; the misleading rules
+    # use their own, smaller cap. Hedged claims ("about 7%"): min(band, rel × published value),
+    # for SUPPORTED only, never narrower than the SUPPORTED band.
+    verdict_supported_cap_pp: Decimal = Field(default=Decimal("0.5"), gt=0)
+    verdict_misleading_cap_pp: Decimal = Field(default=Decimal("0.3"), gt=0)
     verdict_approx_band_pp: Decimal = Field(default=Decimal("0.5"), gt=0)
     verdict_approx_rel: Decimal = Field(default=Decimal("0.05"), gt=0)
     # Longest claim text accepted, in characters.
@@ -73,7 +75,8 @@ def get_settings() -> Settings:
 def tolerance_config(settings: Settings) -> ToleranceConfig:
     """The verdict engine's tolerance from settings (the engine itself never reads settings)."""
     return ToleranceConfig(
-        exact_cap=settings.verdict_exact_cap_pp,
+        supported_cap=settings.verdict_supported_cap_pp,
+        misleading_cap=settings.verdict_misleading_cap_pp,
         approx_band=settings.verdict_approx_band_pp,
         approx_rel=settings.verdict_approx_rel,
     )

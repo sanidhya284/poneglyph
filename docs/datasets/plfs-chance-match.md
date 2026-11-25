@@ -120,3 +120,15 @@ A hedged claim ("about X%") stating no dimension is SUPPORTED if its value is wi
 | plain ±1.0 pp | 4353 | 1058 (24.3%) |
 
 Headline-default cuts tested: 111.
+
+## 7. Split bands: false SUPPORTED by claim precision (ADR 0029)
+
+Unhedged claims stating no dimension. Simulated claim values are written at the claim's precision (whole numbers, or one decimal) within 3 pp of the headline default, keeping only values that miss the default by more than their band. False SUPPORTED: the value is within the band of an accepted alternative (ADR 0018). This section does not depend on `--tolerance`.
+
+| Claims and SUPPORTED band | Trials | False SUPPORTED |
+|---|---|---|
+| integer claims, band 0.5 (split, ADR 0029) | 644 | 76 (11.8%) |
+| integer claims, band 0.3 (single cap, ADR 0014) | 696 | 60 (8.6%) |
+| one-decimal claims, band 0.05 (both) | 6572 | 81 (1.2%) |
+
+Headline-default cuts tested: 111.
