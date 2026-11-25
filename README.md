@@ -154,8 +154,9 @@ and misleading-rule correctness, the explanation fallback rate, recorded latency
 neurons and cost per claim, each overall and split by `phrasing` (human / llm_assisted).
 Replayed reports are byte-identical run to run and carry the git SHA, data hashes and prompt
 versions; each run is also an `eval_runs` row. `--split test` needs `--i-know`. `--record`
-refuses up front if the run's worst case could pass today's neuron cap (`--cap-override N` for a
-deliberate one-off).
+refuses up front if the run's estimate could pass today's neuron cap (`--cap-override N` for a
+deliberate one-off). The estimate is the recorded p95 × 1.5 once 10 calls of that kind are in
+the ledger, else the worst case (ADR 0032); the per-call budget guard stays worst-case.
 
 ## Decisions
 
