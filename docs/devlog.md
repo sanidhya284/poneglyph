@@ -11,6 +11,18 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### 2026-11-25 — Pushed to GitHub (private)
+- **Repo:** https://github.com/sanidhya284/poneglyph, **private**, created 2026-11-25. Branches `main` (default) and `gemini-provider` are pushed. It becomes public only after the write-up (P32) and a final scan.
+- **Pre-push scan** (every blob in all 27 commits, both branches):
+  - **Clean:** no Cloudflare token or account ID, no Gemini or real Anthropic key, no AWS key IDs or secrets, no high-entropy strings, no personal paths, no `.env` or `accessKey.csv` ever committed, and only `data/raw/manifest.json` tracked under `data/raw/`.
+  - **Benign:** a deliberately fake `sk-ant-test-…` key used by the key-scan tests; fake `example.com` test credentials.
+  - **Fixed:** the AWS account ID (in ADR 0023 and the devlog, as an IAM ARN and bare) is replaced with `<aws-account-id>` in **every commit**, with `git filter-repo --replace-text` (run via uvx; a backup bundle was made first). All commit SHAs changed. filter-repo updated short SHAs in commit messages, but **SHAs quoted in older devlog entries and in reports refer to the pre-rewrite history.** This is the one edit to an Accepted ADR's text (0023), for privacy, with your OK.
+  - **Kept while private (your choice), on the P32 checklist before going public:**
+    - every commit's author/committer email is your Gmail address (rewrite to the GitHub noreply address);
+    - `docs/datasets/nfhs.md` quotes the NFHS-6 PDF and `nfhs-permission-request.md` lists contact emails copied from it (NFHS licence not cleared): remove or rewrite.
+- **No CI yet:** P20 adds `.github/workflows/`.
+- **Learned:**
+
 ### P18 follow-up — pre-flight estimate from recorded calls (ADR 0032), synthetic report at a clean SHA
 - **Done-when check:** `make lint test`, `make test-full`, then (after this commit) `make eval-synthetic ARGS="--write-report"` on a clean tree, committed separately. Results are in that commit's message and the regenerated report.
 - **Changed:**
