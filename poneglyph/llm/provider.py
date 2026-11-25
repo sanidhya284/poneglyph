@@ -31,11 +31,14 @@ class Usage:
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: Decimal = Decimal(0)
+    # Model latency as returned by the call (recorded latency when replayed), for the eval.
+    latency_ms: int = 0
 
     def add(self, result: "StructuredResult[BaseModel]") -> None:
         self.tokens_in += result.tokens_in
         self.tokens_out += result.tokens_out
         self.cost_usd += result.cost_usd
+        self.latency_ms += result.latency_ms
 
 
 class LLMError(Exception):

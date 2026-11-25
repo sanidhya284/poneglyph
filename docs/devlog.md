@@ -11,6 +11,86 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P18 — Eval harness
+- **Done-when check:**
+  - the empty-state messages;
+  - the synthetic recording (pre-flight refusal, then the one-off override);
+  - two replay runs compared byte for byte;
+  - `make lint test`, `make test-full`, `make verdict-coverage`, `make validate-claims`.
+
+  Trimmed: the `make doctor` ok lines, pytest progress dots, and the report's per-class, confusion and field tables (the full report is committed in `eval/reports/synthetic/`). Everything else is verbatim →
+  ```
+  $ make eval-smoke
+  the smoke list (eval/claims/smoke.txt) is empty: no dev claims yet
+  make: *** [eval-smoke] Error 1
+  $ make eval
+  no claims to run in dev: no dev claims yet?
+  make: *** [eval] Error 1
+  $ make eval-synthetic ARGS="--record"
+  refused before any call: worst case for this run: 2,820 neurons; today's cap 2,000, used 347.1, left 1,652.9
+  make: *** [eval-synthetic] Error 1
+  $ make eval-synthetic ARGS="--record --cap-override 4000"      # your choice: a one-off cap
+  worst case for this run: 2,820 neurons; today's cap 4,000, used 347.1, left 3,652.9 (--cap-override)
+  SYNTHETIC — not results
+  # Eval: synthetic-eval (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, record)
+  - Claims: 6; matcher: alias
+  ## overall (n = 6)
+  - Verdict accuracy: 6/6 (1.0000)
+  - NOT_VERIFIABLE recall: 1.0000
+  - Citations correct: 3/3 (1.0000)
+  - Misleading rule correct: 1/1 (1.0000)
+  - Explanation template fallbacks: 0/3 (0.0000)
+  - Latency (recorded) p50 / p95: 7748 / 13649 ms
+  - Neurons: 307.2145 total, 51.2024 per claim
+  # ledger today: eval|6|218.021  eval_explain|3|89.194
+  # eval_runs: 1|synthetic-eval|t|record|6|1.0000|4000
+  $ make eval-synthetic ARGS="--write-report"   # twice, comparing the files
+  report written to eval/reports/synthetic/2026-11-25-eval-synthetic-eval-llm-cloudflare.json (and .md)
+  report written to eval/reports/synthetic/2026-11-25-eval-synthetic-eval-llm-cloudflare.json (and .md)
+  IDENTICAL (json and md)
+  $ make lint test
+  All checks passed!
+  121 files already formatted
+  Success: no issues found in 73 source files
+  620 passed, 21 deselected in 81.17s (0:01:21)
+  $ make test-full
+  641 passed in 87.57s (0:01:27)
+  $ make verdict-coverage
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  $ make validate-claims
+  6 claim file(s) checked, 0 error(s)
+  ```
+- **Changed:**
+  - **`poneglyph/evaluation/harness.py`** (new):
+    - flags `--split dev|test` (test needs `--i-know`), `--smoke`, `--claims DIR`, `--limit`, `--extractor llm|rules`, `--matcher alias`, `--record`, `--cap-override`, `--write-report`;
+    - the record pre-flight;
+    - citation comparison;
+    - deterministic JSON and markdown reports;
+    - an `eval_runs` row per run.
+  - **`poneglyph/evaluation/metrics.py`** (new): pure metrics, each split overall / human / llm_assisted.
+  - **`poneglyph/pipeline.py`:** `evaluate_claim` (the `/check` code path with no cache or log); `run_check` wraps it. Citations gain `source_file`.
+  - **Extractors:** a `TrackedExtractor` protocol. `RulesExtractor` reports zero usage. `Usage` also sums recorded latency.
+  - **Migration 0010** (additive): `eval_runs`, model `EvalRun`.
+  - **Claim files:**
+    - `phrasing: human | llm_assisted` is required, in the model, the templates and `make new-claim`;
+    - ids may be `syn-NNNN`, but only in `synthetic-eval/` (the validator matches the prefix to the folder);
+    - `eval/claims/smoke.txt` (empty for now; the validator checks each id is an existing dev claim).
+  - **`eval/claims/synthetic-eval/`:** 6 synthetic claims. The SUPPORTED and MISLEADING values are stored data (Bihar 3.8 and its 15-29 rate 12.1); the other numbers are invented. Cassettes recorded on Cloudflare.
+  - **Report:** `eval/reports/synthetic/2026-11-25-eval-synthetic-eval-llm-cloudflare.{json,md}`.
+  - **Makefile:** `eval`, `eval-smoke`, `eval-synthetic`.
+  - **Tests:** `test_eval_metrics.py` and `test_eval_harness.py`, including byte-identical replay runs, the refusal with no call, synthetic report placement, and `eval_runs`. Plus claim-file tests for `phrasing`, the prefix rule and the smoke list.
+- **Problems:**
+  - **The pre-flight refused the first recording** (worst case 2,820 against 1,652.9 left of the 2,000 dev cap). You chose a one-off `--cap-override 4000`. The run used 307.2 neurons, about a ninth of the worst case.
+  - **`make eval` always passes `--split dev`,** which can't be combined with `--claims`, so the synthetic set got its own `make eval-synthetic` target.
+  - **The synthetic evidence paths needed the `data/raw/` prefix** to match the manifest; `make validate-claims` caught it.
+  - **The committed synthetic report was generated before this commit,** so it records the previous SHA (afd95f8) with `git_dirty: true`. A rerun after the commit will show the P18 SHA.
+- **Notes:**
+  - **6/6 on the synthetic set is not a result.** I wrote both those claims and the code they exercise.
+  - **`--extractor rules`** also runs the LLM explanation step (the same code path), so a rules run needs explanation cassettes for its claims.
+- **Decisions:** ADR 0031 (eval harness).
+- **Learned:**
+- **Numbers:** none from a dev or test eval. The synthetic report is in `eval/reports/synthetic/` and is not a result.
+
 ### P17 follow-up — Cloudflare is the local-dev default, with a dev neuron cap
 - **Done-when check:** the replay wiring check on the new default, `make lint test`, `make test-full`. The `make doctor` ok lines and pytest progress dots are trimmed →
   ```

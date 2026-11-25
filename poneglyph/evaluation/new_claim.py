@@ -23,6 +23,7 @@ from poneglyph.evaluation.claim_file import (
     DISABLED_RULES_V1,
     ExpectedVerdict,
     MisleadingRule,
+    Phrasing,
     Tag,
 )
 from poneglyph.evaluation.validate import DEFAULT_MANIFEST, load_manifest_paths, validate_file
@@ -159,6 +160,7 @@ ALLOWED_VALUES: tuple[tuple[str, type[StrEnum]], ...] = (
     ("age_group", AgeGroup),
     ("tags", Tag),
     ("expected_misleading_rule", MisleadingRule),
+    ("phrasing", Phrasing),
 )
 
 

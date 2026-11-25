@@ -62,8 +62,9 @@ make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then 
 make field-accuracy  # per-field extraction accuracy (replay; ARGS="--examples eval/claims/synthetic --extractor llm|rules")
 make verdict-coverage  # verdict engine tests + coverage of poneglyph/verdict (fails below 95%)
 poneglyph check "<claim>"  # the /check pipeline from the command line (replay; --record for live)
-make eval-smoke  # 20 claims, replayed LLM responses, no network
-make eval        # full dev set (live LLM, costs money)
+make eval-smoke  # the claims in eval/claims/smoke.txt, replayed, no network
+make eval        # dev split through the full pipeline (replay; ARGS="--record" = live, neuron pre-flight)
+make eval-synthetic  # synthetic eval set (reports only in eval/reports/synthetic/)
 
 ## How to work
 - Before writing code for a non-trivial change, state the plan and the files

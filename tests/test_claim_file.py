@@ -57,6 +57,7 @@ def valid_claim(claim_id: str = "dev-0001") -> dict[str, Any]:
         "expected_evidence": [evidence_row()],
         "expected_misleading_rule": None,
         "tags": [],
+        "phrasing": "human",
         "author": "test",
         "notes": None,
     }
@@ -114,6 +115,8 @@ def test_value_is_parsed_as_decimal_from_quoted_string(tmp_path: Path) -> None:
         (lambda c: c["expected_fields"].update(unit="%"), "unit"),
         (lambda c: c["expected_fields"].pop("approximate"), "approximate"),
         (lambda c: c["expected_fields"].update(out_of_scope=True), "out_of_scope"),
+        (lambda c: c.pop("phrasing"), "phrasing"),
+        (lambda c: c.update(phrasing="ai"), "phrasing"),
     ],
 )
 def test_invalid_claims_fail(tmp_path: Path, change: Any, expected_message: str) -> None:
@@ -419,3 +422,24 @@ def test_a_free_text_field_left_as_todo_is_an_error(tmp_path: Path) -> None:
     errors = errors_for(tmp_path, claim)
     for location in ("text", "expected_fields.place", "expected_evidence.0.source"):
         assert any(location in e and "still TODO" in e for e in errors), errors
+
+
+def test_id_prefix_must_match_the_folder(tmp_path: Path) -> None:
+    claim = valid_claim("syn-0001")
+    errors = errors_for(tmp_path, claim, "syn-0001.yaml")  # written into dev/
+    assert any("must start with 'dev-'" in e for e in errors), errors
+
+
+def test_smoke_list_ids_must_be_existing_dev_claims(tmp_path: Path) -> None:
+    from poneglyph.evaluation.validate import smoke_list_errors
+
+    (tmp_path / "dev").mkdir()
+    (tmp_path / "dev" / "dev-0001.yaml").write_text("x", encoding="utf-8")
+    (tmp_path / "smoke.txt").write_text(
+        "# comment\ndev-0001\ndev-0002\ntest-0001\ndev-0001\n", encoding="utf-8"
+    )
+    errors = smoke_list_errors(tmp_path)
+    assert any("'dev-0002' has no file" in e for e in errors)
+    assert any("'test-0001' is not a dev claim id" in e for e in errors)
+    assert any("duplicate id 'dev-0001'" in e for e in errors)
+    assert len(errors) == 3

@@ -32,10 +32,11 @@ never that it is false.
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
 | `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--extractor rules` scores the rules baseline; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
 | `make verdict-coverage` | Verdict engine tests with line coverage of `poneglyph/verdict`; fails below 95% |
+| `make eval` | Run the dev claims through the full `/check` pipeline (replay; `ARGS="--record"` for live calls with a neuron pre-flight, `--write-report` to save to `eval/reports/`, `--extractor rules` for the baseline) |
+| `make eval-smoke` | The claims listed in `eval/claims/smoke.txt`, replayed (CI); refuses while the list is empty |
+| `make eval-synthetic` | The synthetic eval set; reports only under `eval/reports/synthetic/`, marked SYNTHETIC |
 | `uv run poneglyph check "<claim>" [--record]` | Run one claim through the `/check` pipeline and print the response JSON (replay by default; `--record` prints the worst case first) |
 | `uv run poneglyph extract injections [--record]` | Run the 5 synthetic prompt-injection samples through the LLM extractor (replay by default) |
-| `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
-| `make eval` | Full dev set with a live LLM; costs money (from P18) |
 
 Setup: `cp .env.example .env`, then `make up && make migrate`. The database listens on `127.0.0.1:5433` by
 default; change `POSTGRES_PORT` (and the port in `DATABASE_URL`) in `.env` to use another port.
@@ -143,6 +144,18 @@ and page, period, place, definition, value) and `understood_as` (canonical value
 - `query_log` stores the claim's SHA-256 only; responses and the `response_cache` table hold no
   pasted or extracted text. The cache key includes the prompt versions, the model and a data
   fingerprint, so new data changes it.
+
+## Evaluation
+
+`poneglyph/evaluation/harness.py` (ADR 0006, ADR 0031) runs claim files through the same pipeline as
+`/check` (cache bypassed, nothing logged) and reports verdict accuracy, the confusion matrix,
+per-class precision/recall with raw counts, NOT_VERIFIABLE recall, per-field accuracy, citation
+and misleading-rule correctness, the explanation fallback rate, recorded latency p50/p95 and
+neurons and cost per claim, each overall and split by `phrasing` (human / llm_assisted).
+Replayed reports are byte-identical run to run and carry the git SHA, data hashes and prompt
+versions; each run is also an `eval_runs` row. `--split test` needs `--i-know`. `--record`
+refuses up front if the run's worst case could pass today's neuron cap (`--cap-override N` for a
+deliberate one-off).
 
 ## Decisions
 

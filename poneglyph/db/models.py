@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import (
     CHAR,
     BigInteger,
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -310,6 +311,38 @@ class ResponseCache(Base):
     claim_sha256: Mapped[str] = mapped_column(CHAR(64))
     response: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EvalRun(Base):
+    """One eval harness run (P18, ADR 0031): what was run, on which data and prompts, and the
+    headline result. The full per-claim results live in the report file."""
+
+    __tablename__ = "eval_runs"
+    __table_args__ = (
+        CheckConstraint("n_claims >= 0", name="n_claims_non_negative"),
+        CheckConstraint("mode IN ('replay', 'record', 'live')", name="mode_allowed"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    wall_seconds: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    git_sha: Mapped[str] = mapped_column(Text)
+    git_dirty: Mapped[bool] = mapped_column(Boolean)
+    split: Mapped[str] = mapped_column(Text)  # dev | test | smoke | synthetic-eval | a folder
+    synthetic: Mapped[bool] = mapped_column(Boolean)
+    claims_hash: Mapped[str] = mapped_column(CHAR(64))
+    dataset_hashes: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    prompt_versions: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    extractor: Mapped[str] = mapped_column(Text)
+    matcher: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(Text)
+    n_claims: Mapped[int] = mapped_column(Integer)
+    verdict_accuracy: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
+    # A deliberate one-off neuron cap for a --record run (--cap-override), else NULL.
+    cap_override: Mapped[int | None] = mapped_column(Integer)
+    report_path: Mapped[str | None] = mapped_column(Text)
 
 
 class QueryLog(Base):

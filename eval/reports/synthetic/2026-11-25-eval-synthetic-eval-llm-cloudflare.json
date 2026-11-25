@@ -1,0 +1,808 @@
+{
+  "claims": [
+    {
+      "actual": "SUPPORTED",
+      "actual_rule": null,
+      "citation_correct": true,
+      "cost_usd": "0",
+      "expected": "SUPPORTED",
+      "expected_rule": null,
+      "explanation_source": "llm",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": true
+      },
+      "id": "syn-0001",
+      "latency_ms": 9326,
+      "neurons": "61.577728",
+      "phrasing": "human",
+      "reason": "matched_framing",
+      "tokens_in": 1111,
+      "tokens_out": 156
+    },
+    {
+      "actual": "CONTRADICTED",
+      "actual_rule": null,
+      "citation_correct": true,
+      "cost_usd": "0",
+      "expected": "CONTRADICTED",
+      "expected_rule": null,
+      "explanation_source": "llm",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": true
+      },
+      "id": "syn-0002",
+      "latency_ms": 13649,
+      "neurons": "66.33304",
+      "phrasing": "llm_assisted",
+      "reason": "no_match",
+      "tokens_in": 1105,
+      "tokens_out": 180
+    },
+    {
+      "actual": "NEEDS_CLARIFICATION",
+      "actual_rule": null,
+      "citation_correct": null,
+      "cost_usd": "0",
+      "expected": "NEEDS_CLARIFICATION",
+      "expected_rule": null,
+      "explanation_source": "template",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": true
+      },
+      "id": "syn-0003",
+      "latency_ms": 4667,
+      "neurons": "36.240237",
+      "phrasing": "human",
+      "reason": "needs_clarification",
+      "tokens_in": 614,
+      "tokens_out": 97
+    },
+    {
+      "actual": "NOT_VERIFIABLE",
+      "actual_rule": null,
+      "citation_correct": null,
+      "cost_usd": "0",
+      "expected": "NOT_VERIFIABLE",
+      "expected_rule": null,
+      "explanation_source": "template",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": false
+      },
+      "id": "syn-0004",
+      "latency_ms": 3090,
+      "neurons": "36.676515",
+      "phrasing": "llm_assisted",
+      "reason": "metric_not_matched",
+      "tokens_in": 615,
+      "tokens_out": 99
+    },
+    {
+      "actual": "MISLEADING_WITHOUT_CONTEXT",
+      "actual_rule": "M3_age_group",
+      "citation_correct": true,
+      "cost_usd": "0",
+      "expected": "MISLEADING_WITHOUT_CONTEXT",
+      "expected_rule": "M3_age_group",
+      "explanation_source": "llm",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": true
+      },
+      "id": "syn-0005",
+      "latency_ms": 8308,
+      "neurons": "71.811803",
+      "phrasing": "human",
+      "reason": "rule_fired",
+      "tokens_in": 1441,
+      "tokens_out": 163
+    },
+    {
+      "actual": "OUT_OF_SCOPE",
+      "actual_rule": null,
+      "citation_correct": null,
+      "cost_usd": "0",
+      "expected": "OUT_OF_SCOPE",
+      "expected_rule": null,
+      "explanation_source": "template",
+      "fields": {
+        "activity_measure": true,
+        "age_group": true,
+        "approximate": true,
+        "baseline_period": true,
+        "comparison": true,
+        "metric": true,
+        "out_of_scope": true,
+        "period": true,
+        "place": true,
+        "sector": true,
+        "sex": true,
+        "unit": true,
+        "value": true
+      },
+      "id": "syn-0006",
+      "latency_ms": 7748,
+      "neurons": "34.575129",
+      "phrasing": "llm_assisted",
+      "reason": "out_of_scope",
+      "tokens_in": 613,
+      "tokens_out": 89
+    }
+  ],
+  "metrics": {
+    "human": {
+      "citations": {
+        "accuracy": "1.0000",
+        "correct": 2,
+        "n": 2
+      },
+      "confusion": {
+        "CONTRADICTED": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 1,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NEEDS_CLARIFICATION": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 1,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NOT_VERIFIABLE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "OUT_OF_SCOPE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "SUPPORTED": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 1
+        }
+      },
+      "cost_usd": {
+        "per_claim": "0.000000",
+        "total": "0.000000"
+      },
+      "explanation_template_fallback": {
+        "count": 0,
+        "n": 2,
+        "rate": "0.0000"
+      },
+      "fields": {
+        "activity_measure": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "age_group": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "approximate": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "baseline_period": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "comparison": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "metric": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "out_of_scope": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "period": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "place": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "sector": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "sex": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "unit": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "value": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        }
+      },
+      "latency_ms": {
+        "p50": 8308,
+        "p95": 9326
+      },
+      "misleading_rule": {
+        "accuracy": "1.0000",
+        "correct": 1,
+        "n": 1
+      },
+      "n": 3,
+      "neurons": {
+        "per_claim": "56.5433",
+        "total": "169.6298"
+      },
+      "not_verifiable_recall": "n/a",
+      "per_class": {
+        "CONTRADICTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "NEEDS_CLARIFICATION": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "NOT_VERIFIABLE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        },
+        "OUT_OF_SCOPE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        },
+        "SUPPORTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        }
+      },
+      "verdict_accuracy": {
+        "accuracy": "1.0000",
+        "correct": 3,
+        "n": 3
+      }
+    },
+    "llm_assisted": {
+      "citations": {
+        "accuracy": "1.0000",
+        "correct": 1,
+        "n": 1
+      },
+      "confusion": {
+        "CONTRADICTED": {
+          "CONTRADICTED": 1,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NEEDS_CLARIFICATION": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NOT_VERIFIABLE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 1,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "OUT_OF_SCOPE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 1,
+          "SUPPORTED": 0
+        },
+        "SUPPORTED": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        }
+      },
+      "cost_usd": {
+        "per_claim": "0.000000",
+        "total": "0.000000"
+      },
+      "explanation_template_fallback": {
+        "count": 0,
+        "n": 1,
+        "rate": "0.0000"
+      },
+      "fields": {
+        "activity_measure": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "age_group": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "approximate": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "baseline_period": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "comparison": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "metric": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "out_of_scope": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "period": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "place": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "sector": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "sex": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "unit": {
+          "accuracy": "1.0000",
+          "correct": 3,
+          "n": 3
+        },
+        "value": {
+          "accuracy": "0.6667",
+          "correct": 2,
+          "n": 3
+        }
+      },
+      "latency_ms": {
+        "p50": 7748,
+        "p95": 13649
+      },
+      "misleading_rule": {
+        "accuracy": "n/a",
+        "correct": 0,
+        "n": 0
+      },
+      "n": 3,
+      "neurons": {
+        "per_claim": "45.8616",
+        "total": "137.5847"
+      },
+      "not_verifiable_recall": "1.0000",
+      "per_class": {
+        "CONTRADICTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        },
+        "NEEDS_CLARIFICATION": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        },
+        "NOT_VERIFIABLE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "OUT_OF_SCOPE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "SUPPORTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "n/a",
+          "recall": "n/a",
+          "tp": 0
+        }
+      },
+      "verdict_accuracy": {
+        "accuracy": "1.0000",
+        "correct": 3,
+        "n": 3
+      }
+    },
+    "overall": {
+      "citations": {
+        "accuracy": "1.0000",
+        "correct": 3,
+        "n": 3
+      },
+      "confusion": {
+        "CONTRADICTED": {
+          "CONTRADICTED": 1,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 1,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NEEDS_CLARIFICATION": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 1,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "NOT_VERIFIABLE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 1,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 0
+        },
+        "OUT_OF_SCOPE": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 1,
+          "SUPPORTED": 0
+        },
+        "SUPPORTED": {
+          "CONTRADICTED": 0,
+          "MISLEADING_WITHOUT_CONTEXT": 0,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 0,
+          "OUT_OF_SCOPE": 0,
+          "SUPPORTED": 1
+        }
+      },
+      "cost_usd": {
+        "per_claim": "0.000000",
+        "total": "0.000000"
+      },
+      "explanation_template_fallback": {
+        "count": 0,
+        "n": 3,
+        "rate": "0.0000"
+      },
+      "fields": {
+        "activity_measure": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "age_group": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "approximate": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "baseline_period": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "comparison": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "metric": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "out_of_scope": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "period": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "place": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "sector": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "sex": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "unit": {
+          "accuracy": "1.0000",
+          "correct": 6,
+          "n": 6
+        },
+        "value": {
+          "accuracy": "0.8333",
+          "correct": 5,
+          "n": 6
+        }
+      },
+      "latency_ms": {
+        "p50": 7748,
+        "p95": 13649
+      },
+      "misleading_rule": {
+        "accuracy": "1.0000",
+        "correct": 1,
+        "n": 1
+      },
+      "n": 6,
+      "neurons": {
+        "per_claim": "51.2024",
+        "total": "307.2145"
+      },
+      "not_verifiable_recall": "1.0000",
+      "per_class": {
+        "CONTRADICTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "MISLEADING_WITHOUT_CONTEXT": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "NEEDS_CLARIFICATION": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "NOT_VERIFIABLE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "OUT_OF_SCOPE": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        },
+        "SUPPORTED": {
+          "fn": 0,
+          "fp": 0,
+          "precision": "1.0000",
+          "recall": "1.0000",
+          "tp": 1
+        }
+      },
+      "verdict_accuracy": {
+        "accuracy": "1.0000",
+        "correct": 6,
+        "n": 6
+      }
+    }
+  },
+  "run": {
+    "claims": "synthetic-eval",
+    "claims_hash": "b92df0c517afc3c12eb11994a45b0c666541cffccde1c3a712e1880b4b18ff20",
+    "dataset_hashes": {
+      "data/raw/nfhs/nfhs6_factsheets_india_states.pdf": "6b7d4eef047ddc5f37b6afa3935dab997a3b7ffff51ceb609eead44c34e25994",
+      "data/raw/plfs/plfs_2025_annual_lfpr.json": "5e7e75909f10174079c0326b1f89c3099733f69870782b3f03c4c9b819741da0",
+      "data/raw/plfs/plfs_2025_annual_report_rev.pdf": "134bf2de5e4b1142d3bae4899c90ec5be3bf5ec03a2ff4b3f7b0bba34eee0da7",
+      "data/raw/plfs/plfs_2025_annual_ur.json": "f18e55d643bccc2dfdcb82909e078c878f3e1bfd7a1c2ca97e905eda24b1ad8c",
+      "data/raw/plfs/plfs_2025_annual_wpr.json": "0bec471ca4eab1b01a6e8bbc48fa84b968d843f1bbecaf0164c4ff86883cb555",
+      "data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json": "1acb23e371b1e7f57f00fb13dbbcc3bc3f52526c11b4376f21973d4ee690d37f"
+    },
+    "extractor": "llm",
+    "git_dirty": true,
+    "git_sha": "afd95f8455ebe47f7f47fd03b890585b18ba0216",
+    "matcher": "alias",
+    "mode": "replay",
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "n_claims": 6,
+    "prompt_versions": {
+      "explain": "explain-v1",
+      "extract": "extract-v2"
+    },
+    "provider": "cloudflare"
+  },
+  "synthetic": true
+}

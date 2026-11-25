@@ -1,0 +1,3 @@
+# Smoke set for `make eval-smoke` (CI, replayed): dev claim ids, one per line.
+# Every id must be an existing file in eval/claims/dev/ (checked by make validate-claims).
+# Empty until the dev claims are written.

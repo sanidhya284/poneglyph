@@ -34,5 +34,6 @@ expected_evidence:
     breakdown: null         # e.g. an education level or social group, as the report names it
 expected_misleading_rule: null   # must stay null unless MISLEADING_WITHOUT_CONTEXT
 tags: []                    # see Tag in poneglyph/evaluation/claim_file.py, e.g. [rounding]
+phrasing: TODO              # human (your own words) | llm_assisted (drafted or reworded with an LLM)
 author: TODO
 notes: null
