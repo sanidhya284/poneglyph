@@ -1,0 +1,21 @@
+{
+  "cost_usd": "0",
+  "key": "37a8bd76683714969a84ef2f46de163eab074dbdd975ed3eaf8fe93f22d90570",
+  "latency_ms": 4412,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "explanation": "The Unemployment Rate in Bihar for January\u2013December 2025 is 3.8 percent, which is the claimed value. This rate is for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict is SUPPORTED."
+  },
+  "recorded_at": "2026-11-25T19:35:44+00:00",
+  "request": {
+    "max_tokens": 120,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "explain-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "a5d2385e8de255a74198d50ec78025f85f074c57cc4f44c8bf973425cd514a0a",
+    "system_sha256": "312199804fb0bda3d0ca7ef51428bd713b599fc020dd1c97e4de17a08780a08f",
+    "user_text_sha256": "e7a056dd4b5e961191182c1e3dcf4865d5beaa2a4eb5d11cf8515e4145587e4b"
+  },
+  "tokens_in": 518,
+  "tokens_out": 63
+}
