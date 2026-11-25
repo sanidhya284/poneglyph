@@ -90,3 +90,40 @@ def test_run_checks_stops_at_first_failure_with_one_fix_line(
     assert called == ["failing"]
     assert out.count("fix:") == 1
     assert "FAIL  Docker is not running" in out
+
+
+# --- CI mode (P20) ---------------------------------------------------------------------
+
+
+def test_ci_env_var_check() -> None:
+    from poneglyph.doctor import check_env_var
+
+    assert check_env_var({"PONEGLYPH_ENV": "ci"}).ok
+    for environ in ({}, {"PONEGLYPH_ENV": "  "}):
+        result = check_env_var(environ)
+        assert not result.ok and "ci.yml" in result.fix
+
+
+def test_ci_db_reachable_check() -> None:
+    from poneglyph.doctor import check_db_reachable
+
+    assert check_db_reachable(lambda: None).ok
+
+    def refused() -> None:
+        raise ConnectionError("refused")
+
+    down = check_db_reachable(refused)
+    assert not down.ok and "postgres service" in down.fix
+
+
+def test_ci_mode_never_calls_docker_or_reads_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    from poneglyph import doctor
+
+    def forbidden(*_: object) -> CommandResult:
+        raise AssertionError("--ci must not run docker or read .env")
+
+    monkeypatch.setattr(doctor, "run_command", forbidden)
+    monkeypatch.setattr(doctor, "read_env_file", forbidden)
+    monkeypatch.setattr(doctor, "ping_database", lambda: None)
+    monkeypatch.setenv("PONEGLYPH_ENV", "ci")
+    assert doctor.main(["--ci", "--skip-migration-check"]) == 0

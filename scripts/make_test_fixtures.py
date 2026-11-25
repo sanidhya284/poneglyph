@@ -2,7 +2,9 @@
 
 Writes:
   - the API state-codes file, copied whole;
-  - for LFPR, WPR and UR: every record whose `state` is one of FIXTURE_STATES (all breakdowns),
+  - for LFPR, WPR and UR: every record whose `state` is one of FIXTURE_STATES or a place cited
+    by a smoke claim (eval/claims/smoke.txt; CI replays those on the fixtures, P20), with all
+    breakdowns,
     with the response envelope (statusCode, msg, meta_data) kept as downloaded;
   - README.md with source, licence text and attribution copied from data/raw/manifest.json.
 
@@ -16,6 +18,8 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from poneglyph.evaluation.validate import smoke_evidence_places
+
 MANIFEST = Path("data/raw/manifest.json")
 OUT_DIR = Path("tests/fixtures/plfs")
 CODES_FILE = "data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json"
@@ -27,21 +31,34 @@ SLICED_FILES = (
 # All India (has the religion and social-group slices), a typical state, a UT whose rural
 # cells are blank (no rows), and a state with many published 0.0 values.
 FIXTURE_STATES = ("All India", "Bihar", "Chandigarh", "Mizoram")
+CLAIMS_DIR = Path("eval/claims")
+
+
+def chosen_states() -> tuple[str, ...]:
+    """FIXTURE_STATES, then every place a smoke claim cites (sorted), without repeats."""
+    smoke_places = {
+        place for places in smoke_evidence_places(CLAIMS_DIR).values() for place in places
+    }
+    return FIXTURE_STATES + tuple(sorted(smoke_places - set(FIXTURE_STATES)))
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def slice_file(source: Path, target: Path) -> int:
+def slice_file(source: Path, target: Path, states: tuple[str, ...]) -> int:
     document: dict[str, Any] = json.loads(source.read_text(encoding="utf-8"))
-    document["data"] = [r for r in document["data"] if r["state"] in FIXTURE_STATES]
+    missing = set(states) - {r["state"] for r in document["data"]}
+    if missing:
+        raise SystemExit(f"{source}: no records for {sorted(missing)} (check the smoke claims)")
+    document["data"] = [r for r in document["data"] if r["state"] in states]
     target.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return len(document["data"])
 
 
 def main() -> int:
     entries = {e["path"]: e for e in json.loads(MANIFEST.read_text(encoding="utf-8"))}
+    states = chosen_states()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     rows: dict[str, str] = {}
@@ -50,8 +67,8 @@ def main() -> int:
     rows[codes_target.name] = "copied whole"
     for raw in SLICED_FILES:
         target = OUT_DIR / Path(raw).name
-        count = slice_file(Path(raw), target)
-        rows[target.name] = f"{count} of the original records (states: {', '.join(FIXTURE_STATES)})"
+        count = slice_file(Path(raw), target, states)
+        rows[target.name] = f"{count} of the original records (states: {', '.join(states)})"
 
     lines = [
         "# PLFS test fixtures",
@@ -62,10 +79,16 @@ def main() -> int:
         "",
         "**Modified data notice:** the LFPR/WPR/UR files are *subsets* of the downloaded API "
         "responses: only records for "
-        + ", ".join(FIXTURE_STATES)
+        + ", ".join(states)
         + " are kept, with every breakdown for them. The `meta_data` block (record counts) is "
         "left as downloaded, so it describes the full response, not this subset. No value is "
         "changed. These files are test data, not official statistics of MoSPI.",
+        "",
+        "**Which places:** All India (it has the religion and social-group slices), Bihar (a "
+        "typical state), Chandigarh (a UT whose rural cells are blank) and Mizoram (many "
+        "published 0.0 values), plus every place cited in the expected evidence of a smoke "
+        "claim (`eval/claims/smoke.txt`), because CI replays the smoke set on these fixtures "
+        "(P20, ADR 0033).",
         "",
         "## Files",
         "",

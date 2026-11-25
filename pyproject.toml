@@ -46,6 +46,7 @@ packages = ["poneglyph"]
 testpaths = ["tests"]
 markers = [
     "fulldata: needs the full raw files in data/raw (gitignored); run with `make test-full`",
+    "evalgate: the CI eval gate (replayed eval vs eval/baselines); run alone with `make eval-gate`",
 ]
 filterwarnings = [
     # Starlette 1.10 prefers httpx2 for TestClient; we keep httpx on purpose.
