@@ -95,7 +95,10 @@ ROWS = [
 # Mechanism tests use explicit settings (cap 0.5, hedge min(1.0 pp, 10%)) so each case pins
 # one rule or boundary; the ADR 0014 defaults are pinned in test_verdict_tolerance.py.
 TOLERANCE = ToleranceConfig(
-    exact_cap=Decimal("0.5"), approx_band=Decimal("1.0"), approx_rel=Decimal("0.10")
+    supported_cap=Decimal("0.5"),
+    misleading_cap=Decimal("0.5"),
+    approx_band=Decimal("1.0"),
+    approx_rel=Decimal("0.10"),
 )
 
 
@@ -179,7 +182,10 @@ CASES = [
         R.NO_MATCH,
         place=place(BIHAR),
         tolerance=ToleranceConfig(
-            exact_cap=Decimal("0.3"), approx_band=Decimal("1.0"), approx_rel=Decimal("0.10")
+            supported_cap=Decimal("0.3"),
+            misleading_cap=Decimal("0.3"),
+            approx_band=Decimal("1.0"),
+            approx_rel=Decimal("0.10"),
         ),
     ),
     Case("one decimal just outside", {"value": "10.1"}, C, R.NO_MATCH),
@@ -561,9 +567,49 @@ def test_needs_clarification_reason_is_kept_from_the_claim() -> None:
     assert verdict.rows_used == ()
 
 
-def test_with_the_default_cap_an_integer_claim_covers_0_3() -> None:
-    """ADR 0014 default: "5" no longer covers 5.5 (cap 0.3), so this is CONTRADICTED."""
+# --- ADR 0029: split bands, with the default settings --------------------------------------
+
+SPLIT_GEO = GeographyRef(9, "c:9", "Split State", "state")
+SPLIT_ROWS = [
+    row(SPLIT_GEO, "6.6"),  # F
+    row(SPLIT_GEO, "6.9", sector=URBAN),  # urban neighbour, 0.1 from F
+    row(GeographyRef(1, "c:99", "All India", "national"), "6.6"),
+]
+
+
+def split_verdict(value: str, rows: list[Row] | None = None) -> Outcome:
+    c = claim(value=value, place="Split State")
+    return decide(c, metric(), place(SPLIT_GEO), rows or SPLIT_ROWS, ToleranceConfig()).outcome
+
+
+@pytest.mark.parametrize(
+    ("value", "published", "supported"),
+    [
+        ("7", "6.6", True),  # correct rounding: SUPPORTED (ADR 0005, 0029)
+        ("7", "7.6", False),  # more than half a unit away
+        ("7.1", "7.2", False),  # one-decimal claim: ±0.05
+        ("7", "6.5", True),  # inclusive edge of the SUPPORTED band
+    ],
+)
+def test_supported_band_follows_the_claims_precision(
+    value: str, published: str, supported: bool
+) -> None:
+    rows = [row(SPLIT_GEO, published)]
+    assert (split_verdict(value, rows) is S) is supported
+
+
+@pytest.mark.parametrize(
+    ("neighbour", "outcome"),
+    [
+        ("21.3", M),  # 0.3 from an integer claim: the misleading band (±0.3) fires
+        ("21.4", C),  # 0.4: outside the misleading band, unchanged by ADR 0029
+    ],
+)
+def test_misleading_band_is_still_0_3(neighbour: str, outcome: Outcome) -> None:
+    rows = [row(SPLIT_GEO, "20.0"), row(SPLIT_GEO, neighbour, sector=URBAN)]
     verdict = decide(
-        claim(value="5", place="Bihar"), metric(), place(BIHAR), ROWS, ToleranceConfig()
+        claim(value="21", place="Split State"), metric(), place(SPLIT_GEO), rows, ToleranceConfig()
     )
-    assert verdict.outcome is C
+    assert verdict.outcome is outcome
+    if outcome is M:
+        assert verdict.rule is MisleadingRule.M4_SECTOR

@@ -13,7 +13,8 @@ Order (ADR 0012, as refined by 0016, 0017, 0018 and 0014):
 2. M1_design_change: a change whose two periods straddle 2025-01-01 (both rows stored).
 3. SUPPORTED: the value matches F, then the accepted alternatives in order (ADR 0018); above /
    below against F; highest / lowest among the States/UTs; two places compared directly.
-4. M2..M6a, first that fires (M6b is disabled in v1, ADR 0016), always with the exact band.
+4. M2..M6a, first that fires (M6b is disabled in v1, ADR 0016), always with the
+   misleading-rules band (ADR 0029).
 5. CONTRADICTED.
 """
 
@@ -36,7 +37,13 @@ from poneglyph.verdict.framing import (
     framing_definition,
     neighbours,
 )
-from poneglyph.verdict.tolerance import ToleranceConfig, exact_band, hedge_band, matches
+from poneglyph.verdict.tolerance import (
+    ToleranceConfig,
+    hedge_band,
+    matches,
+    misleading_band,
+    supported_band,
+)
 from poneglyph.verdict.types import (
     ENABLED_RULES,
     MisleadingRule,
@@ -192,7 +199,7 @@ def _level(
         band = (
             hedge_band(value, candidate.value, tolerance)
             if claim.approximate
-            else exact_band(value, tolerance)
+            else supported_band(value, tolerance)
         )
         if matches(value, candidate.value, band):
             used = (f_row,) if candidate is f_row else (f_row, candidate)
@@ -204,8 +211,8 @@ def _level(
                 candidate,
             )
 
-    # M2..M6a with the exact band, on F's own definition.
-    exact = exact_band(value, tolerance)
+    # M2..M6a with the misleading-rules band (ADR 0029), on F's own definition.
+    exact = misleading_band(value, tolerance)
     f_definition = definition_of(f_row)
     for rule in ENABLED_RULES:
         matched = _rule_match(rule, claim, value, exact, geography, f_definition, rows)

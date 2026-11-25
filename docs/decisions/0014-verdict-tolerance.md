@@ -1,6 +1,6 @@
 # 0014. Verdict tolerance: the claim's own precision with a 0.3 pp cap; a narrow hedge band; units and comparisons
 
-- Status: Accepted
+- Status: Partly superseded by 0029
 - Date: 2026-11-25
 - Prompt: P16
 

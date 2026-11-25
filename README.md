@@ -111,9 +111,10 @@ tolerance)` returns the outcome, a reason code, the misleading rule if one fired
 M2–M6a (M6b disabled in v1) → CONTRADICTED.
 - Unstated age, sector and sex mean the report's headline default; an unstated activity measure
   accepts ps+ss or CWS, and an unstated age accepts all ages or 15 and above.
-- Tolerance (ADR 0014): half a unit of the claim's own precision, capped at 0.3 pp; hedged claims
-  ("about 7%") get min(0.5 pp, 5%), for SUPPORTED only. Settings: `VERDICT_EXACT_CAP_PP`,
-  `VERDICT_APPROX_BAND_PP`, `VERDICT_APPROX_REL`.
+- Tolerance (ADR 0014, split by ADR 0029): half a unit of the claim's own precision, capped at
+  0.5 pp for SUPPORTED and 0.3 pp for the misleading rules; hedged claims ("about 7%") get
+  min(0.5 pp, 5%), for SUPPORTED only. Settings: `VERDICT_SUPPORTED_CAP_PP`,
+  `VERDICT_MISLEADING_CAP_PP`, `VERDICT_APPROX_BAND_PP`, `VERDICT_APPROX_REL`.
 - Units: percent or none is compared; "points" for a right level is SUPPORTED (`unit_wording`);
   another unit is CONTRADICTED (`unit_mix`); a count is NOT_VERIFIABLE.
 - Comparisons: above/below, highest/lowest among States/UTs, two places compared; changes across

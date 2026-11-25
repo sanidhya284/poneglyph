@@ -11,6 +11,54 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### P16 follow-up — ADR 0029: split SUPPORTED and misleading tolerance bands
+- **Done-when check:** the chance-match section 7 (the stop condition: integer claims' false SUPPORTED at or under 20%), `make verdict-coverage`, `make lint test`, `make test-full`. Trimmed: the `make doctor` ok lines and pytest progress dots. Everything else is verbatim →
+  ```
+  $ uv run python scripts/chance_match.py --tolerance 0.1     # section 7, also in the other tolerance reports
+  | Claims and SUPPORTED band | Trials | False SUPPORTED |
+  |---|---|---|
+  | integer claims, band 0.5 (split, ADR 0029) | 644 | 76 (11.8%) |
+  | integer claims, band 0.3 (single cap, ADR 0014) | 696 | 60 (8.6%) |
+  | one-decimal claims, band 0.05 (both) | 6572 | 81 (1.2%) |
+  Headline-default cuts tested: 111.
+  $ make verdict-coverage
+  poneglyph/verdict/engine.py        162      0   100%
+  poneglyph/verdict/framing.py        60      1    98%   150
+  poneglyph/verdict/tolerance.py      23      1    96%   34
+  poneglyph/verdict/types.py          75      0   100%
+  TOTAL                              320      2    99%
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  104 passed in 0.47s
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  105 files already formatted
+  Success: no issues found in 63 source files
+  uv run pytest -q -m "not fulldata"
+  527 passed, 21 deselected in 48.63s
+  $ make test-full
+  548 passed in 54.03s
+  ```
+- **Changed:**
+  - **`verdict/tolerance.py`:**
+    - `supported_band` (half a unit, cap 0.5) and `misleading_band` (half a unit, cap 0.3) replace `exact_band`;
+    - `ToleranceConfig` has `supported_cap` and `misleading_cap`;
+    - the hedge band's floor is the SUPPORTED band.
+  - **`verdict/engine.py`:** SUPPORTED uses the SUPPORTED band, and M2–M6a use the misleading band.
+  - **Settings:** `VERDICT_SUPPORTED_CAP_PP`, `VERDICT_MISLEADING_CAP_PP` (replacing `VERDICT_EXACT_CAP_PP`), and `.env.example`.
+  - **`scripts/chance_match.py`:** section 7 (false SUPPORTED by claim precision). All five reports regenerated, adding only section 7.
+  - **Tests:**
+    - "7" vs 6.6 → SUPPORTED; "7" vs 7.6 → not SUPPORTED; "7.1" vs 7.2 → not SUPPORTED;
+    - the inclusive edge "7" vs 6.5 → SUPPORTED;
+    - misleading boundaries unchanged: an integer claim 0.3 from a neighbour → M4, 0.4 → CONTRADICTED;
+    - the defaults are pinned.
+- **Problems:**
+  - **The ADR number:** the request named it ADR 0028, but 0028 is the approved-synonyms ADR (P14b), so this is ADR 0029.
+  - **One P16 test expected the old behaviour** ("5" vs a published 5.5 → CONTRADICTED with the defaults). Replaced by the ADR 0029 cases.
+- **Decisions:** ADR 0029. ADR 0014's status line now reads "Partly superseded by 0029"; nothing else in it changed.
+- **Learned:**
+- **Numbers:** none from an eval report. The rates above are dataset facts in `docs/datasets/plfs-chance-match*.md`.
+
 ## 2026-11-25 · P16 — Verdict engine (pure), ADR 0014 tolerance
 - **Done-when check:** the chance-match reruns (summary lines), the extract-v2 re-recordings, the chain on the synthetic claims, `make verdict-coverage`, `make lint test`, `make test-full`. Trimmed: the `make doctor` ok lines, pytest progress dots, the full report bodies (committed in `docs/datasets/`), and the JSON lines of the Ollama injection re-record (same shape as P12). Everything else is verbatim →
   ```

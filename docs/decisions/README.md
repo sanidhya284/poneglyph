@@ -17,7 +17,7 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0011 | [First two datasets: PLFS 2025 annual (A); dataset B open](0011-dataset-choice.md) | Accepted (A); B open | 2026-11-21 | P04 |
 | 0012 | [MISLEADING_WITHOUT_CONTEXT from a closed list of deterministic rules](0012-misleading-rules.md) | Partly superseded by 0016, 0014 | 2026-11-22 | P05 |
 | 0013 | [LLM provider: hosted Claude (Haiku or Sonnet) vs local Ollama](0013-llm-provider.md) | Proposed | 2026-11-23 | P11 |
-| 0014 | [Verdict tolerance: the claim's own precision with a 0.3 pp cap; a narrow hedge band; units and comparisons](0014-verdict-tolerance.md) | Accepted | 2026-11-25 | P16 |
+| 0014 | [Verdict tolerance: the claim's own precision with a 0.3 pp cap; a narrow hedge band; units and comparisons](0014-verdict-tolerance.md) | Partly superseded by 0029 | 2026-11-25 | P16 |
 | 0015 | [Synchronous SQLAlchemy and plain `def` endpoints](0015-sync-database-access.md) | Accepted | 2026-11-21 | P02 |
 | 0016 | [Refinements to misleading rules: chance-match metric and unstated-dimension search](0016-misleading-rules-refinements.md) | Partly superseded by 0017 | 2026-11-22 | P05 |
 | 0017 | [Unstated dimensions mean the headline default; only the activity measure is searched](0017-unstated-dims-default-to-headline.md) | Partly superseded by 0018 | 2026-11-22 | P05 |
@@ -32,3 +32,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0026 | [Cassettes also record invalid-output failures, so retries replay deterministically](0026-failure-cassettes.md) | Accepted | 2026-11-25 | P12 |
 | 0027 | [Alias matching: indicator aliases, whole-word phrases, vague vs unknown places, breakdown gating](0027-alias-matching.md) | Accepted | 2026-11-25 | P14 |
 | 0028 | [User-approved synonyms: seeded as listed, breakdown synonyms in their own table](0028-approved-synonyms.md) | Accepted | 2026-11-25 | P14b |
+| 0029 | [Split the SUPPORTED and misleading-rule tolerance bands](0029-split-tolerance-bands.md) | Accepted | 2026-11-25 | P16 refinement |

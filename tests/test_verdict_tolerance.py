@@ -1,15 +1,24 @@
-"""Tolerance (ADR 0014): precision-based exact band with a cap, and the hedge band."""
+"""Tolerance (ADR 0014, split by ADR 0029): a SUPPORTED band and a misleading-rules band, both
+half a unit of the claim's precision with their own caps, plus the hedge band."""
 
 from decimal import Decimal
 
 import pytest
 
-from poneglyph.verdict.tolerance import ToleranceConfig, exact_band, hedge_band, matches
+from poneglyph.verdict.tolerance import (
+    ToleranceConfig,
+    hedge_band,
+    matches,
+    misleading_band,
+    supported_band,
+)
 
-# Mechanism tests use explicit settings (cap 0.5, hedge min(1.0 pp, 10%)); the defaults chosen
-# in ADR 0014 are pinned separately below.
-DEFAULT = ToleranceConfig(
-    exact_cap=Decimal("0.5"), approx_band=Decimal("1.0"), approx_rel=Decimal("0.10")
+# Mechanism tests use explicit settings; the defaults are pinned in their own test below.
+MECHANISM = ToleranceConfig(
+    supported_cap=Decimal("0.5"),
+    misleading_cap=Decimal("0.5"),
+    approx_band=Decimal("1.0"),
+    approx_rel=Decimal("0.10"),
 )
 
 
@@ -23,14 +32,19 @@ DEFAULT = ToleranceConfig(
         ("70", "0.5"),
     ],
 )
-def test_exact_band_is_half_a_unit_of_the_claims_precision(claimed: str, band: str) -> None:
-    assert exact_band(Decimal(claimed), DEFAULT) == Decimal(band)
+def test_band_is_half_a_unit_of_the_claims_precision(claimed: str, band: str) -> None:
+    assert supported_band(Decimal(claimed), MECHANISM) == Decimal(band)
+    assert misleading_band(Decimal(claimed), MECHANISM) == Decimal(band)
 
 
-def test_exact_band_is_capped() -> None:
-    assert exact_band(Decimal("7"), ToleranceConfig(exact_cap=Decimal("0.3"))) == Decimal("0.3")
-    # Scientific-notation Decimals (e.g. 7E+1) are integers too: still capped at 0.5.
-    assert exact_band(Decimal("7E+1"), DEFAULT) == Decimal("0.5")
+def test_each_band_has_its_own_cap() -> None:
+    split = ToleranceConfig(supported_cap=Decimal("0.5"), misleading_cap=Decimal("0.3"))
+    assert supported_band(Decimal("7"), split) == Decimal("0.5")
+    assert misleading_band(Decimal("7"), split) == Decimal("0.3")
+    # One-decimal claims are under both caps.
+    assert supported_band(Decimal("7.1"), split) == misleading_band(Decimal("7.1"), split)
+    # Scientific-notation Decimals (e.g. 7E+1) are integers too.
+    assert misleading_band(Decimal("7E+1"), split) == Decimal("0.3")
 
 
 @pytest.mark.parametrize(
@@ -39,11 +53,11 @@ def test_exact_band_is_capped() -> None:
         ("10.0", "11", "1.0"),  # min(1.0, 10% of 10.0 = 1.0)
         ("5.5", "6.2", "0.55"),  # 10% of 5.5 is smaller than 1.0
         ("40.0", "41.5", "1.0"),  # capped at 1.0 pp
-        ("1.2", "1", "0.5"),  # never narrower than the exact band (0.5 for an integer)
+        ("1.2", "1", "0.5"),  # never narrower than the SUPPORTED band (0.5 for an integer)
     ],
 )
 def test_hedge_band(published: str, claimed: str, band: str) -> None:
-    assert hedge_band(Decimal(claimed), Decimal(published), DEFAULT) == Decimal(band)
+    assert hedge_band(Decimal(claimed), Decimal(published), MECHANISM) == Decimal(band)
 
 
 @pytest.mark.parametrize(
@@ -62,14 +76,19 @@ def test_matches_is_inclusive_and_exact_in_decimals(
     assert matches(Decimal(claimed), Decimal(published), Decimal(band)) is result
 
 
-def test_defaults_are_the_adr_0014_choice() -> None:
-    """Cap 0.3 (largest band keeping every enabled misleading rule at or under 20%); hedge
-    min(0.5 pp, 5%) (lowest measured false-SUPPORTED rate). See ADR 0014."""
-    assert ToleranceConfig() == ToleranceConfig(
-        exact_cap=Decimal("0.3"), approx_band=Decimal("0.5"), approx_rel=Decimal("0.05")
+def test_defaults_are_the_adr_choices() -> None:
+    """ADR 0029: SUPPORTED cap 0.5 (ordinary rounding), misleading cap 0.3 (the M4
+    measurement in ADR 0014); hedge min(0.5 pp, 5%) (ADR 0014)."""
+    default = ToleranceConfig()
+    assert default == ToleranceConfig(
+        supported_cap=Decimal("0.5"),
+        misleading_cap=Decimal("0.3"),
+        approx_band=Decimal("0.5"),
+        approx_rel=Decimal("0.05"),
     )
-    assert exact_band(Decimal("7"), ToleranceConfig()) == Decimal("0.3")
-    assert hedge_band(Decimal("7.0"), Decimal("7.0"), ToleranceConfig()) == Decimal("0.35")
+    assert supported_band(Decimal("7"), default) == Decimal("0.5")
+    assert misleading_band(Decimal("7"), default) == Decimal("0.3")
+    assert hedge_band(Decimal("7.0"), Decimal("7.0"), default) == Decimal("0.35")
 
 
 def test_settings_defaults_match_the_engine_defaults() -> None:
