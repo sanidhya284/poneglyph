@@ -18,6 +18,7 @@ htmlcov/
 
 # Secrets
 .env
+.env.prod
 # AWS access key files (the key belongs in ~/.aws/credentials, never here)
 accessKey.csv
 *accessKeys*.csv

@@ -8,7 +8,7 @@ file holds the requirements those steps must meet.
 ### Caddy in front of the API (ADR 0034)
 - **Access logging must be off,** or configured to drop the remote IP and `X-Forwarded-For`. Poneglyph keeps no client addresses (ADR 0009), and the API already runs uvicorn with `--no-access-log`.
 - **Cap request bodies** with `request_body { max_size … }` at `4 × MAX_CLAIM_CHARS + 1024` bytes (3,024 for the default 500). The API rejects a too-large `Content-Length` itself, but bodies sent chunked (no `Content-Length`) are only capped here.
-- **Set `TRUSTED_PROXIES`** in the API's environment to Caddy's address on the compose network. Only then is `X-Forwarded-For` read for the per-client limits. Leave it empty if nothing sits in front of the API.
+- **`TRUSTED_PROXIES`** names exactly the two Caddys: Dox's at `10.89.0.10` on `edge`, and Poneglyph's at `10.89.1.10` (set in `docker-compose.prod.yml`, ADR 0036). Only then is `X-Forwarded-For` read for the per-client limits.
 - **The API container needs the LLM settings** (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_MODE`, `CF_*`) in its environment at run time, never in the image. The dev compose file does this with `env_file: .env` (fixed after P21, when `/check` in the dev container failed with `LLMConfigError`). Production must do the same from the server's own env file.
 
 ### DNS for poneglyph.dox-chat.in (ADR 0035)
@@ -58,3 +58,20 @@ Do this when Dox is quiet (check `sudo docker stats --no-stream` and Dox's own t
    - `curl -s -o /dev/null -w "%{http_code}\n" https://dox-chat.in/` → 200, then log in to Dox in a browser as usual.
    - `curl -s https://poneglyph.dox-chat.in/health` → `{"status":"ok",...}`.
    - **Dox's access logging is off for the Poneglyph host:** after a few requests, `sudo docker logs chat-web-1 --since 10m 2>&1 | grep -c poneglyph.dox-chat.in` → 0.
+
+### Starting the production stack on the Dox server (ADR 0036)
+1. **The shared network,** with the subnet the config expects:
+   ```bash
+   sudo docker network create --subnet 10.89.0.0/24 edge
+   ```
+2. **Join Dox's Caddy to it at its fixed address,** live, with no restart:
+   ```bash
+   sudo docker network connect --ip 10.89.0.10 edge chat-web-1
+   ```
+   Make it permanent in Dox's compose file (an external `edge` network with `ipv4_address: 10.89.0.10` for chat-web), so a Dox redeploy keeps it.
+3. **Secrets:** `.env.prod` from `.env.prod.example`, with `PONEGLYPH_ENV=prod`, the Cloudflare token, a new database password, and `chmod 600`. Never committed.
+4. **No published port on the server:** an override file removes Caddy's local-only `127.0.0.1:8080` mapping (`ports: !reset []`, Compose 2.24+). Traffic arrives only from Dox's Caddy over `edge`.
+5. **Start, migrate, load data:**
+   - `make prod-up`;
+   - copy `data/raw/` to the server (`scp`), then `make prod-ingest`.
+6. **Then the Dox Caddy steps above** (site block, validate, reload, checks).

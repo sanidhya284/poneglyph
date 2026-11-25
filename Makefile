@@ -1,6 +1,12 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
+# Production stack (ADR 0036). Compose interpolates ${POSTGRES_*} from --env-file, so every
+# prod target passes .env.prod (gitignored; copy .env.prod.example).
+PROD = docker compose -f docker-compose.prod.yml --env-file .env.prod
+EDGE_SUBNET = 10.89.0.0/24
+
+.PHONY: prod-up prod-migrate prod-ingest prod-down prod-logs prod-check-env
 .PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic eval-gate eval-baseline validate-claims new-claim field-accuracy verdict-coverage
 
 # CI passes DOCTOR_ARGS=--ci (no Docker Desktop or compose checks; see ADR 0033).
@@ -82,3 +88,23 @@ eval-synthetic:  ## the synthetic eval set (SYNTHETIC, reports only under eval/r
 eval:  ## the dev split through the full pipeline (replay; ARGS="--record" for live, "--write-report" to save)
 	@$(DOCTOR)
 	uv run python -m poneglyph.evaluation.harness --split dev $(ARGS)
+
+prod-check-env:
+	@test -f .env.prod || { echo "FAIL  .env.prod is missing"; echo "      fix: cp .env.prod.example .env.prod, then fill in the secrets"; exit 1; }
+
+prod-up: prod-check-env  ## production stack locally: build, start db+api+caddy, migrate (http://127.0.0.1:8080)
+	@docker network inspect edge >/dev/null 2>&1 || docker network create --subnet $(EDGE_SUBNET) edge
+	$(PROD) up -d --build --wait db api caddy
+	$(MAKE) prod-migrate
+
+prod-migrate: prod-check-env  ## one-off: alembic upgrade head in the prod image
+	$(PROD) run --rm migrate
+
+prod-ingest: prod-check-env  ## one-off: ingest data/raw (mounted read-only) into the prod database
+	$(PROD) run --rm ingest
+
+prod-down:  ## stop the production stack (keeps the pgdata-prod volume)
+	$(PROD) down
+
+prod-logs:  ## follow the production stack's logs
+	$(PROD) logs -f --tail 100

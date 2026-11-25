@@ -11,6 +11,86 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-26 · P22 — Production image and compose
+- **Done-when check:**
+  - `make lint test`, `make eval-gate`, `docker build --target prod`;
+  - `make prod-up` and `make prod-ingest` locally, with a gitignored `.env.prod` copied from `.env` but `PONEGLYPH_ENV=dev`, so the dev neuron cap applies;
+  - checks through Caddy on `127.0.0.1:8080` and inside the containers;
+  - the dev stack still built from the `dev` stage.
+
+  Trimmed: Docker pull and build progress, and alembic INFO lines past the first. Everything else is verbatim →
+  ```
+  $ make lint test
+  Success: no issues found in 78 source files
+  670 passed, 1 skipped, 21 deselected in 108.06s (0:01:48)
+  $ make eval-gate
+  1 passed, 1 skipped, 690 deselected in 7.84s
+  $ docker build --target prod -t poneglyph:prod-local .   → 361MB
+  $ make prod-up
+   Container poneglyph-prod-caddy-1 Healthy
+   Container poneglyph-prod-db-1 Healthy
+  docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm migrate
+  INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+  ...
+  INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, eval_runs
+  $ make prod-ingest
+  6 file(s): 6 created, 0 reused
+  geographies: 37 created, 0 already present; aliases: 42 created, 0 already present
+  indicator aliases: 5 created, 0 already present
+  total        16470    16470        0        0     54        0      972
+  approved synonyms: 17 created, 0 already present
+
+  # through Caddy, http://127.0.0.1:8080 (one live call: worst case ~470 neurons, printed first)
+  == /health
+  {"status":"ok","db":"ok","version":"0.1.0"} HTTP 200
+  == live /check, then the same again (cache)
+  MISLEADING_WITHOUT_CONTEXT rule_fired source=llm cached=False notices=['independence', 'personal_information']
+  MISLEADING_WITHOUT_CONTEXT rule_fired source=llm cached=True notices=['independence', 'personal_information']
+  == chunked 5000-byte body (no Content-Length) -> Caddy
+  HTTP 413
+  == burst with a different spoofed X-Forwarded-For each time (must share one bucket)
+  200 200 429 429 429 429 429
+
+  # inside the containers
+  == api user: 10001
+  == pytest in api: ModuleNotFoundError: No module named 'pytest'
+  == uv in api: absent
+  == api command: uvicorn poneglyph.api.app:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers
+  == postgres settings:
+  effective_cache_size=163848kB   (16384 × 8kB = 128MB)
+  maintenance_work_mem=32768kB
+  max_connections=30
+  shared_buffers=81928kB          (8192 × 8kB = 64MB)
+  work_mem=2048kB
+  == docker stats
+  poneglyph-prod-caddy-1	14.61MiB / 64MiB
+  poneglyph-prod-api-1	129.5MiB / 256MiB
+  poneglyph-prod-db-1	60.08MiB / 256MiB
+  == IPv4 addresses in api + caddy logs: none
+  == access-log-like lines: 0
+
+  # the dev stack, rebuilt from the `dev` stage
+  {"status":"ok","db":"ok","version":"0.1.0"} HTTP 200
+  uvicorn poneglyph.api.app:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log --reload --reload-dir poneglyph
+  ```
+- **Changed:**
+  - **`Dockerfile`:** stages `deps`, `dev` and `prod` (non-root uid 10001, no uv or dev deps, `--no-access-log --no-proxy-headers`). The dev compose file builds `target: dev`.
+  - **`docker-compose.prod.yml`:** caddy, api and db with memory limits 64/256/256 MiB; Postgres flags for a small box; one-off `migrate` and `ingest`; an `internal` network and an external `edge` network with fixed proxy addresses.
+  - **`deploy/Caddyfile`:** no access log, body cap 3024B, trusts only Dox's Caddy.
+  - **Config files:** `.env.prod.example`, with `.env.prod` gitignored.
+  - **Makefile:** `prod-up`, `prod-migrate`, `prod-ingest`, `prod-down`, `prod-logs`.
+  - **`poneglyph/db/session.py`:** pool 5 + 2 overflow per engine.
+  - **CI:** builds the prod image.
+  - **Tests:** `tests/test_prod_deploy.py`, and the P21 log test updated for two `CMD`s.
+  - **Docs:** runbook server steps.
+- **Problems:**
+  - **Trusting the subnets was too broad.** The first draft trusted both `/24`s, which would also trust the Docker gateway (`.1`) that published-port traffic comes from. Switched to fixed proxy addresses (`10.89.0.10`, `10.89.1.10`).
+  - **Compose variables came from the wrong file.** Compose fills `${POSTGRES_*}` from `.env` by default, not `.env.prod`, so every prod target passes `--env-file .env.prod`.
+  - **The live ingest also registered the NFHS PDF as a source** (metadata only), as `make ingest` does. That stays on the P32 checklist with the NFHS notes.
+- **Decisions:** ADR 0036.
+- **Learned:**
+- **Numbers:** none in `eval/reports/`. The memory figures above are a local trial.
+
 ### 2026-11-26 — Hosting decision: share the Dox instance (ADR 0035, Proposed)
 - **What I read** (read-only; no infra changes):
   - AWS Billing and EC2 in the console;

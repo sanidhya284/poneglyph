@@ -68,6 +68,10 @@ make eval-synthetic  # synthetic eval set (reports only in eval/reports/syntheti
 make eval-gate   # replayed eval vs eval/baselines; fails on any flip (CI; also in make test)
 make eval-baseline  # rewrite eval/baselines (commit with a reason)
 make doctor DOCTOR_ARGS=--ci  # CI mode: no Docker Desktop / compose / .env checks
+make prod-up     # production stack locally (Caddy on 127.0.0.1:8080; needs .env.prod), then migrate
+make prod-migrate  # one-off alembic upgrade head in the prod image
+make prod-ingest   # one-off ingest of data/raw (read-only mount) into the prod database
+make prod-down   # stop the production stack (keeps its volume)
 
 ## How to work
 - Before writing code for a non-trivial change, state the plan and the files
