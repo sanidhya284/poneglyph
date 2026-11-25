@@ -197,3 +197,61 @@ def test_each_run_is_recorded_in_eval_runs(
         assert row.prompt_versions == {"extract": "extract-v2", "explain": "explain-v1"}
         assert "data/raw/plfs/plfs_2025_annual_ur.json" in row.dataset_hashes
         assert row.cap_override is None and row.report_path is None
+
+
+# --- the pre-flight estimate (ADR 0032) ------------------------------------------------
+
+
+def add_calls(engine: Engine, purpose: str, values: list[int]) -> None:
+    from datetime import UTC, datetime
+
+    from poneglyph.db.models import LlmCall
+
+    with Session(engine) as session, session.begin():
+        for value in values:
+            session.add(
+                LlmCall(
+                    created_at=datetime(2026, 1, 1, tzinfo=UTC),  # not today: no effect on the cap
+                    provider="cloudflare",
+                    model="@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+                    purpose=purpose,
+                    cassette_key=None,
+                    tokens_in=1,
+                    tokens_out=1,
+                    cost_usd=Decimal(0),
+                    latency_ms=1,
+                    neurons=Decimal(value),
+                )
+            )
+
+
+def estimate(engine: Engine, url: str) -> tuple[Decimal, list[str]]:
+    from sqlalchemy.orm import sessionmaker
+
+    return harness.estimate_run_neurons(
+        settings(url), synthetic_set().claims, "llm", sessionmaker(bind=engine)
+    )
+
+
+def test_estimate_is_worst_case_with_too_few_recorded_calls(
+    engine: Engine, migrated_db_url: str
+) -> None:
+    add_calls(engine, "eval", list(range(9)))  # 9 < 10
+    total, lines = estimate(engine, migrated_db_url)
+    assert total == harness.worst_case_neurons(
+        settings(migrated_db_url), synthetic_set().claims, "llm"
+    )
+    assert all("worst case" in line for line in lines) and len(lines) == 2
+
+
+def test_estimate_uses_recorded_p95_times_1_5(engine: Engine, migrated_db_url: str) -> None:
+    add_calls(engine, "eval", list(range(10, 30)))  # 20 calls: p95 (nearest rank) = 28
+    total, lines = estimate(engine, migrated_db_url)
+    extraction, explanation = lines
+    assert (
+        "recorded p95 28.0 x 1.5 x 6 claims = 252 neurons (from 20 recorded 'eval' calls)"
+        in extraction
+    )
+    assert "worst case" in explanation  # no explanation calls recorded
+    worst_explain = 6 * harness.worst_explanation(settings(migrated_db_url))
+    assert total == Decimal(252) + worst_explain

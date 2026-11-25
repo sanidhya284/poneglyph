@@ -11,6 +11,17 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### P18 follow-up — pre-flight estimate from recorded calls (ADR 0032), synthetic report at a clean SHA
+- **Done-when check:** `make lint test`, `make test-full`, then (after this commit) `make eval-synthetic ARGS="--write-report"` on a clean tree, committed separately. Results are in that commit's message and the regenerated report.
+- **Changed:**
+  - **The `--record` pre-flight** estimates each call type (extraction = `eval`, explanation = `eval_explain`) as the recorded p95 × 1.5 when the `llm_calls` ledger has at least 10 calls of that purpose for the same provider and model; otherwise the worst case. It prints which method it used and from how many calls. The runtime `BudgetGuard` is unchanged (worst-case per call).
+  - **Tests:** worst case with 9 recorded calls; recorded p95 with 20 (p95 = 28, so 28 × 1.5 × 6 = 252), with explanation still worst-case.
+- **Why:** the worst case estimated 2,820 neurons for a run that used 307.2 (P18), about nine times too high, which would have made `--cap-override` routine.
+- **Problems:** none.
+- **Decisions:** ADR 0032. ADR 0031's status line is now "Partly superseded by 0032"; nothing else in it changed.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-25 · P18 — Eval harness
 - **Done-when check:**
   - the empty-state messages;

@@ -12,10 +12,12 @@ reason, misleading rule, extracted fields and citations with the expected ones. 
 
 - Replay is the default: two replay runs give byte-identical reports (no timestamps; latency
   is the recorded model latency from the cassettes).
-- `--record` makes live calls and saves cassettes. Before any call it prints the worst-case
-  neurons for the whole run and refuses if that exceeds what is left of today's cap (the dev
-  cap when PONEGLYPH_ENV=dev). `--cap-override N` is a deliberate one-off cap, recorded in
-  eval_runs.
+- `--record` makes live calls and saves cassettes. Before any call it estimates the run's
+  neurons and refuses if that exceeds what is left of today's cap (the dev cap when
+  PONEGLYPH_ENV=dev). The estimate uses the recorded p95 x 1.5 for a call type with at least
+  10 recorded calls of the same purpose and model, else the worst case (ADR 0032); it prints
+  which. The per-call BudgetGuard stays worst-case. `--cap-override N` is a deliberate one-off
+  cap, recorded in eval_runs.
 - `--split test` needs `--i-know` (the test split runs once, for final numbers; ADR 0006).
 - Runs on eval/claims/synthetic-eval write reports only to eval/reports/synthetic/, marked
   "SYNTHETIC — not results".
@@ -36,9 +38,10 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
 
 from poneglyph.config import Settings, daily_neuron_cap, get_settings
-from poneglyph.db.models import EvalRun, Source
+from poneglyph.db.models import EvalRun, LlmCall, Source
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.evaluation.claim_file import ClaimFile, EvidenceRef, ExpectedFields
 from poneglyph.evaluation.field_accuracy import field_matches
@@ -191,31 +194,104 @@ def build_pipeline(settings: Settings, extractor: str, mode: Mode) -> Pipeline:
     return Pipeline(chosen, writer, settings, settings.llm_provider, settings.llm_model)
 
 
+def worst_extraction(settings: Settings, claim: ClaimFile) -> Decimal:
+    """One claim's extraction at its worst: both attempts, every output token used."""
+    chars = len(SYSTEM_PROMPT) + len(RETRY_NOTE) + len(user_content(claim.text))
+    one = estimate_max_neurons(
+        settings.llm_provider, settings.llm_model, chars, settings.extract_max_tokens
+    )
+    return 2 * (one or Decimal(0))
+
+
+def worst_explanation(settings: Settings) -> Decimal:
+    """One explanation at its worst: both attempts, every output token used."""
+    chars = len(EXPLAIN_SYSTEM_PROMPT) + len(EXPLAIN_RETRY_NOTE) + EXPLAIN_INPUT_CHARS_WORST_CASE
+    one = estimate_max_neurons(
+        settings.llm_provider, settings.llm_model, chars, settings.explain_max_tokens
+    )
+    return 2 * (one or Decimal(0))
+
+
 def worst_case_neurons(settings: Settings, claims: list[ClaimFile], extractor: str) -> Decimal:
     """Every call at its worst: each claim's extraction and explanation, each with its retry."""
-    provider, model = settings.llm_provider, settings.llm_model
-    total = Decimal(0)
-    for claim in claims:
-        if extractor == "llm":
-            chars = len(SYSTEM_PROMPT) + len(RETRY_NOTE) + len(user_content(claim.text))
-            extract = estimate_max_neurons(provider, model, chars, settings.extract_max_tokens)
-            total += 2 * (extract or Decimal(0))
-        explain_chars = (
-            len(EXPLAIN_SYSTEM_PROMPT) + len(EXPLAIN_RETRY_NOTE) + EXPLAIN_INPUT_CHARS_WORST_CASE
-        )
-        explain = estimate_max_neurons(provider, model, explain_chars, settings.explain_max_tokens)
-        total += 2 * (explain or Decimal(0))
+    total = len(claims) * worst_explanation(settings)
+    if extractor == "llm":
+        total += sum((worst_extraction(settings, c) for c in claims), Decimal(0))
     return total
+
+
+# Pre-flight estimate (ADR 0032): with enough recorded calls of the same purpose and model, use
+# their p95 neurons times a margin; otherwise the worst case. The runtime BudgetGuard always
+# stays worst-case: it protects the live quota call by call.
+MIN_RECORDED_CALLS = 10
+EMPIRICAL_MARGIN = Decimal("1.5")
+EVAL_PURPOSES = {"extraction": "eval", "explanation": "eval_explain"}
+
+
+def recorded_p95(
+    sessions: sessionmaker[Session], provider: str, model: str, purpose: str
+) -> tuple[Decimal, int] | None:
+    """p95 (nearest rank) of the recorded neurons for this purpose and model, with the number
+    of calls, or None if fewer than MIN_RECORDED_CALLS calls are recorded."""
+    with sessions() as session:
+        values = sorted(
+            v
+            for v in session.scalars(
+                select(LlmCall.neurons).where(
+                    LlmCall.provider == provider,
+                    LlmCall.model == model,
+                    LlmCall.purpose == purpose,
+                    LlmCall.neurons.is_not(None),
+                )
+            )
+            if v is not None
+        )
+    if len(values) < MIN_RECORDED_CALLS:
+        return None
+    rank = max(1, -(-95 * len(values) // 100))
+    return values[rank - 1], len(values)
+
+
+def estimate_run_neurons(
+    settings: Settings, claims: list[ClaimFile], extractor: str, sessions: sessionmaker[Session]
+) -> tuple[Decimal, list[str]]:
+    """The pre-flight estimate for a --record run, and one line per call type saying which
+    method was used (recorded p95 x 1.5, or the worst case)."""
+    total = Decimal(0)
+    worst_by_kind = {
+        "extraction": sum((worst_extraction(settings, c) for c in claims), Decimal(0)),
+        "explanation": len(claims) * worst_explanation(settings),
+    }
+    lines: list[str] = []
+    for kind, purpose in EVAL_PURPOSES.items():
+        if kind == "extraction" and extractor != "llm":
+            continue
+        recorded = recorded_p95(sessions, settings.llm_provider, settings.llm_model, purpose)
+        if recorded is None:
+            amount = worst_by_kind[kind]
+            lines.append(
+                f"{kind}: worst case {amount:,.0f} neurons (fewer than {MIN_RECORDED_CALLS} "
+                f"recorded '{purpose}' calls for this model)"
+            )
+        else:
+            p95, count = recorded
+            amount = p95 * EMPIRICAL_MARGIN * len(claims)
+            lines.append(
+                f"{kind}: recorded p95 {p95:,.1f} x {EMPIRICAL_MARGIN} x {len(claims)} claims = "
+                f"{amount:,.0f} neurons (from {count} recorded '{purpose}' calls)"
+            )
+        total += amount
+    return total, lines
 
 
 def preflight(
     settings: Settings, needed: Decimal, cap_override: int | None, used_today: Decimal
 ) -> str:
-    """Refuse a --record run whose worst case could pass today's remaining neuron cap."""
+    """Refuse a --record run whose estimate could pass today's remaining neuron cap."""
     cap = Decimal(cap_override if cap_override is not None else daily_neuron_cap(settings))
     remaining = cap - used_today
     line = (
-        f"worst case for this run: {needed:,.0f} neurons; today's cap {cap:,.0f}, used "
+        f"estimate for this run: {needed:,.0f} neurons; today's cap {cap:,.0f}, used "
         f"{used_today:,.1f}, left {remaining:,.1f}"
         + (" (--cap-override)" if cap_override is not None else "")
     )
@@ -317,7 +393,11 @@ def run(
     sessions = make_sessionmaker(engine)
     try:
         if record:
-            needed = worst_case_neurons(settings, claim_set.claims, extractor)
+            needed, method_lines = estimate_run_neurons(
+                settings, claim_set.claims, extractor, sessions
+            )
+            for line in method_lines:
+                echo(line)
             used = BudgetGuard(sessions, Decimal(str(settings.llm_daily_budget_usd))).neurons_today(
                 settings.llm_provider
             )
