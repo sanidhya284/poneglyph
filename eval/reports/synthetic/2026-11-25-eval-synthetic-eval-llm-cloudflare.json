@@ -792,8 +792,8 @@
       "data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json": "1acb23e371b1e7f57f00fb13dbbcc3bc3f52526c11b4376f21973d4ee690d37f"
     },
     "extractor": "llm",
-    "git_dirty": true,
-    "git_sha": "afd95f8455ebe47f7f47fd03b890585b18ba0216",
+    "git_dirty": false,
+    "git_sha": "bb726273a656e1158f37fddccd31c793bac0cf27",
     "matcher": "alias",
     "mode": "replay",
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

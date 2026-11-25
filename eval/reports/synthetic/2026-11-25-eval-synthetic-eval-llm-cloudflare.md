@@ -3,7 +3,7 @@ SYNTHETIC — not results
 # Eval: synthetic-eval (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, replay)
 
 - Claims: 6; matcher: alias
-- Git: `afd95f8455ebe47f7f47fd03b890585b18ba0216` (uncommitted changes)
+- Git: `bb726273a656e1158f37fddccd31c793bac0cf27`
 - Prompts: extract `extract-v2`, explain `explain-v1`
 - Claim files hash: `b92df0c517afc3c12eb11994a45b0c666541cffccde1c3a712e1880b4b18ff20`
 - Datasets: `data/raw/nfhs/nfhs6_factsheets_india_states.pdf` (6b7d4eef047d…), `data/raw/plfs/plfs_2025_annual_lfpr.json` (5e7e75909f10…), `data/raw/plfs/plfs_2025_annual_report_rev.pdf` (134bf2de5e4b…), `data/raw/plfs/plfs_2025_annual_ur.json` (f18e55d643bc…), `data/raw/plfs/plfs_2025_annual_wpr.json` (0bec471ca4ea…), `data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json` (1acb23e371b1…)
