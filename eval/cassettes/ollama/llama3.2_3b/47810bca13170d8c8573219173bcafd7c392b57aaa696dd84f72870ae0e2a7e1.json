@@ -1,0 +1,14 @@
+{
+  "error_kind": "invalid_output",
+  "key": "47810bca13170d8c8573219173bcafd7c392b57aaa696dd84f72870ae0e2a7e1",
+  "recorded_at": "2026-11-25T13:52:39+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "llama3.2:3b",
+    "prompt_version": "extract-v2",
+    "provider": "ollama",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "22c003198da7e0127c55a7f05e772ac4cb96e75d388ef62297fd6d728ddad9ee",
+    "user_text_sha256": "df310bac2768d56f45e546b92398b2fcafa1a075658214c867d783f91d25ce61"
+  }
+}

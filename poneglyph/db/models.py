@@ -7,6 +7,7 @@ Migrations in poneglyph/db/migrations are generated from these and reviewed by h
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     CHAR,
@@ -27,6 +28,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from poneglyph.dimensions import (
@@ -291,6 +293,23 @@ class BreakdownAlias(Base):
     # The label exactly as stored in series.breakdown_value.
     breakdown_value: Mapped[str] = mapped_column(Text)
     added_by: Mapped[str] = mapped_column(Text)
+
+
+class ResponseCache(Base):
+    """A stored /check response (ADR 0030), keyed by the claim's hash plus everything that can
+    change the answer. Holds no claim text and no extracted free-text field (rule 9)."""
+
+    __tablename__ = "response_cache"
+    __table_args__ = (
+        CheckConstraint("cache_key ~ '^[0-9a-f]{64}$'", name="cache_key_hex"),
+        CheckConstraint("claim_sha256 ~ '^[0-9a-f]{64}$'", name="claim_sha256_hex"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    cache_key: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    claim_sha256: Mapped[str] = mapped_column(CHAR(64))
+    response: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class QueryLog(Base):

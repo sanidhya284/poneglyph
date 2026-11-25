@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "ef8ca1cc1b7653f448dd2ede4124c3e63af371b21f4f2b5f0ad12a17315415b5",
+  "latency_ms": 3758,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "metric": "unemployment rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Bihar",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "3.8"
+  },
+  "recorded_at": "2026-11-25T13:52:55+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "0fdd93178f4b47c2f91989097820e5a40f16ee491a248f4fb6123e87abf22dd2"
+  },
+  "tokens_in": 618,
+  "tokens_out": 99
+}
