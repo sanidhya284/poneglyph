@@ -34,6 +34,10 @@ class Comparison(StrEnum):
     DECREASED = "decreased"
     HIGHEST = "highest"
     LOWEST = "lowest"
+    # A ratio between two values ("double", "half", "three times") or a difference stated as
+    # an amount ("4 points higher than"). Not checked in v1: NOT_VERIFIABLE (ADR 0014).
+    RATIO = "ratio"
+    DIFFERENCE = "difference"
 
 
 class Unit(StrEnum):

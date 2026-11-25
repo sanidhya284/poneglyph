@@ -1,7 +1,7 @@
 {
   "cost_usd": "0",
-  "key": "1b969b84d7f7f97fb5640890b44ee37ccb11ca948aaa6e4763a54cf5d28b327f",
-  "latency_ms": 4067,
+  "key": "5cac45c5456cdeaea7c03a957c2e33ced188b8f5c06bdfcab48c18c1fba111f7",
+  "latency_ms": 3261,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "activity_measure": null,
@@ -20,16 +20,16 @@
     "unit": null,
     "value": null
   },
-  "recorded_at": "2026-11-24T18:33:51+00:00",
+  "recorded_at": "2026-11-25T13:17:56+00:00",
   "request": {
     "max_tokens": 300,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "prompt_version": "extract-v1",
+    "prompt_version": "extract-v2",
     "provider": "cloudflare",
-    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
-    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
     "user_text_sha256": "c76753fcd99134713f7707985eb8a5fad2beac415f62832debdb1c8c98920da3"
   },
-  "tokens_in": 600,
-  "tokens_out": 94
+  "tokens_in": 631,
+  "tokens_out": 95
 }

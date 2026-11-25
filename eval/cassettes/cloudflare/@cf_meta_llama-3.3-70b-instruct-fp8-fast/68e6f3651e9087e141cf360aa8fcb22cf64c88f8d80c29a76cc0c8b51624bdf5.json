@@ -1,7 +1,7 @@
 {
   "cost_usd": "0",
-  "key": "3431373f6b1b213cfba9b127fee57c86d1071d734f8197887a1a970fe8789e59",
-  "latency_ms": 3586,
+  "key": "68e6f3651e9087e141cf360aa8fcb22cf64c88f8d80c29a76cc0c8b51624bdf5",
+  "latency_ms": 2941,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "activity_measure": null,
@@ -14,22 +14,22 @@
     "needs_clarification": false,
     "out_of_scope": false,
     "period": "2025",
-    "place": "Kerala",
+    "place": "Bihar",
     "sector": null,
     "sex": null,
-    "unit": "percent",
-    "value": "7"
+    "unit": null,
+    "value": "5"
   },
-  "recorded_at": "2026-11-24T18:33:47+00:00",
+  "recorded_at": "2026-11-25T13:18:02+00:00",
   "request": {
     "max_tokens": 300,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "prompt_version": "extract-v1",
+    "prompt_version": "extract-v2",
     "provider": "cloudflare",
-    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
-    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
-    "user_text_sha256": "12d125c1f0c4db7463cd76899894c4b0fccdca7caff953deaa536deaa950b668"
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "b5825c78da0ab8e3f4782d546291f754cc442e22ff187c5e2286aba0464649f7"
   },
-  "tokens_in": 592,
-  "tokens_out": 97
+  "tokens_in": 642,
+  "tokens_out": 96
 }

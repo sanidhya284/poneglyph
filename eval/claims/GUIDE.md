@@ -46,7 +46,7 @@ Each slot is a claim *shape*. You choose the place and the numbers.
 **CONTRADICTED (5)**
 1. A plainly wrong number for a headline figure.
 2. A figure from an earlier PLFS round presented as 2025, tagged `outdated`.
-3. A number stated in the wrong unit, tagged `unit_mix`.
+3. A number stated in the wrong unit, tagged `unit_mix`: the number is also wrong for the unit it states (e.g. a rate given in an unusual unit). If the number is right and only the unit's wording is off ("points" for a level), the claim is SUPPORTED (ADR 0014), so it doesn't fit this slot.
 4. Two stated dimensions off at once, e.g. the claim states a sex and a sector, but the number belongs to a different sex *and* a different sector. Tagged `sex_mismatch` and `sector_mismatch`. A match two dimensions away is never MISLEADING (ADR 0012), so this must be CONTRADICTED.
 5. A State/UT's number presented as India's, tagged `state_vs_national`. M6b stays disabled in v1 (ADR 0016), so this must be CONTRADICTED. It checks that a disabled rule stays off.
 

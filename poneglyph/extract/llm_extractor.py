@@ -29,7 +29,7 @@ from poneglyph.llm.factory import build_llm
 from poneglyph.llm.provider import LLMError
 from poneglyph.llm.record_replay import Mode, RecordReplay
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 
 SYSTEM_PROMPT = """\
 You extract ONE statistical claim about India from the user's text into the given JSON schema.
@@ -41,8 +41,10 @@ Fields:
 - place: the place the claim is about, as written, or null.
 - period: the time period, as written (a year, a survey round, a date range), or null.
 - baseline_period: for a change over time, the earlier period, as written; else null.
-- comparison: equals | above | below | increased | decreased | highest | lowest. Use equals
-  when the text states a level; null only when it states no value or comparison.
+- comparison: equals | above | below | increased | decreased | highest | lowest | ratio |
+  difference. Use equals when the text states a level; ratio for "double", "half", "N times";
+  difference for an amount between two values ("4 points higher than"); null only when it
+  states no value or comparison.
 - value: the number stated, as a JSON number (no units, no words, no % sign), or null.
 - unit: percent | percentage_points | count | other, as the text states it, or null.
   percentage_points is a change between percentages; count is a number of people.

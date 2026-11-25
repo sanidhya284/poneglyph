@@ -24,10 +24,8 @@ AliasMatcher rules:
 """
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from enum import StrEnum
-from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -42,49 +40,29 @@ from poneglyph.db.models import (
 from poneglyph.dimensions import BreakdownType, Indicator
 from poneglyph.extract.claim import Claim, ClarificationReason, needing_clarification
 from poneglyph.match.normalise import normalise_name
+from poneglyph.match.types import (
+    BreakdownRef,
+    GeographyRef,
+    Matcher,
+    MatchStatus,
+    MetricMatch,
+    PlaceMatch,
+    series_is_candidate,
+)
 
-
-class MatchStatus(StrEnum):
-    HIT = "hit"
-    AMBIGUOUS = "ambiguous"
-    NO_MATCH = "no_match"
-    VAGUE = "vague"  # places only
-
-
-@dataclass(frozen=True)
-class GeographyRef:
-    id: int
-    code: str
-    name: str
-    level: str
-
-
-@dataclass(frozen=True)
-class BreakdownRef:
-    """A breakdown the claim names. `value` is the stored label, or None when the claim names
-    only the type ("by education")."""
-
-    type: BreakdownType
-    value: str | None
-
-
-@dataclass(frozen=True)
-class MetricMatch:
-    status: MatchStatus
-    indicators: tuple[Indicator, ...]
-    breakdowns: tuple[BreakdownRef, ...]
-
-
-@dataclass(frozen=True)
-class PlaceMatch:
-    status: MatchStatus
-    geographies: tuple[GeographyRef, ...]
-
-
-class Matcher(Protocol):
-    def match_metric(self, text: str) -> MetricMatch: ...
-
-    def match_place(self, text: str) -> PlaceMatch: ...
+__all__ = [
+    "AliasMatcher",
+    "BreakdownRef",
+    "GeographyRef",
+    "Matcher",
+    "MatchStatus",
+    "MetricMatch",
+    "PlaceMatch",
+    "Resolution",
+    "is_vague_place",
+    "resolve",
+    "series_is_candidate",
+]
 
 
 # Breakdown labels too generic to count as naming a breakdown.
@@ -243,21 +221,6 @@ class AliasMatcher:
             return PlaceMatch(MatchStatus.HIT, (exact,))
         geographies = _find_phrases(words, self._place_phrases)
         return PlaceMatch(_status(len(geographies)), tuple(geographies))
-
-
-def series_is_candidate(
-    breakdown_type: BreakdownType | str | None,
-    breakdown_value: str | None,
-    named: Sequence[BreakdownRef],
-) -> bool:
-    """Breakdown gating (devlog P10 follow-up): a series without a breakdown is always a
-    candidate; a breakdown series only if the claim names its type, or its exact value."""
-    if breakdown_type is None:
-        return True
-    return any(
-        ref.type == breakdown_type and (ref.value is None or ref.value == breakdown_value)
-        for ref in named
-    )
 
 
 @dataclass(frozen=True)

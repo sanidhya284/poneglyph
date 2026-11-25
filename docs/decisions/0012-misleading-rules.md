@@ -1,6 +1,6 @@
 # 0012. MISLEADING_WITHOUT_CONTEXT comes from a closed list of deterministic rules
 
-- Status: Partly superseded by 0016
+- Status: Partly superseded by 0016, 0014
 - Date: 2026-11-22
 - Prompt: P05
 

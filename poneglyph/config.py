@@ -4,10 +4,13 @@ Field names are lowercase; pydantic-settings matches environment variables
 case-insensitively, so `DATABASE_URL` sets `database_url`.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from poneglyph.verdict.tolerance import ToleranceConfig
 
 
 class Settings(BaseSettings):
@@ -46,6 +49,12 @@ class Settings(BaseSettings):
     # tokens; a small cap also shrinks the budget guard's worst-case reservation (on
     # Cloudflare the output part drops from 410 neurons at 2,000 tokens to 61 at 300).
     extract_max_tokens: int = Field(default=300, gt=0)
+    # Verdict tolerance (ADR 0014), in percentage points. Exact claims: half a unit of the
+    # claim's own precision, at most this cap. Hedged claims ("about 7%"): min(band, rel ×
+    # published value), never narrower than the exact band.
+    verdict_exact_cap_pp: Decimal = Field(default=Decimal("0.3"), gt=0)
+    verdict_approx_band_pp: Decimal = Field(default=Decimal("0.5"), gt=0)
+    verdict_approx_rel: Decimal = Field(default=Decimal("0.05"), gt=0)
     # Longest claim text accepted, in characters.
     max_claim_chars: int = Field(default=500, gt=0)
     # Which environment this is ("dev" or "prod"), from PONEGLYPH_ENV. Deliberately no
@@ -59,3 +68,12 @@ def get_settings() -> Settings:
     """Return the process-wide Settings, read from the environment once."""
     # database_url has no default; pydantic-settings fills it from the environment.
     return Settings()  # type: ignore[call-arg]
+
+
+def tolerance_config(settings: Settings) -> ToleranceConfig:
+    """The verdict engine's tolerance from settings (the engine itself never reads settings)."""
+    return ToleranceConfig(
+        exact_cap=settings.verdict_exact_cap_pp,
+        approx_band=settings.verdict_approx_band_pp,
+        approx_rel=settings.verdict_approx_rel,
+    )

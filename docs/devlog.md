@@ -11,6 +11,90 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P16 — Verdict engine (pure), ADR 0014 tolerance
+- **Done-when check:** the chance-match reruns (summary lines), the extract-v2 re-recordings, the chain on the synthetic claims, `make verdict-coverage`, `make lint test`, `make test-full`. Trimmed: the `make doctor` ok lines, pytest progress dots, the full report bodies (committed in `docs/datasets/`), and the JSON lines of the Ollama injection re-record (same shape as P12). Everything else is verbatim →
+  ```
+  $ uv run python scripts/chance_match.py --tolerance 0.1      # and --tolerance 0.3/0.4/0.5/1.0 --out docs/datasets/plfs-chance-match-tol-<t>.md
+  # section 6 (hedged claims, false SUPPORTED), from docs/datasets/plfs-chance-match.md:
+  | min(0.5 pp, 5% of the value) (ADR 0014 default) | 5708 | 605 (10.6%) |
+  | min(0.5 pp, 10% of the value) | 5578 | 700 (12.5%) |
+  | min(1.0 pp, 5% of the value) | 4968 | 821 (16.5%) |
+  | min(1.0 pp, 10% of the value) (first proposal) | 4816 | 957 (19.9%) |
+  | plain ±0.5 pp | 5462 | 720 (13.2%) |
+  | plain ±1.0 pp | 4353 | 1058 (24.3%) |
+  # M4 on a defaulted sector (section 5), per tolerance: 0.1 → 7.5%, 0.3 → 16.4%, 0.4 → 20.6%, 0.5 → 24.3%, 1.0 → 37.4%
+  $ uv run poneglyph extract injections --record          # Ollama, extract-v2, $0
+  about to make 5 live extraction call(s) to ollama llama3.2:3b (max_tokens 300): worst case $0.000000; a retry per call could add as much again
+  $ LLM_PROVIDER=cloudflare LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast uv run poneglyph extract injections --record
+  about to make 5 live extraction call(s) to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast (max_tokens 300): worst case $0.000000, 615 neurons; a retry per call could add as much again
+  # ledger: injection_check|5|181.099
+  $ make field-accuracy ARGS="--examples eval/claims/synthetic --record"   # Ollama, extract-v2, $0
+  about to make 3 live extraction call(s) to ollama llama3.2:3b (max_tokens 300): worst case $0.000000; a retry per call could add as much again
+  # chain on the synthetic claims (extract → resolve → rows_for → decide); outcomes shown only, the numbers are invented:
+  llm/ollama syn-0001: NEEDS_CLARIFICATION (needs_clarification); rows used: 0
+  llm/ollama syn-0002: NOT_VERIFIABLE (period_not_stored); rows used: 0
+  llm/ollama syn-0003: NEEDS_CLARIFICATION (needs_clarification); rows used: 0
+  rules syn-0001: CONTRADICTED (no_match); rows used: 1
+  rules syn-0002: NOT_VERIFIABLE (baseline_not_stored); rows used: 1
+  rules syn-0003: NEEDS_CLARIFICATION (needs_clarification); rows used: 0
+  $ make verdict-coverage
+  poneglyph/verdict/__init__.py        0      0   100%
+  poneglyph/verdict/engine.py        162      0   100%
+  poneglyph/verdict/framing.py        60      1    98%   150
+  poneglyph/verdict/tolerance.py      19      1    95%   32
+  poneglyph/verdict/types.py          75      0   100%
+  TOTAL                              316      2    99%
+  Required test coverage of 95% reached. Total coverage: 99.37%
+  99 passed in 0.49s
+  $ make lint test
+  uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
+  All checks passed!
+  105 files already formatted
+  Success: no issues found in 63 source files
+  uv run pytest -q -m "not fulldata"
+  522 passed, 21 deselected in 48.88s
+  $ make test-full
+  543 passed in 55.50s
+  ```
+- **Changed:**
+  - **`poneglyph/verdict/`** (new, pure; tests first):
+    - `types.py`: `Row`, `Outcome`, the `ReasonCode` closed list, `Verdict`, and `MisleadingRule` (moved here; the claim-file model re-exports it);
+    - `tolerance.py`;
+    - `framing.py`: F, accepted alternatives, neighbours, and `HEADLINE_DEFAULT` (moved here);
+    - `engine.py`: `decide`.
+  - **`poneglyph/match/types.py`** (new): the match result types and the breakdown gate, moved out of `matcher.py` so the verdict package doesn't import the database code.
+  - **`poneglyph/db/observations.py`** (new): `rows_for`, reading `latest_observations`.
+  - **Settings:** `VERDICT_EXACT_CAP_PP`, `VERDICT_APPROX_BAND_PP`, `VERDICT_APPROX_REL`, and `tolerance_config()`.
+  - **Comparisons:** the `Comparison` enum gains `ratio` and `difference`.
+    - The LLM prompt is now `extract-v2`. 17 stale extract-v1 cassettes were removed. The synthetic and injection cassettes were re-recorded on Ollama, and the 5 injection cassettes on Cloudflare.
+    - The rules baseline recognises ratios and differences.
+    - The numeric template lists the new values.
+  - **`scripts/chance_match.py`:** `--offset-from` (offsets start beyond the tolerance), and section 6 (hedge-band false SUPPORTED for six band settings).
+  - **Reports:** `docs/datasets/plfs-chance-match.md` regenerated (sections 1–5 unchanged; header wording and section 6 added) and `-tol-0.3/0.4/0.5/1.0.md` added.
+  - **Makefile:** `make verdict-coverage`.
+  - **Tests:**
+    - `test_verdict_engine.py`: 65 table-driven cases — 19 CONTRADICTED, 18 SUPPORTED, 12 NOT_VERIFIABLE, 9 MISLEADING, 6 NEEDS_CLARIFICATION, 1 OUT_OF_SCOPE;
+    - `test_verdict_tolerance.py`, `test_verdict_purity.py` (AST import and call check), `test_db_observations.py`;
+    - ratio/difference cases in the rules tests.
+- **Problems:**
+  - **The approved defaults didn't survive measurement.**
+    - **The exact cap:** the plan's rule (the largest band keeping every enabled rule at or under 20%) gives **0.3**, not 0.5. M4 on a defaulted sector is 16.4% at 0.3, 20.6% at 0.4 and 24.3% at 0.5. So "7%" matches 6.7–7.3, not 6.5–7.5.
+    - **The hedge band:** min(1.0 pp, 10%) measured 19.9% false SUPPORTED, above the 17% ADR 0016 rejected for its search. You chose **min(0.5 pp, 5%)** at 10.6%, the lowest measured.
+  - **`matcher.py` imports SQLAlchemy,** so the verdict engine couldn't import its types without breaking purity. The types and the gate moved to `match/types.py`.
+  - **mypy rejected `replace(**{dimension: value})`** in `neighbours`. It's now written out per dimension, which is plainer too.
+  - **A `# type: ignore`** for the breakdown tuple was replaced by proper typing.
+  - **The LLM wrote one period as "2023-24 to 2025"** (syn-0002), which no normaliser maps, so it's NOT_VERIFIABLE `period_not_stored`. A real extraction problem for the P12 comparison.
+  - **Two coverage misses** (a two-place claim with a missing row, and two places with "below") were real paths, so they got cases.
+- **Design notes:**
+  - **When F itself isn't published** (e.g. a named education level only has 15+ rows), F is the first accepted alternative that is. The reason code says which definition matched.
+  - **A claim with no number and no comparison** needs clarification (`no_checkable_value`). There is nothing to check, and no field is guessed.
+- **Decisions:**
+  - ADR 0014 (tolerance, units, comparisons). Its index row is now Accepted.
+  - ADR 0012's status line now reads "Partly superseded by 0016, 0014"; nothing else in it changed.
+  - GUIDE.md's unit_mix slot is reworded per ADR 0014.
+- **Learned:**
+- **Numbers:** none from an eval report (the dev claims aren't written). The chance-match rates above are dataset facts in `docs/datasets/plfs-chance-match*.md`.
+
 ## 2026-11-25 · P14b — User-approved synonyms seeded
 - **Done-when check:** the migration, `make ingest` twice, the synthetic metrics re-resolved, `make lint test`, `make test-full`. Trimmed: the alembic INFO preamble, the `make doctor` ok lines, ingest lines other than the alias counts, and pytest progress dots. Everything else is verbatim →
   ```

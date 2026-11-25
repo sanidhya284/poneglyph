@@ -31,6 +31,7 @@ never that it is false.
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
 | `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--extractor rules` scores the rules baseline; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
+| `make verdict-coverage` | Verdict engine tests with line coverage of `poneglyph/verdict`; fails below 95% |
 | `uv run poneglyph extract injections [--record]` | Run the 5 synthetic prompt-injection samples through the LLM extractor (replay by default) |
 | `make eval-smoke` | 20 claims, replayed LLM responses, no network (from P18) |
 | `make eval` | Full dev set with a live LLM; costs money (from P18) |
@@ -100,6 +101,25 @@ and geographies:
   specific place with no alias ("Mumbai") is a no-match, which becomes NOT_VERIFIABLE;
 - breakdown series (education, social group, religion) are candidates only when the claim
   names that breakdown (`series_is_candidate`).
+
+## Verdict engine
+
+`poneglyph/verdict/` decides a claim against stored rows in pure Python: no database, network or
+LLM imports (a test checks every module). `decide(claim, metric_match, place_match, rows,
+tolerance)` returns the outcome, a reason code, the misleading rule if one fired, and the rows used
+(the framing row first). Order (ADRs 0012/0016/0017/0018): NOT_VERIFIABLE → M1 → SUPPORTED →
+M2–M6a (M6b disabled in v1) → CONTRADICTED.
+- Unstated age, sector and sex mean the report's headline default; an unstated activity measure
+  accepts ps+ss or CWS, and an unstated age accepts all ages or 15 and above.
+- Tolerance (ADR 0014): half a unit of the claim's own precision, capped at 0.3 pp; hedged claims
+  ("about 7%") get min(0.5 pp, 5%), for SUPPORTED only. Settings: `VERDICT_EXACT_CAP_PP`,
+  `VERDICT_APPROX_BAND_PP`, `VERDICT_APPROX_REL`.
+- Units: percent or none is compared; "points" for a right level is SUPPORTED (`unit_wording`);
+  another unit is CONTRADICTED (`unit_mix`); a count is NOT_VERIFIABLE.
+- Comparisons: above/below, highest/lowest among States/UTs, two places compared; changes across
+  2025 are M1; ratios and stated differences are NOT_VERIFIABLE.
+- Breakdown series take part only when the claim names the breakdown.
+- `poneglyph/db/observations.py` (`rows_for`) reads the rows from `latest_observations`.
 
 ## Decisions
 
