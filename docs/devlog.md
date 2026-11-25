@@ -11,6 +11,68 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-25 · P21 — Abuse guards on POST /check
+- **Done-when check:** `make lint test`, `make eval-gate`, `make verdict-coverage`, `make validate-claims`, then a manual run against the rebuilt api container (7 quick requests, then its logs searched for client addresses). Trimmed: pytest progress dots and the coverage table. Everything else is verbatim →
+  ```
+  $ make lint test
+  All checks passed!
+  132 files already formatted
+  Success: no issues found in 78 source files
+  ok    Docker is running
+  ok    db container is healthy
+  ok    .env sets PONEGLYPH_ENV
+  ok    database is at migration head (0010)
+  660 passed, 1 skipped, 21 deselected in 105.98s (0:01:45)
+  $ make eval-gate
+  1 passed, 1 skipped, 680 deselected in 6.70s
+  $ make verdict-coverage
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  104 passed in 0.58s
+  $ make validate-claims
+  6 claim file(s) checked, 0 error(s)
+
+  # make up (rebuilt with --no-access-log), then 7 quick POST /check from the host
+  500 retry-after=
+  500 retry-after=
+  500 retry-after=
+  500 retry-after=
+  500 retry-after=
+  429 retry-after=10
+  429 retry-after=10
+  # (the 500s: LLMConfigError, see Problems; the burst limit still answers 429 after 5)
+  $ docker compose logs api --since 5m | grep -oE "<IPv4[:port]>" | sort | uniq -c
+     1 0.0.0.0:8000          # the bind address only; no client address
+  $ docker compose logs api --since 5m | grep -cE '"POST /check|"GET /health'
+  0                          # no access-log lines (the healthcheck hits /health every 5 s)
+  ```
+- **Changed:**
+  - **New modules in `poneglyph/api/`:**
+    - `client_ip.py`: the client address and key (IPv4 full, IPv6 /64, `X-Forwarded-For` only from `TRUSTED_PROXIES`);
+    - `rate_limit.py`: the burst bucket and the daily counter, in memory with an LRU bound;
+    - `guards.py`: ASGI middleware applying the burst limit, then the Content-Length check, before parsing;
+    - `notices.py`: the notices and the error-body shape.
+  - **`app.py`:**
+    - `MAX_CLAIM_CHARS` from settings (`422 claim_too_long`);
+    - the per-client daily cap through a new `before_llm` hook in `run_check` (`pipeline.py`);
+    - notices on every `/check` response.
+  - **Config:** settings in `config.py` and `.env.example`.
+  - **uvicorn access log off:** `--no-access-log` in the Dockerfile and the dev compose file.
+  - **Tests:** `test_client_ip.py`, `test_rate_limit.py`, `test_api_guards.py` (including the daily neuron limit end to end with a fake provider in live mode, and a rate-limited invalid body getting 429, not 422), and `test_no_client_ip_in_logs.py`.
+  - **Docs:** `docs/runbook.md` (new: the P23 notes on Caddy logging, body size, `TRUSTED_PROXIES` and the container's LLM env).
+  - **Also in this PR:** the CLAUDE.md branch/PR/green-CI rule and the branch-protection note below.
+- **Problems:**
+  - **First notice draft wrong:** it borrowed Gemini's free-tier terms ("human reviewers may read"). Rewritten strictly from Cloudflare's Workers AI pages, which say inputs aren't kept after the request and aren't used for training, and say nothing on human review. The quotes are in ADR 0034.
+  - **uvicorn access log:** its default logs every client's IP and port, which contradicted "keys never logged". Switched off.
+  - **Dev container `/check` returns 500** with `LLMConfigError: LLM_MODEL is not set in .env`. The dev compose file passes only `DATABASE_URL` to the api container, and the cassettes aren't mounted. This predates P21 (P17's tests use TestClient, not the container). It's noted in the runbook for P23 and not fixed here.
+- **Decisions:** ADR 0034.
+- **Learned:**
+- **Numbers:** none.
+
+### 2026-11-25 — P20 merged; branch protection not available yet
+- **CI on PR #1** (https://github.com/sanidhya284/poneglyph/pull/1), run 45671613930: every step succeeded (lint, migrations from empty, doctor CI mode, validate-claims, pytest `631 passed, 1 skipped, 21 deselected in 65.35s`, verdict coverage `Total coverage: 99.38%`). Merged with a merge commit (affa95c), branch deleted.
+- **Branch protection on main is not possible yet:** GitHub refused both the rulesets and branch-protection APIs for this private repo on the free plan (`HTTP 403: Upgrade to GitHub Pro or make this repository public to enable this feature.`). Add a rule requiring the `check` job once the repo is public (P32). Until then the rule is a habit: each step on its own branch, merged only when CI is green (CLAUDE.md, "How to work").
+- **Learned:**
+
 ## 2026-11-25 · P20 — CI on pull requests, with an eval flip gate
 - **Done-when check:** `make lint test`, `make verdict-coverage`, `make eval-gate`, `make validate-claims`; the flip check; then every CI step in a clean clone with no `data/raw/` and no `.env`. Trimmed: alembic INFO lines, pytest progress dots and the coverage table. Everything else is verbatim →
   ```

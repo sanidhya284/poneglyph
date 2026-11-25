@@ -24,6 +24,8 @@ services:
       - "0.0.0.0"
       - --port
       - "8000"
+      # uvicorn's access log records client IPs; none are kept (ADR 0034).
+      - --no-access-log
       - --reload
       - --reload-dir
       - poneglyph
