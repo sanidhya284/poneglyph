@@ -71,4 +71,8 @@ jobs:
       - name: Verdict engine coverage (fails below 95%)
         run: make verdict-coverage
 
+      # The production image (ADR 0036) must keep building: non-root, no dev dependencies.
+      - name: Build the production image (Dockerfile target prod)
+        run: docker build --target prod -t poneglyph:prod-ci .
+
       # Later (P19): the test-split lock check, once eval/claims/test exists.

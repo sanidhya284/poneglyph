@@ -183,6 +183,22 @@ It runs under the test suite's socket block, so a live call fails it. To accept 
 change, run `make eval-baseline` and commit the baseline with a reason. Smoke claims may only cite
 places that are in the fixtures; `scripts/make_test_fixtures.py` adds them.
 
+## Production
+
+The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: non-root (uid
+10001), no uv and no dev dependencies, uvicorn with `--no-access-log --no-proxy-headers`
+(ADR 0036). `docker-compose.prod.yml` runs it on the Dox server (ADR 0035), at
+`poneglyph.dox-chat.in`:
+- **Traffic path:** Dox's Caddy (TLS) → Poneglyph's Caddy (`deploy/Caddyfile`: no access log,
+  3,024-byte body cap) → api → Postgres.
+- **Trusted proxies:** `TRUSTED_PROXIES` names exactly the two Caddys.
+- **Memory limits:** caddy 64 MiB, api 256 MiB, db 256 MiB, with Postgres sized for that
+  (`shared_buffers` 64MB, `max_connections` 30).
+- **One-offs:** migrations and ingest are `make prod-migrate` and `make prod-ingest`.
+- **Secrets** come from `.env.prod` at run time (copy `.env.prod.example`; gitignored).
+- **Local trial:** `make prod-up` serves the stack on `http://127.0.0.1:8080`.
+- **Server steps:** in `docs/runbook.md`.
+
 ## Decisions
 
 Design decisions are recorded as ADRs: [docs/decisions/README.md](docs/decisions/README.md).

@@ -1,0 +1,25 @@
+# Poneglyph's own Caddy (ADR 0036). On the server it sits behind Dox's Caddy, which terminates
+# TLS for poneglyph.dox-chat.in and forwards plain HTTP here over the `edge` network (ADR 0035).
+# Locally (`make prod-up`) it is published on 127.0.0.1:8080.
+{
+	# No admin API and no certificates here: TLS is Dox's Caddy's job.
+	admin off
+	auto_https off
+	servers {
+		# Dox's Caddy, joined to the `edge` network at this fixed address (docs/runbook.md):
+		# keep the X-Forwarded-For it sends and append to it. From anyone else, Caddy
+		# replaces the header with the real peer, so it can't be spoofed.
+		trusted_proxies static 10.89.0.10
+	}
+}
+
+:80 {
+	# 4 x MAX_CLAIM_CHARS + 1024 bytes (MAX_CLAIM_CHARS=500): the same cap the api applies to
+	# Content-Length, here also covering chunked bodies (ADR 0034).
+	request_body {
+		max_size 3024B
+	}
+	reverse_proxy api:8000
+	# Deliberately no `log` directive: access logging is off, so no client addresses are
+	# written anywhere (ADR 0009, ADR 0034).
+}
