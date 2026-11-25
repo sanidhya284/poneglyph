@@ -11,6 +11,31 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### 2026-11-26 — Fix: the dev api container loads .env
+- **Problem (found in P21's manual check):** `/check` in the dev container returned 500 `LLMConfigError: LLM_MODEL is not set in .env`. The compose file passed only `DATABASE_URL` to the api service.
+- **Fix** (`docker-compose.yml`):
+  - The api service has `env_file: .env`.
+  - Its `environment` still overrides `DATABASE_URL` (`db:5432`) and pins `PONEGLYPH_ENV: dev` and `LLM_MODE: live`. Live mode is needed because the cassettes aren't in the image; the dev neuron cap still applies.
+  - Tests and the CLI stay replay.
+- **Secrets stay out of the image:**
+  - `.env` is in `.dockerignore`.
+  - The image's `Config.Env` holds only `PATH LANG GPG_KEY PYTHON_VERSION PYTHON_SHA256 UV_COMPILE_BYTECODE UV_LINK_MODE UV_PYTHON_DOWNLOADS`.
+  - In the container, `test -e /app/.env` → "no .env file in container fs".
+  - `CF_*` exist only in the running container's environment (names checked, values not printed).
+- **Check** (real output; worst case printed before the call: extraction 122 neurons plus a possible retry, explanation 225.4; 654.3 of 2,000 used today):
+  ```
+  $ make up && curl -X POST localhost:8000/check -d '{"claim":"Synthetic test claim: the unemployment rate in Chandigarh was 4.5 percent in 2025."}'
+  HTTP 200
+  verdict: CONTRADICTED
+  reason: no_match
+  explanation_source: llm
+  cached: False
+  citations: 1 | notices: ['independence', 'personal_information']
+  llm_calls: check 621 in / 101 out, 37.246 neurons; check_explain 491 in / 62 out, 25.792 neurons
+  ```
+- **Seen in passing, not fixed here:** the explanation says "The gap from the claimed value is 1.2 percent"; for a rate gap that should be percentage points.
+- **Learned:**
+
 ## 2026-11-25 · P21 — Abuse guards on POST /check
 - **Done-when check:** `make lint test`, `make eval-gate`, `make verdict-coverage`, `make validate-claims`, then a manual run against the rebuilt api container (7 quick requests, then its logs searched for client addresses). Trimmed: pytest progress dots and the coverage table. Everything else is verbatim →
   ```
