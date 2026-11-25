@@ -54,7 +54,7 @@ def test_baseline_from_report_keeps_only_flip_fields_and_context() -> None:
             "extractor": "llm",
             "provider": "cloudflare",
             "model": "m",
-            "prompt_versions": {"extract": "extract-v2", "explain": "explain-v1"},
+            "prompt_versions": {"extract": "extract-v2", "explain": "explain-v2"},
             "git_sha": "abc",
         },
         "claims": [

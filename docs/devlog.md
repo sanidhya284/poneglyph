@@ -11,6 +11,29 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### 2026-11-26 — Fix: differences between rates are percentage points (explain-v2)
+- **Problem (seen in the dev-env fix's live check):** the explanation said "The gap from the claimed value is 1.2 percent". A difference between two rates is in percentage points. `verify_numbers` only checks that each number is in the evidence, not its unit.
+- **Fix:**
+  - `explain/evidence.py`: code-derived differences are marked `derived`, and their labels end "in percentage points".
+  - `explain/verify.py`: a new `verify_units` rejects text that gives a number matching only a derived difference as `%`, "percent" or "per cent". "percentage points", "points" and "pp" pass. A number that also equals a published value, the claimed value or an age bound is left alone.
+  - `explain/writer.py`: a unit failure falls back to the template (`fallback_reason="unit"`), and the prompt gains one line on percentage points. `EXPLAIN_PROMPT_VERSION` is now `explain-v2`. No template states a derived difference (pinned by a test).
+- **Re-recorded:**
+  - The 3 explanation cassettes, synthetic inputs only, with extraction replayed. Worst case printed first: 227.8 neurons per call; 717.3 of the 2,000 dev cap used today. Used: 37.369 + 28.756 + 26.717 = 92.8 neurons.
+  - The new texts: "7.1 percentage points away from the claimed value of 9.5"; "The gap between the two rates is 8.3 percentage points".
+  - The `explain-v1` cassettes are deleted.
+  - `make eval-baseline`: only `prompt_versions` changed; no claim flipped.
+- **Check:**
+  ```
+  $ make lint test
+  Success: no issues found in 78 source files
+  684 passed, 1 skipped, 21 deselected in 106.48s (0:01:46)
+  $ make eval-gate
+  1 passed, 1 skipped, 704 deselected in 7.13s
+  $ make verdict-coverage
+  Required test coverage of 95% reached. Total coverage: 99.38%
+  ```
+- **Learned:**
+
 ## 2026-11-26 · P22 — Production image and compose
 - **Done-when check:**
   - `make lint test`, `make eval-gate`, `docker build --target prod`;
