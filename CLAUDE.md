@@ -59,6 +59,7 @@ make ingest      # ingest all datasets in data/raw/manifest.json
 poneglyph llm check   # replay the LLM wiring check (add --record for ONE live call)
 make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then validate it
 make field-accuracy  # per-field extraction accuracy (replay; ARGS="--examples eval/claims/synthetic --extractor llm|rules")
+make verdict-coverage  # verdict engine tests + coverage of poneglyph/verdict (fails below 95%)
 make eval-smoke  # 20 claims, replayed LLM responses, no network
 make eval        # full dev set (live LLM, costs money)
 

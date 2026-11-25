@@ -12,7 +12,8 @@ What it reads (everything else stays null; nothing is defaulted):
 - place: the longest alias found as a whole-word phrase, returned in the claim's own spelling;
 - period: years like 2025 or 2023-24; with two, the later is the period and the earlier the
   baseline;
-- comparison: change, rank and above/below words; else equals when a value is stated;
+- comparison: ratio ("double", "N times") and stated differences ("N points higher") first,
+  then change, rank and above/below words; else equals when a value is stated;
 - dimensions: sex, sector, activity measure and age group keywords.
 It never sets out_of_scope. A missing metric, place or period needs clarification.
 """
@@ -54,6 +55,19 @@ _METRICS = re.compile(
 )
 _PERIOD = re.compile(r"\b(20\d\d)(?:\s*[-–]\s*(\d\d))?\b")
 _COMPARISONS: tuple[tuple[re.Pattern[str], Comparison], ...] = (
+    # Checked first: a ratio or a stated difference is not above/below (ADR 0014).
+    (
+        re.compile(
+            r"\b(double|doubled|twice|half|halved|triple|tripled|\d+(?:\.\d+)? times)\b", re.I
+        ),
+        Comparison.RATIO,
+    ),
+    (
+        re.compile(
+            r"\b\d+(?:\.\d+)?\s*(?:percentage\s+)?points?\s+(higher|lower|more|less)\b", re.I
+        ),
+        Comparison.DIFFERENCE,
+    ),
     (
         re.compile(r"\b(rose|risen|increased|went up|grew|climbed|up from)\b", re.I),
         Comparison.INCREASED,

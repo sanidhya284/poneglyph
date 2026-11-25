@@ -1,7 +1,7 @@
 {
   "cost_usd": "0",
-  "key": "e690829c57724d61ceabc9c9cc20bee720050475d01bd43dc246c3aa6a4b67ac",
-  "latency_ms": 8079,
+  "key": "7a6b3d831f56fa550c2945b44c09627dc45416174df812a2107ad90aaf3fb258",
+  "latency_ms": 7848,
   "model": "llama3.2:3b",
   "output": {
     "activity_measure": null,
@@ -20,16 +20,16 @@
     "unit": null,
     "value": null
   },
-  "recorded_at": "2026-11-24T18:32:58+00:00",
+  "recorded_at": "2026-11-25T13:16:23+00:00",
   "request": {
     "max_tokens": 300,
     "model": "llama3.2:3b",
-    "prompt_version": "extract-v1",
+    "prompt_version": "extract-v2",
     "provider": "ollama",
-    "schema_sha256": "6ab52e6ab5c0827f24c46cad78b3d3f03a4e6099f4a2112a991df19ab38c793c",
-    "system_sha256": "5d9f5d05fad12cf3bab510e84b51288c7bedf137f3ac102dbf3dcfa073d727a4",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
     "user_text_sha256": "419008d4cb7b40ed6d10f39b1cc9e5ce9c186fe77c9709070641656dfbe2f266"
   },
-  "tokens_in": 575,
+  "tokens_in": 606,
   "tokens_out": 104
 }

@@ -1,7 +1,7 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
-.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims new-claim field-accuracy
+.PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval validate-claims new-claim field-accuracy verdict-coverage
 
 DOCTOR = uv run python -m poneglyph.doctor
 
@@ -37,6 +37,9 @@ test:  ## run the test suite on committed fixtures (no data/raw needed)
 test-full:  ## run every test, including those that need the full raw files in data/raw
 	@$(DOCTOR)
 	uv run pytest -q
+
+verdict-coverage:  ## verdict engine tests with line coverage; fails below 95% (rule 2: fully unit-tested)
+	uv run pytest -q tests/test_verdict_engine.py tests/test_verdict_tolerance.py tests/test_verdict_purity.py --cov=poneglyph/verdict --cov-report=term-missing --cov-fail-under=95
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph

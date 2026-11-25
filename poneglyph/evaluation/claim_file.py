@@ -15,8 +15,20 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from poneglyph.config import Settings
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Sector, Sex
 from poneglyph.extract.claim import Comparison, Unit
+from poneglyph.verdict.framing import DIMENSIONS, HEADLINE_DEFAULT, SEARCHED_WHEN_UNSTATED
+from poneglyph.verdict.types import DISABLED_RULES_V1, MisleadingRule
 
-__all__ = ["Comparison", "Unit"]  # re-exported: claim files use the Claim schema's enums
+# Re-exported: claim files use the Claim schema's enums and the verdict engine's rule list, so
+# each is defined once.
+__all__ = [
+    "DIMENSIONS",
+    "DISABLED_RULES_V1",
+    "HEADLINE_DEFAULT",
+    "SEARCHED_WHEN_UNSTATED",
+    "Comparison",
+    "MisleadingRule",
+    "Unit",
+]
 
 # Same limit the API will apply to pasted claims (Settings.max_claim_chars default).
 MAX_CLAIM_CHARS: int = Settings.model_fields["max_claim_chars"].default
@@ -41,21 +53,6 @@ VERDICTS_WITH_EVIDENCE = {
 }
 
 
-class MisleadingRule(StrEnum):
-    """Closed list of misleading-context rules, in precedence order (ADR 0012)."""
-
-    M1_DESIGN_CHANGE = "M1_design_change"
-    M2_ACTIVITY_MEASURE = "M2_activity_measure"
-    M3_AGE_GROUP = "M3_age_group"
-    M4_SECTOR = "M4_sector"
-    M5_SEX = "M5_sex"
-    M6A_NATIONAL_AS_STATE = "M6a_national_as_state"
-    M6B_STATE_AS_NATIONAL = "M6b_state_as_national"
-
-
-# ADR 0016: rules switched off in v1 by the chance-match check. Claims can't expect them.
-DISABLED_RULES_V1 = {MisleadingRule.M6B_STATE_AS_NATIONAL}
-
 # ADR 0012/0017: rules that fire on one dimension, and that dimension. M3-M5 fire on a stated
 # or defaulted value; M2 only on a stated activity measure (STATED_ONLY_RULES).
 DIMENSION_OF_RULE = {
@@ -64,25 +61,7 @@ DIMENSION_OF_RULE = {
     MisleadingRule.M4_SECTOR: "sector",
     MisleadingRule.M5_SEX: "sex",
 }
-DIMENSIONS = ("sex", "sector", "activity_measure", "age_group")
-# Values accepted for an unstated dimension besides the headline default:
-# - activity measure: ps+ss or CWS (ADR 0017);
-# - age group: all ages (report Highlights) or 15+ (press-release headline) (ADR 0018).
-# Unstated sex and sector accept only the headline default.
-SEARCHED_WHEN_UNSTATED: dict[str, set[StrEnum]] = {
-    "activity_measure": {ActivityMeasure.PS_SS, ActivityMeasure.CWS},
-    "age_group": {AgeGroup.ALL_AGES, AgeGroup.AGE_15_PLUS},
-}
 STATED_ONLY_RULES = {MisleadingRule.M2_ACTIVITY_MEASURE}
-
-# The report's headline definition (docs/datasets/plfs.md, "Headline definition"):
-# the framing for any dimension a claim doesn't state (ADR 0012/0016).
-HEADLINE_DEFAULT: dict[str, StrEnum] = {
-    "sex": Sex.PERSON,
-    "sector": Sector.RURAL_URBAN,
-    "activity_measure": ActivityMeasure.PS_SS,
-    "age_group": AgeGroup.ALL_AGES,
-}
 
 
 class Tag(StrEnum):

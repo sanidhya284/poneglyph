@@ -152,3 +152,22 @@ def test_load_place_aliases_from_the_table(geo_engine: Engine) -> None:
     assert aliases["kerala"] == "Kerala"
     assert aliases["all india"] == "All India"
     assert all(alias == alias.casefold().strip() for alias in aliases)
+
+
+@pytest.mark.parametrize(
+    ("text", "comparison"),
+    [
+        ("Synthetic: unemployment in Kerala doubled in 2025.", Comparison.RATIO),
+        ("Synthetic: unemployment in Kerala is twice the 2025 level.", Comparison.RATIO),
+        ("Synthetic: LFPR in Kerala is 3 times lower in 2025.", Comparison.RATIO),
+        ("Synthetic: unemployment in Kerala was 4 points higher in 2025.", Comparison.DIFFERENCE),
+        (
+            "Synthetic: unemployment in Kerala was 2.5 percentage points lower in 2025.",
+            Comparison.DIFFERENCE,
+        ),
+    ],
+)
+def test_ratio_and_difference_are_not_forced_into_above_below(
+    text: str, comparison: Comparison
+) -> None:
+    assert RULES.extract(text).comparison is comparison

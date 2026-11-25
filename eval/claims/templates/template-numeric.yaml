@@ -12,7 +12,7 @@ expected_fields:
   place: TODO               # as written in the claim, or null
   period: TODO              # as written in the claim (quoted), or null
   baseline_period: TODO     # earlier period for change claims, else null
-  comparison: TODO          # equals | above | below | increased | decreased | highest | lowest
+  comparison: TODO          # equals | above | below | increased | decreased | highest | lowest | ratio | difference
   value: TODO               # quoted decimal string, or null
   unit: TODO                # percent | percentage_points | count | other | null
   approximate: TODO         # true if the claim hedges its number (about, nearly...), else false

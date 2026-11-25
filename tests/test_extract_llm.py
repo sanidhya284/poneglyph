@@ -185,4 +185,4 @@ def test_failures_are_recorded_and_replay_the_same_way(
 
 def test_prompt_version_is_pinned() -> None:
     # Changing the prompt must come with a new version (and re-recorded cassettes).
-    assert PROMPT_VERSION == "extract-v1"
+    assert PROMPT_VERSION == "extract-v2"

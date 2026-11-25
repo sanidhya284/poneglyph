@@ -18,9 +18,12 @@ and writes a markdown report with three sections:
 4. Misleading rules M3/M4/M5 firing on *defaulted* dimensions (ADR 0017): same simulated
    claims as section 3, excluding those the activity-measure search makes SUPPORTED.
 5. The same for ADR 0018, where an unstated age group accepts all ages or 15 years and above.
+6. Hedged claims (ADR 0014): false SUPPORTED when a hedged claim's value misses the headline
+   default by more than its hedge band but lands within the band of an accepted alternative,
+   for the chosen band rule min(0.5 pp, 5% of the value) and the other settings measured.
 
 Usage:
-    uv run python scripts/chance_match.py [--tolerance 0.1] [--out PATH]
+    uv run python scripts/chance_match.py [--tolerance 0.1] [--offset-from 0.2] [--out PATH]
     (default --out: docs/datasets/plfs-chance-match.md)
 """
 
@@ -29,6 +32,7 @@ import hashlib
 import itertools
 import json
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -58,9 +62,18 @@ DIMENSION_RULES = {
 }
 THRESHOLD_PERCENT = 20  # ADR 0012/0016: above this, a rule needs an exact match or is disabled
 
-# Wrong-claim offsets in percentage points: +-0.2 to +-2.0 in steps of 0.1. All are beyond
-# the provisional tolerance of 0.1, so a simulated value never matches its own cut.
-OFFSETS = [Decimal(sign * step) / 10 for step in range(2, 21) for sign in (1, -1)]
+
+# Wrong-claim offsets in percentage points: 19 steps of 0.1 starting just beyond the tolerance
+# (at the default tolerance of 0.1: +-0.2 to +-2.0), so a simulated value never matches its
+# own cut. `--offset-from` overrides the start (P16, ADR 0014).
+def make_offsets(start: Decimal) -> list[Decimal]:
+    return [sign * (start + Decimal(step) / 10) for step in range(19) for sign in (1, -1)]
+
+
+OFFSETS = make_offsets(Decimal("0.2"))
+# ADR 0014 hedge band for approximate claims: min(HEDGE_BAND_PP, HEDGE_REL x published value).
+HEDGE_BAND_PP = Decimal("0.5")
+HEDGE_REL = Decimal("0.05")
 MIN_VALUE, MAX_VALUE = Decimal(0), Decimal(100)  # all three indicators are percentages
 
 # Headline default (docs/datasets/plfs.md, "Headline definition"), as API field values.
@@ -372,6 +385,67 @@ def unstated_search(observations: list[Observation], tolerance: Decimal) -> Sear
     return result
 
 
+@dataclass
+class HedgeResult:
+    """Section 6: false SUPPORTED for hedged claims, per band rule."""
+
+    defaults: int = 0
+    trials: dict[str, int] = field(default_factory=Counter)
+    false_supported: dict[str, int] = field(default_factory=Counter)
+
+
+def hedge_rule(value: Decimal) -> Decimal:
+    return min(HEDGE_BAND_PP, HEDGE_REL * abs(value))
+
+
+def capped(pp: str, rel: str) -> Callable[[Decimal], Decimal]:
+    def band(value: Decimal) -> Decimal:
+        return min(Decimal(pp), Decimal(rel) * abs(value))
+
+    return band
+
+
+HEDGE_RULES = {
+    "min(0.5 pp, 5% of the value) (ADR 0014 default)": hedge_rule,
+    # Other settings of the same rule, measured for ADR 0014's choice.
+    "min(0.5 pp, 10% of the value)": capped("0.5", "0.10"),
+    "min(1.0 pp, 5% of the value)": capped("1.0", "0.05"),
+    "min(1.0 pp, 10% of the value) (first proposal)": capped("1.0", "0.10"),
+    "plain ±0.5 pp": capped("0.5", "1000"),
+    "plain ±1.0 pp": capped("1.0", "1000"),
+}
+# Hedged wrong values: 0.1 to 3.0 pp away from the default, in steps of 0.1; offsets inside
+# the default's own band are skipped (those claims are rightly SUPPORTED).
+HEDGE_OFFSETS = [sign * Decimal(step) / 10 for step in range(1, 31) for sign in (1, -1)]
+
+
+def hedge_search(observations: list[Observation]) -> HedgeResult:
+    """Headline-default cuts (core slice, every place), alternatives as accepted by ADR 0018."""
+    index = {(o.indicator, o.key): o.value for o in observations if o.is_core}
+    result = HedgeResult()
+    for indicator, key in list(index):
+        if key != with_dims(key, DEFAULT):
+            continue
+        default_value = index[(indicator, key)]
+        accepted: list[Decimal] = []
+        for measure in ACCEPTED_MEASURES_WHEN_UNSTATED:
+            for age in ACCEPTED_AGES_WHEN_UNSTATED:
+                dims = {"weekly_status": measure, "AgeGroup": age}
+                found = index.get((indicator, with_dims(key, dims)))
+                if found is not None and with_dims(key, dims) != key:
+                    accepted.append(found)
+        result.defaults += 1
+        for name, band in HEDGE_RULES.items():
+            for offset in HEDGE_OFFSETS:
+                v = default_value + offset
+                if not MIN_VALUE <= v <= MAX_VALUE or abs(offset) <= band(default_value):
+                    continue
+                result.trials[name] += 1
+                if any(within(v, a, band(a)) for a in accepted):
+                    result.false_supported[name] += 1
+    return result
+
+
 def outcome(result: TrialResult) -> str:
     """ADR 0016 threshold on the firing share: tolerance, exact only, or disabled."""
     if result.trials == 0:
@@ -402,7 +476,8 @@ def render(observations: list[Observation], tolerance: Decimal) -> str:
     lines = [
         "# PLFS 2025: chance-match rates for the verdict rules (ADR 0012, 0016, 0017, 0018)",
         "",
-        f"Generated by `uv run python scripts/chance_match.py --tolerance {tolerance}` "
+        f"Generated by `uv run python scripts/chance_match.py --tolerance {tolerance} "
+        f"--offset-from {abs(OFFSETS[0])}` "
         f"on {date.today().isoformat()}.",
         "",
         "- **Inputs:** the committed PLFS API JSON files. There is no observations table yet, "
@@ -412,8 +487,8 @@ def render(observations: list[Observation], tolerance: Decimal) -> str:
         lines.append(f"  - {indicator}: `{path}` (sha256 `{sha256(path)}`)")
     lines += [
         f"- **Observations:** {len(observations)} (core slice: {len(core)}).",
-        f"- **Tolerance:** ±{tolerance} percentage points, inclusive. **Provisional:** ADR 0014 "
-        "(verdict tolerance) does not exist yet.",
+        f"- **Tolerance:** ±{tolerance} percentage points, inclusive. ADR 0014 compares this "
+        "report with the others at different tolerances and records the choice.",
         f"- **Simulated wrong claim values:** published value + offset, for offsets {offsets}. "
         "Values outside 0–100 are skipped. Every offset is beyond the tolerance, so a "
         "simulated value never matches the cut it is built from.",
@@ -563,16 +638,44 @@ def render(observations: list[Observation], tolerance: Decimal) -> str:
             f"| {rule} | {fired} ({pct(fired, search.not_supported_18)}) "
             f"| {exact} ({pct(exact, search.not_supported_18)}) | {verdict} |"
         )
-    lines.append("")
+    hedge = hedge_search(observations)
+    lines += [
+        "",
+        "## 6. Hedged claims: false SUPPORTED rate (ADR 0014)",
+        "",
+        'A hedged claim ("about X%") stating no dimension is SUPPORTED if its value is within '
+        "its hedge band of the headline default, or of an alternative an unstated measure or "
+        "age group accepts (ADR 0018). For each headline-default cut (core slice, every place), "
+        "simulated hedged values sit 0.1 to 3.0 pp away from the default, skipping those within "
+        "the default's own band (rightly SUPPORTED). False SUPPORTED: the value lands within the "
+        "band of an accepted alternative instead.",
+        "",
+        "| Hedge band | Trials | False SUPPORTED |",
+        "|---|---|---|",
+    ]
+    for name in HEDGE_RULES:
+        trials = hedge.trials[name]
+        bad = hedge.false_supported[name]
+        lines.append(f"| {name} | {trials} | {bad} ({pct(bad, trials)}) |")
+    lines += ["", f"Headline-default cuts tested: {hedge.defaults}.", ""]
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Chance-match checks for ADR 0012/0016/0017/0018.")
     parser.add_argument("--tolerance", type=Decimal, default=Decimal("0.1"))
+    parser.add_argument(
+        "--offset-from",
+        type=Decimal,
+        default=None,
+        help="first simulated offset (default: tolerance + 0.1)",
+    )
     parser.add_argument("--out", type=Path, default=Path("docs/datasets/plfs-chance-match.md"))
     args = parser.parse_args(argv)
 
+    global OFFSETS
+    start = args.offset_from if args.offset_from is not None else args.tolerance + Decimal("0.1")
+    OFFSETS = make_offsets(start)
     report = render(load_observations(), args.tolerance)
     args.out.write_text(report, encoding="utf-8")
     print(report)
