@@ -11,6 +11,19 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### 2026-11-26 — Hosting decision: share the Dox instance (ADR 0035, Proposed)
+- **What I read** (read-only; no infra changes):
+  - AWS Billing and EC2 in the console;
+  - the AWS Price List files for Sydney (EC2 `index.csv` Version 20261124231417; VPC `index.json` Version 20261125055256);
+  - `free -m`, `docker stats --no-stream`, `docker ps` and `df -h /` on the Dox server.
+  All the figures are in ADR 0035.
+- **What decided it:** the project's $35 monthly spend limit, which counts gross charges before credits and pauses the whole project when reached. A second t3.small (~$49.68/month) or a t3.medium (~$44.11) would cross it and pause Dox too. Sharing Dox's t3.small adds $0 (12 G disk free; ~300 MB of Poneglyph against 845 MB available).
+- **Hostname:** `poneglyph.dox-chat.in` (CNAME to `dox-chat.in`, TLS by Dox's Caddy). This closes ADR 0008's open hostname question.
+- **Accepted on paper:** the limits add up to more than the RAM (Dox 1,504 MiB + Poneglyph 576 MiB vs 1,905 MB); actual use is about 811 MB.
+- **The 7 Apr 2027 cliff:** both Dox and Poneglyph stop when the free plan ends, unless the account is upgraded. Decide by early March 2027.
+- **Runbook:** the BigRock DNS record with `dig` checks, and the Dox Caddy safety steps (backup, `caddy validate`, `caddy reload` never restart, one-command rollback, checks afterwards, done when Dox is quiet).
+- **Learned:**
+
 ### 2026-11-26 — Fix: the dev api container loads .env
 - **Problem (found in P21's manual check):** `/check` in the dev container returned 500 `LLMConfigError: LLM_MODEL is not set in .env`. The compose file passed only `DATABASE_URL` to the api service.
 - **Fix** (`docker-compose.yml`):
