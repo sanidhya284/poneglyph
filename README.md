@@ -158,6 +158,22 @@ refuses up front if the run's estimate could pass today's neuron cap (`--cap-ove
 deliberate one-off). The estimate is the recorded p95 × 1.5 once 10 calls of that kind are in
 the ledger, else the worst case (ADR 0032); the per-call budget guard stays worst-case.
 
+## CI
+
+`.github/workflows/ci.yml` (ADR 0033) runs on every pull request, with no secrets and no network,
+against a `pgvector/pgvector:pg16` service container: `uv sync --locked`, `make lint`,
+`alembic upgrade head` from empty, `make doctor` in CI mode (`DOCTOR_ARGS=--ci`: no Docker
+Desktop, compose or `.env` checks), `make validate-claims`, `make test` and
+`make verdict-coverage`.
+
+`make test` includes the eval gate (`tests/test_eval_gate.py`). It replays the synthetic eval
+set, and the smoke set once `eval/claims/smoke.txt` lists ids, through the full pipeline on the
+committed PLFS fixtures. It fails on any flip against `eval/baselines/<set>.json`: a change in a
+claim's outcome, reason, misleading rule or citation correctness, or a claim added or removed.
+It runs under the test suite's socket block, so a live call fails it. To accept a deliberate
+change, run `make eval-baseline` and commit the baseline with a reason. Smoke claims may only cite
+places that are in the fixtures; `scripts/make_test_fixtures.py` adds them.
+
 ## Decisions
 
 Design decisions are recorded as ADRs: [docs/decisions/README.md](docs/decisions/README.md).

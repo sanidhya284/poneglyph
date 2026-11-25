@@ -65,6 +65,9 @@ poneglyph check "<claim>"  # the /check pipeline from the command line (replay; 
 make eval-smoke  # the claims in eval/claims/smoke.txt, replayed, no network
 make eval        # dev split through the full pipeline (replay; ARGS="--record" = live, neuron pre-flight)
 make eval-synthetic  # synthetic eval set (reports only in eval/reports/synthetic/)
+make eval-gate   # replayed eval vs eval/baselines; fails on any flip (CI; also in make test)
+make eval-baseline  # rewrite eval/baselines (commit with a reason)
+make doctor DOCTOR_ARGS=--ci  # CI mode: no Docker Desktop / compose / .env checks
 
 ## How to work
 - Before writing code for a non-trivial change, state the plan and the files

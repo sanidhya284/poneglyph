@@ -1,0 +1,74 @@
+# CI on pull requests (P20, ADR 0033). No secrets and no network: every LLM call is replayed
+# from committed cassettes, and the autouse socket block in tests/conftest.py fails any test
+# that tries to reach off this machine.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        # The same image as docker-compose.yml. A throwaway password: this container exists
+        # only for the length of the job and is reachable only from the runner.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: poneglyph
+          POSTGRES_PASSWORD: poneglyph
+          POSTGRES_DB: poneglyph
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U poneglyph -d poneglyph"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://poneglyph:poneglyph@localhost:5432/poneglyph
+      PONEGLYPH_ENV: ci
+      LLM_MODE: replay
+      LLM_PROVIDER: cloudflare
+      LLM_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      DOCTOR_ARGS: --ci
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      - name: uv sync (locked)
+        run: uv sync --locked
+
+      - name: Lint (ruff check, ruff format --check, mypy strict)
+        run: make lint
+
+      - name: Migrations from empty (alembic upgrade head on the service database)
+        run: uv run alembic upgrade head
+
+      - name: Doctor (CI mode)
+        run: make doctor
+
+      - name: Validate claim files and the smoke list
+        run: make validate-claims
+
+      # pytest recreates and migrates its own test database per test, ingests the committed
+      # PLFS fixtures, and runs the eval gate (synthetic + smoke replayed vs eval/baselines).
+      - name: pytest (incl. PLFS fixture ingest and the eval flip gate)
+        run: make test
+
+      - name: Verdict engine coverage (fails below 95%)
+        run: make verdict-coverage
+
+      # Later (P19): the test-split lock check, once eval/claims/test exists.

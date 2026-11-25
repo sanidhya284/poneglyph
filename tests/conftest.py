@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy import Engine
 
 from poneglyph.config import Settings, get_settings
 from poneglyph.ingest.plfs_files import PlfsApiFiles
@@ -95,3 +96,39 @@ def plfs_raw_files() -> PlfsApiFiles:
     if missing:
         pytest.fail(f"full PLFS files missing from data/raw: {missing} (download them first)")
     return files
+
+
+# Where each fixture file's real counterpart lives (data/raw/manifest.json). Citation checks
+# compare source paths, so fixture sources carry the paths of the files they stand in for.
+FIXTURE_RAW_PATHS = {
+    "LFPR": "data/raw/plfs/plfs_2025_annual_lfpr.json",
+    "WPR": "data/raw/plfs/plfs_2025_annual_wpr.json",
+    "UR": "data/raw/plfs/plfs_2025_annual_ur.json",
+}
+
+
+@pytest.fixture
+def eval_engine(migrated_db_url: str, plfs_fixture_files: PlfsApiFiles) -> Iterator[Engine]:
+    """A migrated test DB loaded the way `make ingest` loads it, from the committed fixtures:
+    geographies, indicator aliases, PLFS rows and approved synonyms. Used by the eval harness
+    tests and the eval gate (P20)."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from poneglyph.ingest.approved_synonyms import load_approved_synonyms
+    from poneglyph.ingest.geographies import load_geographies
+    from poneglyph.ingest.indicator_aliases import load_indicator_aliases
+    from poneglyph.ingest.plfs import ingest_plfs
+    from tests.test_plfs_ingest import add_sources
+
+    engine = create_engine(migrated_db_url)
+    with Session(engine) as session, session.begin():
+        load_geographies(session, plfs_fixture_files)
+        load_indicator_aliases(session)
+        sources = add_sources(session)
+        for indicator, source in sources.items():
+            source.raw_path = FIXTURE_RAW_PATHS[indicator.value]
+        ingest_plfs(session, plfs_fixture_files, sources)
+        load_approved_synonyms(session)
+    yield engine
+    engine.dispose()

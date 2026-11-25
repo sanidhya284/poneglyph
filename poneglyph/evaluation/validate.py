@@ -8,7 +8,8 @@ test files are never modified). Beyond the model in claim_file.py it checks that
   - no value is still the template placeholder "TODO",
   - the id equals the file name (without extension) and has its folder's prefix
     (dev-, test-, syn- for synthetic-eval),
-  - every id in eval/claims/smoke.txt is an existing dev claim,
+  - every id in eval/claims/smoke.txt is an existing dev claim, and every place in its
+    expected_evidence is in the committed PLFS fixtures (CI replays smoke on them, P20),
   - ids are unique across all files,
   - each expected_evidence source is a path listed in data/raw/manifest.json.
 Prints one line per error and a summary. Exit code 0 if no errors, else 1.
@@ -28,6 +29,8 @@ SPLITS = ("dev", "test", "synthetic-eval")
 ID_PREFIX = {"dev": "dev-", "test": "test-", "synthetic-eval": "syn-"}
 SMOKE_LIST = "smoke.txt"
 DEFAULT_MANIFEST = Path("data/raw/manifest.json")
+# CI has only the committed fixtures, so smoke claims may only cite places they contain.
+FIXTURE_UR_FILE = Path("tests/fixtures/plfs/plfs_2025_annual_ur.json")
 
 
 def load_manifest_paths(manifest: Path) -> set[str]:
@@ -125,6 +128,7 @@ def validate_claims_dir(claims_dir: Path, manifest: Path) -> tuple[int, list[str
         else:
             first_file_for_id[claim.id] = path
     errors.extend(smoke_list_errors(claims_dir))
+    errors.extend(smoke_place_errors(claims_dir, FIXTURE_UR_FILE))
     return len(files), errors
 
 
@@ -155,6 +159,42 @@ def smoke_list_errors(claims_dir: Path) -> list[str]:
         elif not any((dev / f"{claim_id}{ext}").is_file() for ext in (".yaml", ".yml")):
             errors.append(f"{SMOKE_LIST}: '{claim_id}' has no file in {dev}")
     return errors
+
+
+def smoke_evidence_places(claims_dir: Path) -> dict[str, set[str]]:
+    """Each smoke claim's expected_evidence places (claims that don't parse are skipped;
+    validate_file reports those)."""
+    places: dict[str, set[str]] = {}
+    for claim_id in read_smoke_list(claims_dir):
+        path = claims_dir / "dev" / f"{claim_id}.yaml"
+        if not path.is_file():
+            continue
+        try:
+            claim = ClaimFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        except (yaml.YAMLError, ValidationError):
+            continue
+        places[claim_id] = {evidence.place for evidence in claim.expected_evidence}
+    return places
+
+
+def fixture_states(fixture_file: Path) -> set[str]:
+    """The `state` values present in a PLFS fixture file."""
+    document = json.loads(fixture_file.read_text(encoding="utf-8"))
+    return {str(record["state"]) for record in document["data"]}
+
+
+def smoke_place_errors(claims_dir: Path, fixture_file: Path) -> list[str]:
+    """Every smoke claim's evidence place must be in the committed fixtures."""
+    places = smoke_evidence_places(claims_dir)
+    if not places:
+        return []
+    states = fixture_states(fixture_file)
+    return [
+        f"{SMOKE_LIST}: '{claim_id}' cites '{place}', which is not in the PLFS fixtures; "
+        "rerun `uv run python scripts/make_test_fixtures.py` (needs data/raw)"
+        for claim_id, claim_places in sorted(places.items())
+        for place in sorted(claim_places - states)
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:

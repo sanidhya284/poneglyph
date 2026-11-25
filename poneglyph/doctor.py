@@ -8,11 +8,18 @@ of connection errors). Each failure prints exactly one `fix:` line.
   4. The dev database is at the Alembic head (skipped with --skip-migration-check, which
      `make migrate` uses because its job is to get there).
 
-Usage: python -m poneglyph.doctor [--skip-migration-check]
+With --ci (GitHub Actions, ADR 0033) there is no Docker Desktop, compose container or .env
+file: the database is the workflow's postgres service. Checks 1-3 become:
+  1. PONEGLYPH_ENV is set in the environment.
+  2. DATABASE_URL answers `SELECT 1`.
+and check 4 runs as usual.
+
+Usage: python -m poneglyph.doctor [--skip-migration-check] [--ci]
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from collections.abc import Callable
@@ -95,6 +102,29 @@ def check_env(read_env: Callable[[], str | None]) -> CheckResult:
     )
 
 
+def check_env_var(environ: dict[str, str]) -> CheckResult:
+    """CI mode: PONEGLYPH_ENV comes from the workflow's env, not a .env file."""
+    if environ.get("PONEGLYPH_ENV", "").strip():
+        return CheckResult(True, "PONEGLYPH_ENV is set in the environment")
+    return CheckResult(
+        False,
+        "PONEGLYPH_ENV is not set in the environment",
+        "Set PONEGLYPH_ENV in the workflow's env (.github/workflows/ci.yml).",
+    )
+
+
+def check_db_reachable(ping: Callable[[], None]) -> CheckResult:
+    """CI mode: the database answers a trivial query."""
+    try:
+        ping()
+    except Exception as exc:  # noqa: BLE001 - any connection problem gets the same fix line
+        return CheckResult(False, f"cannot reach the database ({type(exc).__name__})", CI_DB_FIX)
+    return CheckResult(True, "database answers SELECT 1")
+
+
+CI_DB_FIX = "Check the workflow's postgres service and DATABASE_URL (.github/workflows/ci.yml)."
+
+
 def check_migration(
     current_revision: Callable[[], str | None], head_revision: Callable[[], str]
 ) -> CheckResult:
@@ -134,6 +164,20 @@ def database_revision() -> str | None:
         engine.dispose()
 
 
+def ping_database() -> None:
+    """SELECT 1 on DATABASE_URL."""
+    from sqlalchemy import create_engine, text
+
+    from poneglyph.config import get_settings
+
+    engine = create_engine(get_settings().database_url, connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    finally:
+        engine.dispose()
+
+
 def alembic_head() -> str:
     from alembic.config import Config
     from alembic.script import ScriptDirectory
@@ -158,12 +202,22 @@ def run_checks(checks: list[Callable[[], CheckResult]]) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check the local setup.")
     parser.add_argument("--skip-migration-check", action="store_true")
+    parser.add_argument(
+        "--ci", action="store_true", help="CI: no Docker Desktop, compose or .env checks"
+    )
     args = parser.parse_args(argv)
-    checks: list[Callable[[], CheckResult]] = [
-        lambda: check_docker(run_command),
-        lambda: check_db(run_command),
-        lambda: check_env(read_env_file),
-    ]
+    checks: list[Callable[[], CheckResult]]
+    if args.ci:
+        checks = [
+            lambda: check_env_var(dict(os.environ)),
+            lambda: check_db_reachable(ping_database),
+        ]
+    else:
+        checks = [
+            lambda: check_docker(run_command),
+            lambda: check_db(run_command),
+            lambda: check_env(read_env_file),
+        ]
     if not args.skip_migration_check:
         checks.append(lambda: check_migration(database_revision, alembic_head))
     return run_checks(checks)

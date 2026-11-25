@@ -36,3 +36,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0030 | [Explanations from canonical values only; LLM only for verdicts with rows; a response cache in the database](0030-explanations-and-check-endpoint.md) | Accepted | 2026-11-25 | P17 |
 | 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032 | 2026-11-25 | P18 |
 | 0032 | [The record pre-flight estimates from recorded calls when there are enough](0032-preflight-estimate-from-recorded-calls.md) | Accepted | 2026-11-25 | P18 follow-up |
+| 0033 | [CI on pull requests, with a replayed eval flip gate](0033-ci-eval-flip-gate.md) | Accepted | 2026-11-25 | P20 |
