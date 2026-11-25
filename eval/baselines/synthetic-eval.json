@@ -41,7 +41,7 @@
   "extractor": "llm",
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "prompt_versions": {
-    "explain": "explain-v1",
+    "explain": "explain-v2",
     "extract": "extract-v2"
   },
   "provider": "cloudflare"
