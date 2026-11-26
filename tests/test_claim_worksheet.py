@@ -1,5 +1,11 @@
-"""The claim worksheet builder (scripts/build_claim_worksheet.py): its value pickers, and the
-committed worksheet files. Pure; no database or PDF."""
+"""The claim worksheet builder (scripts/build_claim_worksheet.py).
+
+- spec_label(): the ADR rules (0012, 0014, 0016, 0017, 0018, 0029), implemented in the script
+  independently of poneglyph/verdict, checked here on a hand-made store;
+- the committed worksheet files: 22 slots, spec labels, PDF-checked values, a neutral ChatGPT
+  file, and a disagreements file.
+No database or PDF is needed.
+"""
 
 import importlib.util
 import re
@@ -7,16 +13,17 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
+from typing import Any
+
+import pytest
 
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Indicator, Sector, Sex
-from poneglyph.verdict.tolerance import ToleranceConfig
-from poneglyph.verdict.types import Row
+from poneglyph.extract.claim import Comparison, Unit
+from poneglyph.verdict.types import MisleadingRule, Outcome, Row
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "build_claim_worksheet.py"
-WORKSHEET = REPO / "eval" / "claims" / "worksheet.md"
-CHATGPT = REPO / "eval" / "claims" / "worksheet-for-chatgpt.txt"
-TOLERANCE = ToleranceConfig()
+CLAIMS = REPO / "eval" / "claims"
 
 
 def load_script() -> ModuleType:
@@ -27,100 +34,228 @@ def load_script() -> ModuleType:
     return module
 
 
-worksheet = load_script()
+ws = load_script()
+BANDS = ws.SpecBands(Decimal("0.5"), Decimal("0.3"))
+PS, CWS = ActivityMeasure.PS_SS, ActivityMeasure.CWS
+ALL, P15, Y29, Y59 = AgeGroup.ALL_AGES, AgeGroup.AGE_15_PLUS, AgeGroup.AGE_15_29, AgeGroup.AGE_15_59
+PERSON, FEMALE, MALE = Sex.PERSON, Sex.FEMALE, Sex.MALE
+RU, URBAN, RURAL = Sector.RURAL_URBAN, Sector.URBAN, Sector.RURAL
 
 
-def row(value: str, age: AgeGroup = AgeGroup.ALL_AGES) -> Row:
+def row(
+    geo: int, value: str, measure: Any = PS, age: Any = ALL, sex: Any = PERSON, sector: Any = RU
+) -> Row:
     return Row(
         indicator=Indicator.UR,
-        geography_id=1,
-        geography_name="Placeholder State",
-        geography_level="state",
+        geography_id=geo,
+        geography_name="All India" if geo == 1 else "State A",
+        geography_level="national" if geo == 1 else "state",
         period_start=date(2025, 1, 1),
         period_end=date(2025, 12, 31),
         period_label="January–December 2025",
-        activity_measure=ActivityMeasure.PS_SS,
+        activity_measure=measure,
         age_group=age,
-        sex=Sex.PERSON,
-        sector=Sector.RURAL_URBAN,
+        sex=sex,
+        sector=sector,
         breakdown_type=None,
         breakdown_value=None,
         value=Decimal(value),
     )
 
 
-# --- the pickers ------------------------------------------------------------------------
+# State A: F = 5.0; every other cut is far enough apart that one test hits one rule.
+ROWS = [
+    row(2, "5.0"),
+    row(2, "5.6", age=P15),
+    row(2, "7.0", measure=CWS),
+    row(2, "7.4", measure=CWS, age=P15),
+    row(2, "12.0", age=Y29),
+    row(2, "6.1", age=Y59),
+    row(2, "8.0", sector=URBAN),
+    row(2, "3.9", sector=RURAL),
+    row(2, "4.4", sex=FEMALE),
+    row(2, "5.3", sex=MALE),
+    row(2, "2.2", sex=FEMALE, sector=RURAL),
+    row(2, "9.1", sex=MALE, sector=URBAN),
+    row(1, "3.1"),
+]
+STORE = ws.Store(
+    {Indicator.UR: ROWS, Indicator.LFPR: [], Indicator.WPR: []},
+    [ws.Place(1, "All India", "national"), ws.Place(2, "State A", "state")],
+)
 
 
-def test_rounded_claim_is_visible_and_within_the_band() -> None:
-    assert worksheet.rounded_claim(Decimal("45.7"), TOLERANCE) == Decimal(46)
-    assert worksheet.rounded_claim(Decimal("45.3"), TOLERANCE) == Decimal(45)
-    assert worksheet.rounded_claim(Decimal("45.9"), TOLERANCE) is None  # too close to look rounded
+def label(value: str, unit: Any = Unit.PERCENT, **stated: Any) -> Any:
+    claim = ws.SpecClaim(
+        Indicator.UR, "State A", "2025", Decimal(value), unit, Comparison.EQUALS, stated=stated
+    )
+    return ws.spec_label(claim, STORE, BANDS)
 
 
-def test_contradicted_value_is_clear_of_every_band() -> None:
-    accepted = [row("10.0"), row("10.4", AgeGroup.AGE_15_PLUS)]
-    near = [row("25.0", AgeGroup.AGE_15_29)]
-    # Inside the SUPPORTED band of an accepted row, or the misleading band of a neighbour: no.
-    assert not worksheet.clear_of_bands(Decimal("10.0"), accepted, near, TOLERANCE)
-    assert not worksheet.clear_of_bands(Decimal("10.4"), accepted, near, TOLERANCE)
-    assert not worksheet.clear_of_bands(Decimal("25.0"), accepted, near, TOLERANCE)
-    assert not worksheet.clear_of_bands(Decimal("25"), accepted, near, TOLERANCE)  # ±0.3 band
-    assert worksheet.clear_of_bands(Decimal("12.0"), accepted, near, TOLERANCE)
-    assert worksheet.clear_of_bands(Decimal("25.2"), accepted, near, TOLERANCE)  # ±0.05 band
+# --- spec_label: the ADR rules ----------------------------------------------------------
+
+
+def test_half_unit_and_caps_follow_adr_0029() -> None:
+    assert ws.half_unit(Decimal("7")) == Decimal("0.5")
+    assert ws.half_unit(Decimal("7.3")) == Decimal("0.05")
+    assert ws.supported_width(Decimal("7"), BANDS) == Decimal("0.5")
+    assert ws.misleading_width(Decimal("7"), BANDS) == Decimal("0.3")
+
+
+@pytest.mark.parametrize(
+    ("value", "stated", "outcome", "rule"),
+    [
+        # ADR 0012 step 3a: F, with the SUPPORTED band (an integer claim covers ±0.5).
+        ("5.0", {}, Outcome.SUPPORTED, None),
+        ("5", {}, Outcome.SUPPORTED, None),
+        # ADR 0018: an unstated age accepts 15+; ADR 0017: an unstated measure accepts CWS.
+        ("5.6", {}, Outcome.SUPPORTED, None),
+        ("7.0", {}, Outcome.SUPPORTED, None),
+        ("7.4", {}, Outcome.SUPPORTED, None),
+        # A stated age doesn't accept 15+: it's a neighbour (M3).
+        (
+            "5.6",
+            {"age_group": ALL},
+            Outcome.MISLEADING_WITHOUT_CONTEXT,
+            MisleadingRule.M3_AGE_GROUP,
+        ),
+        # M2 only for a stated measure (ADR 0012 rule 2, ADR 0017).
+        (
+            "7.0",
+            {"activity_measure": PS},
+            Outcome.MISLEADING_WITHOUT_CONTEXT,
+            MisleadingRule.M2_ACTIVITY_MEASURE,
+        ),
+        # M3 on a defaulted age, but not on all ages/15+ (ADR 0017, 0018).
+        ("12.0", {}, Outcome.MISLEADING_WITHOUT_CONTEXT, MisleadingRule.M3_AGE_GROUP),
+        ("6.1", {}, Outcome.MISLEADING_WITHOUT_CONTEXT, MisleadingRule.M3_AGE_GROUP),
+        # M4 / M5 on defaulted sector / sex (ADR 0017).
+        ("8.0", {}, Outcome.MISLEADING_WITHOUT_CONTEXT, MisleadingRule.M4_SECTOR),
+        ("4.4", {}, Outcome.MISLEADING_WITHOUT_CONTEXT, MisleadingRule.M5_SEX),
+        # M6a: a State/UT claim with the All India value.
+        ("3.1", {}, Outcome.MISLEADING_WITHOUT_CONTEXT, MisleadingRule.M6A_NATIONAL_AS_STATE),
+        # Nothing matches: CONTRADICTED (ADR 0012 step 5).
+        ("9.9", {}, Outcome.CONTRADICTED, None),
+        # Two stated dimensions off: CONTRADICTED, never MISLEADING (ADR 0012).
+        ("9.1", {"sex": FEMALE, "sector": RURAL}, Outcome.CONTRADICTED, None),
+    ],
+)
+def test_spec_label(value: str, stated: dict[str, Any], outcome: Outcome, rule: Any) -> None:
+    result = label(value, **stated)
+    assert (result.outcome, result.rule) == (outcome, rule), result.citation
+    assert "ADR" in result.citation
+
+
+def test_misleading_band_is_capped_at_0_3() -> None:
+    # "8" against the urban 8.0 is within ±0.3; "7.6" (±0.05) and "8.4" (±0.05) are not.
+    assert label("8").rule is MisleadingRule.M4_SECTOR
+    assert label("7.6").outcome is Outcome.CONTRADICTED
+
+
+def test_units_and_missing_framing_row() -> None:
+    assert label("9.9", unit=Unit.OTHER).outcome is Outcome.CONTRADICTED  # ADR 0014 unit_mix
+    assert label("9.9", unit=Unit.COUNT).outcome is Outcome.NOT_VERIFIABLE  # ADR 0014 count
+    # A blank cell (no State A rural-male row... use a cut that isn't stored): F missing.
+    missing = label("5.0", sex=MALE, sector=RURAL, age_group=Y29)
+    assert missing.outcome is Outcome.NOT_VERIFIABLE and "F does not exist" in missing.citation
+
+
+def test_a_change_with_an_unstored_baseline_is_not_verifiable() -> None:
+    claim = ws.SpecClaim(
+        Indicator.UR,
+        "State A",
+        "2025",
+        Decimal("5.0"),
+        Unit.PERCENT,
+        Comparison.INCREASED,
+        baseline_period="2024",
+    )
+    assert ws.spec_label(claim, STORE, BANDS).outcome is Outcome.NOT_VERIFIABLE
+
+
+def test_scope_and_clarification_come_first() -> None:
+    none = ws.SpecClaim(None, None, None, None, None, None, out_of_scope=True)
+    assert ws.spec_label(none, STORE, BANDS).outcome is Outcome.OUT_OF_SCOPE
+    vague = ws.SpecClaim(None, None, None, None, None, None, needs_clarification=True)
+    assert ws.spec_label(vague, STORE, BANDS).outcome is Outcome.NEEDS_CLARIFICATION
+    health = ws.SpecClaim(None, "State A", "2025", None, None, None)
+    assert ws.spec_label(health, STORE, BANDS).outcome is Outcome.NOT_VERIFIABLE
+
+
+def test_the_labeler_never_calls_the_engine() -> None:
+    """Labels come from the ADRs: the only engine import is decide(), used to report."""
+    source = SCRIPT.read_text(encoding="utf-8")
+    spec_part = source.split("def spec_label(", 1)[1].split("\n# ====", 1)[0]
+    assert "decide(" not in spec_part
+    assert "poneglyph.verdict.framing" not in source and "poneglyph.verdict.tolerance" not in source
+
+
+# --- the value pickers ------------------------------------------------------------------
+
+
+def test_whole_number_rounds_halves_up() -> None:
+    assert ws.whole_number(Decimal("45.7")) == Decimal(46)
+    assert ws.whole_number(Decimal("45.5")) == Decimal(46)
+    assert ws.whole_number(Decimal("45.4")) == Decimal(45)
 
 
 def test_contradicted_candidates_are_whole_points_away() -> None:
-    candidates = worksheet.contradicted_candidates(Decimal("3.1"))
+    candidates = ws.contradicted_candidates(Decimal("3.1"))
     assert candidates[:3] == [Decimal("5.1"), Decimal("1.1"), Decimal("6.1")]
     assert all(abs(c - Decimal("3.1")) >= 2 and Decimal(0) < c < Decimal(100) for c in candidates)
 
 
 def test_chatgpt_lines_are_checked_for_verdict_words() -> None:
-    assert worksheet.chatgpt_line_is_neutral("C01 | facts: unemployment rate; place: Kerala")
-    assert not worksheet.chatgpt_line_is_neutral("C01 | this one is MISLEADING")
+    assert ws.chatgpt_line_is_neutral("C01 | facts: unemployment rate; place: Kerala")
+    assert not ws.chatgpt_line_is_neutral("C01 | this one is MISLEADING")
 
 
 # --- the committed files ----------------------------------------------------------------
 
 
-def slot_rows() -> list[str]:
-    lines = WORKSHEET.read_text(encoding="utf-8").splitlines()
-    return [line for line in lines if re.match(r"^\| [A-Z_]+(-\d)? \|", line)]
+def slot_rows() -> list[list[str]]:
+    lines = (CLAIMS / "worksheet.md").read_text(encoding="utf-8").splitlines()
+    return [line.split(" | ") for line in lines if re.match(r"^\| [A-Z_]+(-\d)? \|", line)]
 
 
 def test_worksheet_has_the_22_slots_in_guide_proportions() -> None:
-    slots = [line.split(" | ")[0].removeprefix("| ") for line in slot_rows()]
-    assert len(slots) == 22
+    rows = slot_rows()
+    assert len(rows) == 22
+    labels = [cells[1] for cells in rows]
     counts = {
-        prefix: sum(s.startswith(prefix) for s in slots)
-        for prefix in ("SUPPORTED", "CONTRADICTED", "MISLEADING", "NOT_VERIFIABLE")
+        name: sum(lab.startswith(name) for lab in labels)
+        for name in ("SUPPORTED", "CONTRADICTED", "MISLEADING", "NOT_VERIFIABLE")
     }
     assert counts == {"SUPPORTED": 8, "CONTRADICTED": 5, "MISLEADING": 3, "NOT_VERIFIABLE": 4}
-    assert "OUT_OF_SCOPE" in slots and "NEEDS_CLARIFICATION" in slots
-
-
-def test_every_slot_got_its_expected_verdict_from_decide() -> None:
-    for line in slot_rows():
-        cells = line.split(" | ")
-        expected, got = cells[1], cells[8]
-        outcome = expected.split(" ")[0]
-        assert got.startswith(f"decide(): {outcome}/"), line[:80]
-        if "(" in expected:  # a misleading rule
-            assert got.endswith(expected.split("(")[1].rstrip(")")), line[:80]
+    for cells in rows:  # each slot's spec label is its slot's verdict, cited from an ADR
+        slot, spec, citation = cells[0].removeprefix("| "), cells[1], cells[2]
+        assert spec.startswith(
+            slot.rsplit("-", 1)[0].replace("MISLEADING", "MISLEADING_WITHOUT_CONTEXT")
+        )
+        assert "ADR" in citation
 
 
 def test_every_value_used_was_reread_from_the_pdf() -> None:
-    for line in slot_rows():
-        sources = line.split(" | ")[9]
+    for cells in slot_rows():
+        sources = cells[9]
         if sources.startswith("none"):
             continue
         for source in sources.split("<br>"):
             assert "PDF ✓" in source, source
 
 
+def test_disagreements_file_matches_the_worksheet() -> None:
+    text = (CLAIMS / "worksheet-disagreements.md").read_text(encoding="utf-8")
+    disagreeing = [cells[0].removeprefix("| ") for cells in slot_rows() if "DISAGREES" in cells[10]]
+    if disagreeing:
+        assert all(f"| {slot} |" in text for slot in disagreeing)
+    else:
+        assert "None: decide() agreed with the spec label on all 22 slots." in text
+
+
 def test_chatgpt_file_has_22_neutral_lines() -> None:
-    lines = [line for line in CHATGPT.read_text(encoding="utf-8").splitlines() if line[:1] == "C"]
+    text = (CLAIMS / "worksheet-for-chatgpt.txt").read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if line[:1] == "C"]
     assert len(lines) == 22
-    assert all(worksheet.chatgpt_line_is_neutral(line) for line in lines)
-    assert not any("Table" in line or "PDF" in line for line in lines)
+    assert all(ws.chatgpt_line_is_neutral(line) for line in lines)
+    assert not any("Table" in line or "PDF" in line or "ADR" in line for line in lines)

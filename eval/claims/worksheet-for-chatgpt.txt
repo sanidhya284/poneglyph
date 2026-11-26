@@ -15,7 +15,7 @@ C09 | facts: indicator: labour force participation rate; place: Odisha; period: 
 C10 | facts: indicator: unemployment rate; place: All India; period: 2025; state: usual status (ps+ss) | value: 3.2 percent | unit: percent | leave unstated: sex, sector, age group
 C11 | facts: indicator: unemployment rate; place: Haryana; period: 2025 | value: 57 per thousand | unit: per thousand | leave unstated: sex, sector, activity measure, age group
 C12 | facts: indicator: worker population ratio; place: Bihar; period: 2025; state: male, rural | value: 8.5 percent | unit: percent | leave unstated: activity measure, age group
-C13 | facts: indicator: labour force participation rate; place: All India; period: 2025 | value: 58.7 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C13 | facts: indicator: labour force participation rate; place: All India; period: 2025 | value: 44.6 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
 C14 | facts: indicator: unemployment rate; place: Uttarakhand; period: 2025 | value: 13.9 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
 C15 | facts: indicator: unemployment rate; place: Karnataka; period: 2025; state: usual status (ps+ss) | value: 3.0 percent | unit: percent | leave unstated: sex, sector, age group
 C16 | facts: indicator: labour force participation rate; place: Maharashtra; period: 2025 | value: 42.1 percent | unit: percent | leave unstated: sex, sector, activity measure, age group

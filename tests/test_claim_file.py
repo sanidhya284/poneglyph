@@ -117,6 +117,7 @@ def test_value_is_parsed_as_decimal_from_quoted_string(tmp_path: Path) -> None:
         (lambda c: c["expected_fields"].update(out_of_scope=True), "out_of_scope"),
         (lambda c: c.pop("phrasing"), "phrasing"),
         (lambda c: c.update(phrasing="ai"), "phrasing"),
+        (lambda c: c.update(constructed="chatgpt"), "constructed"),
     ],
 )
 def test_invalid_claims_fail(tmp_path: Path, change: Any, expected_message: str) -> None:
@@ -467,3 +468,13 @@ def test_smoke_claims_may_only_cite_fixture_places(tmp_path: Path) -> None:
     (tmp_path / "smoke.txt").write_text("dev-0001\ndev-0002\n", encoding="utf-8")
     [error] = smoke_place_errors(tmp_path, fixture)
     assert "'dev-0002' cites 'Kerala'" in error and "make_test_fixtures.py" in error
+
+
+@pytest.mark.parametrize("constructed", ["worksheet", "hand_written", "friend_written", None])
+def test_constructed_says_how_the_claim_was_made(tmp_path: Path, constructed: str | None) -> None:
+    """Optional, so earlier files stay valid; reports can split worksheet-built claims from
+    hand-written and friend-written ones."""
+    claim = valid_claim()
+    if constructed is not None:
+        claim["constructed"] = constructed
+    assert errors_for(tmp_path, claim, f"{claim['id']}.yaml") == []
