@@ -20,6 +20,7 @@ def result(
     latency: int = 100,
     rule: tuple[str | None, str | None] = (None, None),
     source: str = "llm",
+    constructed: str = "unspecified",
 ) -> ClaimResult:
     return ClaimResult(
         id="x",
@@ -37,6 +38,7 @@ def result(
         tokens_out=5,
         neurons=Decimal("10.5"),
         cost_usd=Decimal(0),
+        constructed=constructed,
     )
 
 
@@ -64,9 +66,17 @@ def test_per_class_has_raw_counts_and_na_for_zero_division() -> None:
     assert classes["OUT_OF_SCOPE"]["precision"] == "n/a"
 
 
+CONSTRUCTED_GROUPS = {
+    "constructed: worksheet",
+    "constructed: hand_written",
+    "constructed: friend_written",
+    "constructed: unspecified",
+}
+
+
 def test_every_metric_is_split_by_phrasing() -> None:
     metrics = all_metrics(RESULTS)
-    assert set(metrics) == {"overall", "human", "llm_assisted"}
+    assert set(metrics) == {"overall", "human", "llm_assisted"} | CONSTRUCTED_GROUPS
     assert metrics["overall"]["n"] == 6
     assert metrics["human"]["n"] == 3 and metrics["llm_assisted"]["n"] == 3
     assert metrics["human"]["verdict_accuracy"] == {"correct": 3, "n": 3, "accuracy": "1.0000"}
@@ -93,3 +103,26 @@ def test_percentile_is_nearest_rank() -> None:
 
 def test_ratio_formatting() -> None:
     assert ratio(1, 3) == "0.3333" and ratio(0, 0) == "n/a"
+
+
+def test_every_metric_is_split_by_constructed() -> None:
+    """Worksheet-built, hand-written and friend-written claims are reported apart; a claim
+    file without `constructed` counts as unspecified."""
+    results = [
+        result(S, S, citation=True, constructed="worksheet"),
+        result(S, C, citation=False, constructed="worksheet"),
+        result(N, N, constructed="friend_written"),
+        result(C, C, citation=True),  # no constructed field
+    ]
+    metrics = all_metrics(results)
+    assert metrics["constructed: worksheet"]["verdict_accuracy"] == {
+        "correct": 1,
+        "n": 2,
+        "accuracy": "0.5000",
+    }
+    assert metrics["constructed: friend_written"]["n"] == 1
+    assert metrics["constructed: hand_written"]["n"] == 0
+    assert metrics["constructed: unspecified"]["n"] == 1
+    # every group has every metric, even when empty
+    keys = set(metrics["overall"])
+    assert all(set(group) == keys for group in metrics.values())

@@ -1,4 +1,4 @@
-# CI on pull requests and on main (P20, ADR 0033), and the deploy (P23b, ADR 0037).
+# CI on pull requests and on main (P20, ADR 0033), and the deploy (P23b, ADR 0038).
 # The check job has no secrets and no network: every LLM call is replayed from committed
 # cassettes, and the autouse socket block in tests/conftest.py fails any test that tries to reach
 # off this machine. Only the deploy job, after the check passes on a push to main (or a manual
@@ -85,7 +85,7 @@ jobs:
       - name: Build the production image (Dockerfile target prod)
         run: docker build --target prod -t poneglyph:prod-ci .
 
-      # The deploy script runs as a forced SSH command on the server (ADR 0037).
+      # The deploy script runs as a forced SSH command on the server (ADR 0038).
       - name: shellcheck deploy/deploy.sh
         run: shellcheck deploy/deploy.sh
 

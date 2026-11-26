@@ -123,7 +123,7 @@ sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && git pull --ff-only && do
   ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 'free -m; sudo docker stats --no-stream --format "{{.Name}}\t{{.MemUsage}}"'
   ```
 
-## Automated deploys (P23b, ADR 0037)
+## Automated deploys (P23b, ADR 0038)
 Every push to `main` whose CI `check` passes runs the `deploy` job:
 1. It builds `ghcr.io/sanidhya284/poneglyph:<sha>` and pushes it.
 2. It runs `ssh poneglyph@3.24.141.155 <sha>`, with its token on stdin.
