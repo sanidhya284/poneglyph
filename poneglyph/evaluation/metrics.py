@@ -1,8 +1,10 @@
 """Eval metrics (P18, ADR 0006, ADR 0031). Pure functions over per-claim results.
 
-Every metric is computed three times: over all claims, human-phrased only, and
-LLM-assisted only. Values are plain ints and strings (Decimals formatted to 4 places), so
-two runs over the same results serialise identically.
+Every metric is computed over all claims, then per `phrasing` (human, llm_assisted) and per
+`constructed` (worksheet, hand_written, friend_written, and unspecified for claim files without
+the field), so worksheet-built claims are never mixed into the numbers for blind ones. Values
+are plain ints and strings (Decimals formatted to 4 places), so two runs over the same results
+serialise identically.
 """
 
 from collections.abc import Sequence
@@ -10,11 +12,19 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
-from poneglyph.evaluation.claim_file import Phrasing
+from poneglyph.evaluation.claim_file import Constructed, Phrasing
 from poneglyph.verdict.types import Outcome
 
 OUTCOMES = [outcome.value for outcome in Outcome]
-GROUPS = ("overall", Phrasing.HUMAN.value, Phrasing.LLM_ASSISTED.value)
+UNSPECIFIED = "unspecified"  # a claim file without `constructed`
+PHRASING_GROUPS = (Phrasing.HUMAN.value, Phrasing.LLM_ASSISTED.value)
+CONSTRUCTED_VALUES = (*(c.value for c in Constructed), UNSPECIFIED)
+CONSTRUCTED_PREFIX = "constructed: "
+GROUPS = (
+    "overall",
+    *PHRASING_GROUPS,
+    *(CONSTRUCTED_PREFIX + value for value in CONSTRUCTED_VALUES),
+)
 WITH_EVIDENCE = {
     Outcome.SUPPORTED.value,
     Outcome.CONTRADICTED.value,
@@ -42,6 +52,7 @@ class ClaimResult:
     tokens_out: int
     neurons: Decimal | None
     cost_usd: Decimal
+    constructed: str = UNSPECIFIED  # worksheet | hand_written | friend_written | unspecified
 
 
 def ratio(numerator: int, denominator: int) -> str:
@@ -151,9 +162,14 @@ def ratio_decimal(total: Decimal, n: int, places: Decimal = FOUR_PLACES) -> str:
     return str((total / n).quantize(places, ROUND_HALF_EVEN))
 
 
+def in_group(result: ClaimResult, group: str) -> bool:
+    if group == "overall":
+        return True
+    if group.startswith(CONSTRUCTED_PREFIX):
+        return result.constructed == group.removeprefix(CONSTRUCTED_PREFIX)
+    return result.phrasing == group
+
+
 def all_metrics(results: Sequence[ClaimResult]) -> dict[str, Any]:
-    """Every metric, overall and per phrasing."""
-    return {
-        group: group_metrics([r for r in results if group == "overall" or r.phrasing == group])
-        for group in GROUPS
-    }
+    """Every metric, overall, per phrasing and per constructed (every group always present)."""
+    return {group: group_metrics([r for r in results if in_group(r, group)]) for group in GROUPS}

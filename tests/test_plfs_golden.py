@@ -40,7 +40,7 @@ API_LABELS = {
 
 @pytest.fixture(scope="module")
 def engine() -> Iterator[Engine]:
-    """Full data ingested once for the module into a fresh poneglyph_test."""
+    """Full data ingested once for the module into a fresh test database (TEST_DB_NAME)."""
     from poneglyph.config import get_settings
     from tests.db_helpers import TEST_DB_NAME, recreate_test_database, run_alembic
 

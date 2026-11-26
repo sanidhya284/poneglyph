@@ -11,6 +11,30 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+### 2026-11-26 — Per-checkout test database; eval split by `constructed` (ADR 0037)
+- **Test database per checkout:**
+  - `tests/db_helpers.py` names it `poneglyph_<first 8 hex of sha256(repo path)>_test`. This worktree is `poneglyph_6ac9a591_test`.
+  - The guard still requires the `_test` ending, so the hash sits in the middle rather than at the end.
+  - Why: two sessions ran `make test` at once (the main checkout and a worktree) and dropped each other's `poneglyph_test` mid-run: "2 failed, 663 passed, 51 errors", then "3 failed, 615 passed, 99 errors"; both passed when run alone. The old `poneglyph_test` database stays until a checkout on old code stops using it.
+- **Eval split by `constructed`:**
+  - Every metric is also computed for `constructed: worksheet | hand_written | friend_written | unspecified`, next to `overall` and the phrasing groups. All groups are always present.
+  - The report's claim table has a Constructed column.
+  - Decision recorded in ADR 0037; ADR 0031's status is now "Partly superseded by 0032 and 0037".
+- **Check:**
+  ```
+  $ make test DOCTOR_ARGS=--ci
+  ok    PONEGLYPH_ENV is set in the environment
+  ok    database answers SELECT 1
+  ok    database is at migration head (0010)
+  719 passed, 1 skipped, 21 deselected in 117.51s (0:01:57)
+  $ make lint
+  Success: no issues found in 78 source files
+  $ make eval-gate
+  1 passed, 1 skipped, 739 deselected in 8.71s
+  ```
+- **Decisions:** ADR 0037.
+- **Learned:**
+
 ## 2026-11-26 · P23a — Manual deploy to poneglyph.dox-chat.in
 - **Done-when check:**
   - https://poneglyph.dox-chat.in/health returns 200;
