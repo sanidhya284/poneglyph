@@ -84,6 +84,10 @@ The server has no `make` and builds nothing. Poneglyph runs as the system user `
 C="docker compose -f docker-compose.prod.yml -f docker-compose.server.yml --env-file .env.prod"
 ```
 from `/opt/poneglyph/repo`. `docker-compose.server.yml` removes Caddy's local-only port and sets `pull_policy: never`.
+`/opt/poneglyph` is mode 750, so `ubuntu` can't enter it. Run commands as the owner:
+```bash
+sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && <command>'
+```
 1. **The repo:** a read-only deploy key made on the server (`~poneglyph/.ssh/poneglyph_repo`), added with `gh repo deploy-key add`. GitHub's host key is checked against `gh api meta` before the clone into `/opt/poneglyph/repo`.
 2. **Secrets:** `.env.prod` built on the laptop (`PONEGLYPH_ENV=prod`, the Cloudflare token, a new database password), copied over with `scp`, `chmod 600`, owned by `poneglyph`. Never printed or committed.
 3. **The image:** built on the laptop (amd64), then
@@ -93,3 +97,29 @@ from `/opt/poneglyph/repo`. `docker-compose.server.yml` removes Caddy's local-on
 4. **Database first:** `$C up -d --wait db api`, then `$C run --rm migrate`.
 5. **Data:** `scp` `data/raw/` to `/opt/poneglyph/repo/data/raw/`, then `$C run --rm ingest`.
 6. **After Dox's `edge` exists:** `$C up -d --wait caddy`. Caddy joins `edge` as `external`.
+
+**Done 2026-11-26 (P23a)**, every step above, each approved before it ran. The image was `sha256:5d0ec23e…` (built from commit `37fb4c3`). The devlog's P23a entry has the output.
+
+### Changing Poneglyph's Caddy config
+Poneglyph's Caddy has `admin off`, so it can't be reloaded. Pull the change, then recreate only it, a ~1 s blip for `poneglyph.dox-chat.in` alone (Dox is untouched):
+```bash
+sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && git pull --ff-only && docker compose -f docker-compose.prod.yml -f docker-compose.server.yml --env-file .env.prod up -d --wait --force-recreate caddy'
+```
+
+### No client addresses in either Caddy's logs (ADR 0034; found in P23a)
+- **The access logs are off:** Poneglyph's Caddy has no `log` in its site, and Dox's site block for this host has none.
+- **The error logs need a filter too.** Caddy's error log (`http.log.error`) records the whole request (`remote_ip`, `client_ip`, `X-Forwarded-For`) whenever an upstream fails, so leaving out `log` doesn't cover it. Both Caddyfiles set a global `log default` filter that deletes those fields (`deploy/Caddyfile` here; Dox ADR-0014 amendment there).
+- **Check after any Caddy change:**
+  ```bash
+  sudo docker logs chat-web-1 --since 1h 2>&1 | grep http.log.error | grep -cE 'remote_ip|client_ip'                # 0
+  sudo docker logs poneglyph-prod-caddy-1 --since 1h 2>&1 | grep http.log.error | grep -cE 'remote_ip|client_ip'   # 0
+  ```
+
+### Routine checks
+- **DNS:** your Mac's own resolver fails for this domain, so ask a public one: `dig +short @8.8.8.8 poneglyph.dox-chat.in` → `dox-chat.in.` then `3.24.141.155`.
+- **Health:** `curl -s https://poneglyph.dox-chat.in/health` → `{"status":"ok","db":"ok",...}`, and `https://dox-chat.in/` → 200.
+- **Memory, against ADR 0035's triggers** (revisit if available < 300 MB or swap > 1 GiB):
+  ```bash
+  ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 'free -m; sudo docker stats --no-stream --format "{{.Name}}\t{{.MemUsage}}"'
+  ```
+

@@ -11,6 +11,121 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+## 2026-11-26 · P23a — Manual deploy to poneglyph.dox-chat.in
+- **Done-when check:**
+  - https://poneglyph.dox-chat.in/health returns 200;
+  - one live /check, then the same again cached, through both Caddys;
+  - dox-chat.in is unaffected (200, Dox's post-deploy check, and your login);
+  - no Poneglyph access lines and no client addresses in either Caddy's logs;
+  - `free -m` and `docker stats` recorded against ADR 0035's triggers.
+
+  Every server step was shown first and ran after your OK; read-only checks ran without asking. Trimmed: Docker pull progress, and the alembic lines between 0001 and 0010. Everything else is verbatim →
+  ```
+  # DNS (BigRock: CNAME poneglyph -> dox-chat.in; you added it after BigRock's panel returned 500 and then a bot check)
+  $ dig +short @8.8.8.8 poneglyph.dox-chat.in
+  dox-chat.in.
+  3.24.141.155
+
+  # server step 1: system user
+  uid=999(poneglyph) gid=987(poneglyph) groups=987(poneglyph),988(docker)
+  poneglyph L 2026-11-25 -1 -1 -1 -1
+  drwxr-x--- 2 poneglyph poneglyph 4096 Nov 25 21:20 /opt/poneglyph
+  # server step 2: read-only deploy key, made on the server
+  171139783	poneglyph-server	read-only	ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPdu88D5d7IM1rPrlGk8rkQAYYTwHU1QycKKkLZ+Are	2026-11-25T21:23:00Z
+  # server step 3: GitHub host key checked, then clone
+  GitHub published: SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+  Server scanned:   SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+  MATCH
+  37fb4c3 P23a (part 1): ADR 0035 accepted, 0008 superseded; server override; runbook for the Dox-repo path
+  # server step 4: .env.prod (values never printed)
+  -rw------- 1 poneglyph poneglyph 825 Nov 25 21:29 /opt/poneglyph/repo/.env.prod
+  # server step 5: image built on the Mac, loaded on the server (no build there)
+  arch=amd64 id=sha256:5d0ec23e10db6e6cf13a1752e572486d80ff131ff5beba3ec594d2f2fc1c7dec
+  Loaded image: poneglyph:prod      (47.8 s)
+  server: arch=amd64 id=sha256:5d0ec23e10db6e6cf13a1752e572486d80ff131ff5beba3ec594d2f2fc1c7dec
+  # server step 6: db + api, migrations from empty
+   Container poneglyph-prod-db-1 Healthy
+   Container poneglyph-prod-api-1 Healthy
+  INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+  ...
+  INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, eval_runs
+  # server step 7: data/raw (57 MB) copied, then ingest
+  6 file(s): 6 created, 0 reused
+  geographies: 37 created, 0 already present; aliases: 42 created, 0 already present
+  indicator aliases: 5 created, 0 already present
+  total        16470    16470        0        0     54        0      972
+  approved synonyms: 17 created, 0 already present
+
+  # Dox side (sanidhya284/Dox#19, deployed by Dox's own pipeline)
+  == deploying sha-0f6c2a2 (previous good: sha-a80d8e1)
+  == only the Caddyfile changed: reloading it in place (no restart)
+  == DEPLOYED sha-0f6c2a2 (two instances)
+  # one approved recreate of Dox's web (backups /opt/chat/*.bak-2026-11-25-2248)
+  chat_default=172.18.0.4 edge=10.89.0.10
+  edge subnet=10.89.0.0/24 labels=chat
+  dox-chat.in (from server): 200
+  POSTDEPLOY CHECK OK
+  dox-chat.in (from Mac): 200
+  # server step 8: Poneglyph's Caddy (no published port)
+  edge=10.89.0.20 poneglyph-prod_internal=10.89.1.10  ports={"2019/tcp":null,"443/tcp":null,"443/udp":null,"80/tcp":null}
+  $ curl https://poneglyph.dox-chat.in/health
+  {"status":"ok","db":"ok","version":"0.1.0"}  HTTP 200
+
+  # server step 9: through both Caddys (worst case printed first: 122 + 227.8 neurons)
+  SUPPORTED matched_framing source=llm cached=False notices=['independence', 'personal_information']
+     The verdict is SUPPORTED. The Unemployment Rate for Bihar, January–December 2025, is 3.8, which is for the definition of usual status (ps+ss), all ages, person, rural + urban. The gap from the claimed value is 0.0 percentage points.
+  SUPPORTED matched_framing source=llm cached=True notices=['independence', 'personal_information']
+  == spoofed X-Forwarded-For through both Caddys (one bucket; 2 tokens already spent)
+  200 200 200 200 429
+  dox-chat.in: 200
+  == neurons (prod ledger):  check 36.757, check_explain 28.355
+  == Dox access log lines for poneglyph.dox-chat.in: 0 (access lines); IPv4 in Poneglyph api+caddy logs: none
+  == free -m
+                 total        used        free      shared  buff/cache   available
+  Mem:            1905        1333          73          32         737         572
+  Swap:           2047          59        1988
+  == docker stats
+  poneglyph-prod-caddy-1	11.51MiB / 64MiB
+  chat-web-1	29.24MiB / 64MiB
+  chat-app2-1	264.4MiB / 512MiB
+  chat-app-1	261.9MiB / 512MiB
+  poneglyph-prod-api-1	133.4MiB / 256MiB
+  poneglyph-prod-db-1	42.7MiB / 256MiB
+  chat-redis-1	4.004MiB / 96MiB
+  chat-db-1	30.77MiB / 320MiB
+  # the error-log filter on Dox's Caddy (sanidhya284/Dox#20), deployed by Dox's pipeline
+  == deploying sha-5ab7c9e (previous good: sha-0f6c2a2)
+  == only the Caddyfile changed: reloading it in place (no restart)
+  == DEPLOYED sha-5ab7c9e (two instances)
+  # chat-web's logs, per file (Docker rotation: 10 MB x 3 files)
+  json.log: starts=2026-11-26T12:57:29 poneglyph-lines=1 with-ip-fields=0
+  json.log.1: starts=2026-11-26T10:56:00 poneglyph-lines=2 with-ip-fields=0
+  json.log.2: starts=2026-11-26T08:54:17 poneglyph-lines=0 with-ip-fields=0
+  dox-chat.in: 200
+  ```
+- **Memory against ADR 0035's triggers:** 572 MB available (trigger: below 300) and 59 MB of swap (trigger: above 1 GiB). Neither is hit. Swap went from 260 to 395 MB right after Poneglyph started, then back down to 59 MB.
+- **Changed:**
+  - ADR 0035 → Accepted; ADR 0008 → Superseded by 0035.
+  - `docker-compose.server.yml`: no published port, `pull_policy: never`.
+  - `deploy/Caddyfile`: an error-log filter, pinned by a test in `tests/test_prod_deploy.py`.
+  - `docs/runbook.md`: the Dox-repo path; the emergency path; the server steps as run; the Caddy config change; the log checks; routine checks.
+  - **In the Dox repo:** #19 (the `edge` network and site block, ADR-0014, runbook 9c) and #20 (the error-log filter, ADR-0014 amendment).
+- **Problems:**
+  - **The DNS record had to be added by hand.** BigRock's control panel returned "500: Internal Server Error" at sign-in, and on the retry its Cloudflare bot check, which I can't complete. You added the CNAME yourself.
+  - **The Mac's resolver** fails for this domain; `dig @8.8.8.8` works.
+  - **Dox's pipeline can't change Dox's Caddy network alone.** Its `deploy.sh` reloads a changed Caddyfile but recreates `web` only when the UI changes, so attaching Caddy to `edge` took one approved `up -d --no-deps web` (~1 s blip).
+  - **Dox's CI on main failed once** on two timing-sensitive integration tests (`ChatMetricsTest:156`, `RedisOutageTest:167`) that this change doesn't touch, then passed on a re-run. They are recorded in Dox's HANDOFF as known flakes.
+  - **`ubuntu` can't enter `/opt/poneglyph`** (mode 750). Commands run as `sudo -u poneglyph -H bash -c '…'`.
+  - **Client addresses reached Dox's Caddy error log.** Caddy's error log (`http.log.error`) records the whole request, client address included, whenever an upstream fails. Between Dox's Caddyfile reload and Poneglyph's Caddy starting, 57 such lines for `poneglyph.dox-chat.in` were written, mostly scanners that showed up once the certificate existed (one probed `/.env`). The same would happen on Poneglyph's Caddy whenever the api is down.
+    - **Fix, both Caddys:** a global `log default` filter that deletes `remote_ip`, `client_ip`, `remote_port` and `X-Forwarded-For`, tested on Caddy 2.8.4 and 2.10 first.
+    - **The 57 lines:** you chose to truncate `chat-web`'s log, but by the time the filter was live, Docker's rotation (10 MB × 3 files) had already deleted them. The oldest remaining file starts 2026-11-26 08:54 UTC, and the lines were from 2026-11-25 21:55–22:50 UTC. All three remaining files have 0 Poneglyph lines with address fields, so nothing was truncated.
+- **Decisions:**
+  - Only status changes to ADR 0035 and 0008.
+  - Dox ADR-0014, with its amendment, lives in the Dox repo.
+  - The error-log filter needs no new ADR: it enforces ADR 0034's existing rule, and there was no real alternative.
+- **Learned:**
+- **Numbers:** none in `eval/reports/`. The memory and neuron figures above are server readings.
+
 ### 2026-11-26 — Fix: differences between rates are percentage points (explain-v2)
 - **Problem (seen in the dev-env fix's live check):** the explanation said "The gap from the claimed value is 1.2 percent". A difference between two rates is in percentage points. `verify_numbers` only checks that each number is in the evidence, not its unit.
 - **Fix:**
