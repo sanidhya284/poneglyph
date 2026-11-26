@@ -1,4 +1,4 @@
-"""deploy/deploy.sh (P23b, ADR 0037), run under bash with fake `docker` and `git` on PATH.
+"""deploy/deploy.sh (P23b, ADR 0038), run under bash with fake `docker` and `git` on PATH.
 
 The fakes record every call to a file and keep a tiny state (the checked-out commit, the running
 api image), so the tests can assert the order of steps, the rollback, and the pruning without

@@ -34,10 +34,11 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0028 | [User-approved synonyms: seeded as listed, breakdown synonyms in their own table](0028-approved-synonyms.md) | Accepted | 2026-11-25 | P14b |
 | 0029 | [Split the SUPPORTED and misleading-rule tolerance bands](0029-split-tolerance-bands.md) | Accepted | 2026-11-25 | P16 refinement |
 | 0030 | [Explanations from canonical values only; LLM only for verdicts with rows; a response cache in the database](0030-explanations-and-check-endpoint.md) | Accepted | 2026-11-25 | P17 |
-| 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032 | 2026-11-25 | P18 |
+| 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032 and 0037 | 2026-11-25 | P18 |
 | 0032 | [The record pre-flight estimates from recorded calls when there are enough](0032-preflight-estimate-from-recorded-calls.md) | Accepted | 2026-11-25 | P18 follow-up |
 | 0033 | [CI on pull requests, with a replayed eval flip gate](0033-ci-eval-flip-gate.md) | Accepted | 2026-11-25 | P20 |
 | 0034 | [Abuse guards on POST /check: in-memory per-client limits, checks before parsing, notices from the provider's own terms](0034-abuse-guards-on-check.md) | Accepted | 2026-11-25 | P21 |
 | 0035 | [Host Poneglyph on the Dox instance, at poneglyph.dox-chat.in](0035-hosting-share-the-dox-instance.md) | Accepted | 2026-11-26 | hosting |
 | 0036 | [Production image and stack: non-root multi-stage image, own Caddy behind Dox's, a small-box Postgres](0036-production-image-and-topology.md) | Accepted | 2026-11-26 | P22 |
-| 0037 | [Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback](0037-automated-deploy.md) | Accepted | 2026-11-26 | P23b |
+| 0037 | [Eval metrics are also split by how each claim was constructed](0037-eval-split-by-constructed.md) | Accepted | 2026-11-26 | worksheet follow-up |
+| 0038 | [Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback](0038-automated-deploy.md) | Accepted | 2026-11-26 | P23b |

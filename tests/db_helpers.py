@@ -1,5 +1,6 @@
 """Helpers for creating the throwaway test database. Test-only code."""
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -7,7 +8,19 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 
-TEST_DB_NAME = "poneglyph_test"
+
+def test_db_name(repo_root: Path) -> str:
+    """The throwaway test database for one checkout: poneglyph_<8 hex of its path>_test.
+
+    Each checkout or git worktree gets its own name, so test runs in parallel sessions (one
+    per worktree) don't drop each other's database mid-run. It still ends in "_test", so the
+    guard below accepts it.
+    """
+    digest = hashlib.sha256(str(repo_root.resolve()).encode("utf-8")).hexdigest()[:8]
+    return f"poneglyph_{digest}_test"
+
+
+TEST_DB_NAME = test_db_name(Path(__file__).resolve().parents[1])
 
 # Only plain lowercase identifiers; the name is interpolated into DROP/CREATE DATABASE.
 _SAFE_DB_NAME = re.compile(r"^[a-z0-9_]+$")

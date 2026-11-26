@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Poneglyph's deploy script (ADR 0037). Installed root-owned (0755) at /opt/poneglyph/deploy.sh and run
+# Poneglyph's deploy script (ADR 0038). Installed root-owned (0755) at /opt/poneglyph/deploy.sh and run
 # ONLY as the forced command of the `poneglyph` user's deploy key:
 #   restrict,command="/opt/poneglyph/deploy.sh" ssh-ed25519 AAAA... poneglyph-deploy
 # so whatever command the client asks for arrives in SSH_ORIGINAL_COMMAND, and it must be one git SHA.

@@ -146,7 +146,19 @@ def test_report_has_every_section_split_three_ways(
     output = run(synthetic_set(), settings(migrated_db_url), reports_root=tmp_path)
     report = output.report
     assert report["synthetic"] is True and report["run"]["n_claims"] == 6
-    for group in ("overall", "human", "llm_assisted"):
+    assert set(report["metrics"]) == {
+        "overall",
+        "human",
+        "llm_assisted",
+        "constructed: worksheet",
+        "constructed: hand_written",
+        "constructed: friend_written",
+        "constructed: unspecified",
+    }
+    # The synthetic claim files have no `constructed`: all of them are "unspecified".
+    assert report["metrics"]["constructed: unspecified"]["n"] == report["run"]["n_claims"]
+    assert all(claim["constructed"] == "unspecified" for claim in report["claims"])
+    for group in report["metrics"]:
         metrics = report["metrics"][group]
         for key in (
             "verdict_accuracy",

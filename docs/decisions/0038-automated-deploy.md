@@ -1,4 +1,4 @@
-# 0037. Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback
+# 0038. Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback
 
 - Status: Accepted
 - Date: 2026-11-26
