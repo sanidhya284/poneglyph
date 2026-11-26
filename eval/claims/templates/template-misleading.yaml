@@ -44,5 +44,6 @@ expected_misleading_rule: TODO   # enabled in v1: M1_design_change | M2_activity
 # M2 needs the activity measure STATED. The 1st (framing) row uses the headline default for unstated dims (ADR 0017).
 tags: []                    # e.g. [sector_mismatch]
 phrasing: TODO              # human (your own words) | llm_assisted (drafted or reworded with an LLM)
+constructed: TODO           # worksheet (from eval/claims/worksheet.md) | hand_written | friend_written
 author: TODO
 notes: null

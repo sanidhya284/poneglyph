@@ -126,6 +126,55 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** none in `eval/reports/`. The memory and neuron figures above are server readings.
 
+### 2026-11-26 — Worksheet labels come from the spec, not the engine
+- **Why (your change after PR #7 merged):**
+  - The first worksheet dropped candidates whenever `decide()` disagreed with the slot. That filters the test set down to claims the engine already passes (selection bias), so verdict accuracy on those claims would mean nothing.
+  - PR #7 had merged on green CI before the change arrived, so this is a follow-up PR.
+- **Done-when check:** `uv run python scripts/build_claim_worksheet.py`, then `make lint test`. Real output →
+  ```
+  SUPPORTED-1          spec SUPPORTED                                    Kerala             4.3 percent            decide(): agrees
+  SUPPORTED-2          spec SUPPORTED                                    All India          44.9 percent           decide(): agrees
+  SUPPORTED-3          spec SUPPORTED                                    Rajasthan          46 percent             decide(): agrees
+  SUPPORTED-4          spec SUPPORTED                                    Gujarat            60.9 percent           decide(): agrees
+  SUPPORTED-5          spec SUPPORTED                                    Assam              5.2 percent            decide(): agrees
+  SUPPORTED-6          spec SUPPORTED                                    Tamil Nadu         48.7 percent           decide(): agrees
+  SUPPORTED-7          spec SUPPORTED                                    Delhi              6.0 percent            decide(): agrees
+  SUPPORTED-8          spec SUPPORTED                                    All India          52.5 percent           decide(): agrees
+  CONTRADICTED-1       spec CONTRADICTED                                 Odisha             50.4 percent           decide(): agrees
+  CONTRADICTED-2       spec CONTRADICTED                                 All India          3.2 percent            decide(): agrees
+  CONTRADICTED-3       spec CONTRADICTED                                 Haryana            57 per thousand        decide(): agrees
+  CONTRADICTED-4       spec CONTRADICTED                                 Bihar              8.5 percent            decide(): agrees
+  CONTRADICTED-5       spec CONTRADICTED                                 All India          44.6 percent           decide(): agrees
+  MISLEADING-1         spec MISLEADING_WITHOUT_CONTEXT (M3_age_group)    Uttarakhand        13.9 percent           decide(): agrees
+  MISLEADING-2         spec MISLEADING_WITHOUT_CONTEXT (M2_activity_measure) Karnataka          3.0 percent            decide(): agrees
+  MISLEADING-3         spec MISLEADING_WITHOUT_CONTEXT (M4_sector)       Maharashtra        42.1 percent           decide(): agrees
+  NOT_VERIFIABLE-1     spec NOT_VERIFIABLE                               All India          44.7 → 44.9 percent    decide(): agrees
+  NOT_VERIFIABLE-2     spec NOT_VERIFIABLE                               Chandigarh         5.7 percent            decide(): agrees
+  NOT_VERIFIABLE-3     spec NOT_VERIFIABLE                               Himachal Pradesh   56.4 percent           decide(): agrees
+  NOT_VERIFIABLE-4     spec NOT_VERIFIABLE                               West Bengal        no number              decide(): agrees
+  OUT_OF_SCOPE         spec OUT_OF_SCOPE                                 —                  no number              decide(): agrees
+  NEEDS_CLARIFICATION  spec NEEDS_CLARIFICATION                          —                  no number              decide(): agrees
+  candidates replaced: 0
+  decide() disagreements: 0
+  places: 17
+  ```
+- **Changed:**
+  - `scripts/build_claim_worksheet.py`: `spec_label()` implements the ADR rules directly:
+    - ADR 0012 order, with M3 on and M6b off (0016);
+    - unstated dimensions default to the headline, M3–M5 fire on defaulted dimensions, and M2 only on a stated measure (0017);
+    - an unstated age accepts 15+, and M3 skips all ages/15+ (0018);
+    - units, comparisons and the baseline (0014);
+    - bands of half a unit capped at 0.5 / 0.3, from the configured settings (0029).
+    It imports nothing from `poneglyph/verdict` except `decide()`, which runs after every choice is made, only to report (a test checks this).
+  - **When a candidate may be replaced:** only for a PDF mismatch, a blank cell, the variety rules, or when the spec gives a value a different label than the slot needs (value choice). The 1-point gap I'd added for CONTRADICTED-5 is gone, so Meghalaya (44.6 stated as India's 44.9) is back.
+  - **New output:** `eval/claims/worksheet-disagreements.md`. Today it says "None: decide() agreed with the spec label on all 22 slots."
+  - **`constructed: worksheet | hand_written | friend_written`:** in the claim model (optional, so earlier files stay valid), the templates and `make new-claim`'s allowed values. Reports don't split on it yet.
+  - **GUIDE.md:** worksheet claims test extraction + matching + the engine end to end against spec labels; the friend's blind claims stay the independent check.
+  - **Tests:** `spec_label()` on a hand-made store (14 cases across the ADR rules). It was seen failing on a mutant with M6a turned off.
+- **Decisions:** none (no ADR: this follows the existing ADRs and your instruction).
+- **Learned:**
+- **Numbers:** none in `eval/reports/`.
+
 ### 2026-11-26 — Claim worksheet for the 22 GUIDE.md slots
 - **Done-when check:** `uv run python scripts/build_claim_worksheet.py` (dev database, full ingest), then `make lint test`. Real output →
   ```
