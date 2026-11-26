@@ -1,4 +1,5 @@
-"""Migration tests on poneglyph_test: from empty, round trip, model drift, key constraints."""
+"""Migration tests on the test database (TEST_DB_NAME): from empty, round trip, model drift,
+key constraints."""
 
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
