@@ -3,6 +3,7 @@
 How to write the first 22 dev claims. The rules they test are in ADR 0012, refined by ADR 0016, ADR 0017 and ADR 0018; the format is in `poneglyph/evaluation/claim_file.py` and the templates in `templates/`. This guide contains no values and no example claims. Look up every number yourself in the report, using the table and page references below.
 
 ## Before you start
+- **Worksheet:** `eval/claims/worksheet.md` fixes the facts, value and unit for each slot below, chosen from the database and checked two ways: every planned claim was run through the engine (`decide()`) and every value was re-read from the PDF. `worksheet-for-chatgpt.txt` is the same list without verdicts, for drafting the sentences (set `phrasing: llm_assisted` on claims drafted that way). Regenerate both with `uv run python scripts/build_claim_worksheet.py`.
 - Once a claim is written, add its id to `eval/claims/smoke.txt` if it should be in the CI smoke set (`make eval-smoke`). Only dev claim ids are allowed there.
 - Run `make new-claim` and pick the slot you're filling: it writes `dev/<next id>.yaml` from the right template, pre-fills only the verdict (and the tag and misleading rule this guide fixes for that slot), and lists every field's allowed values. Then replace every TODO. (Copying a template by hand still works.)
 - Run `make validate-claims` after each file. It reports any field still set to TODO.
