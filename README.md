@@ -198,6 +198,10 @@ The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: no
 - **Secrets** come from `.env.prod` at run time (copy `.env.prod.example`; gitignored).
 - **Local trial:** `make prod-up` serves the stack on `http://127.0.0.1:8080`.
 - **Server steps:** in `docs/runbook.md`.
+- **Automated deploys** (ADR 0037): every push to `main` whose CI passes builds
+  `ghcr.io/sanidhya284/poneglyph:<sha>` and deploys it over SSH. The deploy key can only run the
+  root-owned `deploy/deploy.sh`, with one validated SHA. If `/health` isn't 200 within 60 s, it
+  rolls back to the previous SHA and the job fails.
 
 ## Decisions
 
