@@ -1,6 +1,6 @@
 # 0031. Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart
 
-- Status: Partly superseded by 0032
+- Status: Partly superseded by 0032 and 0037
 - Date: 2026-11-25
 - Prompt: P18
 

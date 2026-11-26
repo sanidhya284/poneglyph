@@ -25,3 +25,19 @@ def test_recreate_refuses_before_connecting() -> None:
     # error instead of UnsafeTestDatabaseError.
     with pytest.raises(UnsafeTestDatabaseError):
         recreate_test_database("postgresql+psycopg://x:x@127.0.0.1:1/x", "poneglyph")
+
+
+def test_each_checkout_gets_its_own_test_database() -> None:
+    """Parallel sessions in different checkouts/worktrees must not drop each other's database."""
+    from pathlib import Path
+
+    from tests.db_helpers import TEST_DB_NAME, test_db_name
+
+    a = test_db_name(Path("/work/poneglyph"))
+    b = test_db_name(Path("/work/poneglyph-worksheet"))
+    assert a != b
+    assert a == test_db_name(Path("/work/poneglyph"))  # stable for one checkout
+    for name in (a, b, TEST_DB_NAME):
+        check_test_db_name(name)  # ends in _test, safe characters
+        assert name.startswith("poneglyph_") and len(name) <= 63  # Postgres identifier limit
+    assert test_db_name(Path(__file__).resolve().parents[1]) == TEST_DB_NAME

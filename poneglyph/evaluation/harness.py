@@ -45,7 +45,7 @@ from poneglyph.db.models import EvalRun, LlmCall, Source
 from poneglyph.db.session import make_engine, make_sessionmaker
 from poneglyph.evaluation.claim_file import ClaimFile, EvidenceRef, ExpectedFields
 from poneglyph.evaluation.field_accuracy import field_matches
-from poneglyph.evaluation.metrics import WITH_EVIDENCE, ClaimResult, all_metrics
+from poneglyph.evaluation.metrics import UNSPECIFIED, WITH_EVIDENCE, ClaimResult, all_metrics
 from poneglyph.evaluation.validate import (
     DEFAULT_MANIFEST,
     load_manifest_paths,
@@ -418,6 +418,7 @@ def run(
                     ClaimResult(
                         id=claim.id,
                         phrasing=claim.phrasing.value,
+                        constructed=(claim.constructed.value if claim.constructed else UNSPECIFIED),
                         expected=claim.expected_verdict.value,
                         actual=outcome.verdict.outcome.value,
                         reason=outcome.verdict.reason.value,
@@ -546,13 +547,15 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines += [
         "## Claims",
         "",
-        "| Claim | Phrasing | Expected | Actual | Reason | Rule | Citation | Explanation |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Claim | Phrasing | Constructed | Expected | Actual | Reason | Rule | Citation "
+        "| Explanation |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for claim in report["claims"]:
         citation = {True: "ok", False: "wrong", None: "—"}[claim["citation_correct"]]
         lines.append(
-            f"| {claim['id']} | {claim['phrasing']} | {claim['expected']} | {claim['actual']} "
+            f"| {claim['id']} | {claim['phrasing']} | {claim['constructed']} "
+            f"| {claim['expected']} | {claim['actual']} "
             f"| {claim['reason']} | {claim['actual_rule'] or '—'} | {citation} "
             f"| {claim['explanation_source']} |"
         )

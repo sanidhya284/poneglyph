@@ -41,8 +41,9 @@ never that it is false.
 Setup: `cp .env.example .env`, then `make up && make migrate`. The database listens on `127.0.0.1:5433` by
 default; change `POSTGRES_PORT` (and the port in `DATABASE_URL`) in `.env` to use another port.
 The API listens on `127.0.0.1:8000`; `GET /health` reports API and database status.
-`make test` needs the database running; it drops and recreates a separate `poneglyph_test`
-database for each test that uses it. The schema is described in
+`make test` needs the database running; it drops and recreates a separate test database for
+each test that uses it. The name is per checkout, `poneglyph_<8 hex of the repo path>_test`, so
+test runs in parallel worktrees don't collide (`tests/db_helpers.py`). The schema is described in
 [ADR 0010](docs/decisions/0010-database-schema.md); models are in `poneglyph/db/models.py`.
 
 ## LLM layer
@@ -160,7 +161,8 @@ Abuse guards (ADR 0034):
 `/check` (cache bypassed, nothing logged) and reports verdict accuracy, the confusion matrix,
 per-class precision/recall with raw counts, NOT_VERIFIABLE recall, per-field accuracy, citation
 and misleading-rule correctness, the explanation fallback rate, recorded latency p50/p95 and
-neurons and cost per claim, each overall and split by `phrasing` (human / llm_assisted).
+neurons and cost per claim, each overall, split by `phrasing` (human / llm_assisted) and by
+`constructed` (worksheet / hand_written / friend_written / unspecified; ADR 0037).
 Replayed reports are byte-identical run to run and carry the git SHA, data hashes and prompt
 versions; each run is also an `eval_runs` row. `--split test` needs `--i-know`. `--record`
 refuses up front if the run's estimate could pass today's neuron cap (`--cap-override N` for a

@@ -52,7 +52,9 @@ def no_network_and_replay_only(monkeypatch: pytest.MonkeyPatch) -> Iterator[None
 
 @pytest.fixture
 def fresh_test_db_url() -> str:
-    """URL of an empty poneglyph_test database, dropped and recreated for each test.
+    """URL of an empty test database, dropped and recreated for each test.
+
+    The name is TEST_DB_NAME, one per checkout (tests/db_helpers.py).
 
     Per-test (not per-session) so every migration test really starts from empty.
     """
@@ -63,13 +65,13 @@ def fresh_test_db_url() -> str:
 
 @pytest.fixture
 def test_settings(fresh_test_db_url: str) -> Settings:
-    """Settings pointing at a freshly recreated, empty poneglyph_test database."""
+    """Settings pointing at a freshly recreated, empty test database."""
     return Settings(database_url=fresh_test_db_url)
 
 
 @pytest.fixture
 def migrated_db_url(fresh_test_db_url: str) -> str:
-    """URL of a freshly recreated poneglyph_test database migrated to head."""
+    """URL of a freshly recreated test database migrated to head."""
     run_alembic(fresh_test_db_url, "upgrade", "head")
     return fresh_test_db_url
 
