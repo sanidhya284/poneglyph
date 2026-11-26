@@ -1,18 +1,28 @@
-# CI on pull requests (P20, ADR 0033). No secrets and no network: every LLM call is replayed
-# from committed cassettes, and the autouse socket block in tests/conftest.py fails any test
-# that tries to reach off this machine.
+# CI on pull requests and on main (P20, ADR 0033), and the deploy (P23b, ADR 0037).
+# The check job has no secrets and no network: every LLM call is replayed from committed
+# cassettes, and the autouse socket block in tests/conftest.py fails any test that tries to reach
+# off this machine. Only the deploy job, after the check passes on a push to main (or a manual
+# rollback drill), gets a registry token and the deploy key.
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      drill_ref:
+        description: "Rollback drill only (runbook): deploy THIS commit (a deliberately broken branch). It must fail and roll back."
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer PR push replaces an older run; runs on main (which deploy) are never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -75,4 +85,74 @@ jobs:
       - name: Build the production image (Dockerfile target prod)
         run: docker build --target prod -t poneglyph:prod-ci .
 
+      # The deploy script runs as a forced SSH command on the server (ADR 0037).
+      - name: shellcheck deploy/deploy.sh
+        run: shellcheck deploy/deploy.sh
+
       # Later (P19): the test-split lock check, once eval/claims/test exists.
+
+  deploy:
+    name: Deploy to poneglyph.dox-chat.in (rolls back on failure)
+    needs: check
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.drill_ref != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    # One deploy at a time, and a running deploy is never cancelled.
+    concurrency:
+      group: poneglyph-deploy
+      cancel-in-progress: false
+    env:
+      IMAGE_REPO: ghcr.io/sanidhya284/poneglyph
+      DEPLOY_HOST: 3.24.141.155
+    steps:
+      - name: Drills run only from main's workflow
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Run the drill from main (got $GITHUB_REF)."
+          exit 1
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.drill_ref || github.sha }}
+
+      - name: The commit being deployed
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the production image and push it to GHCR (tag = git SHA)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --target prod \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            -t "$IMAGE_REPO:$SHA" .
+          docker push -q "$IMAGE_REPO:$SHA"
+          docker logout ghcr.io
+
+      # The key's authorized_keys entry forces /opt/poneglyph/deploy.sh: the "command" sent is
+      # only the SHA, and the job's short-lived token goes on stdin for the server's one pull.
+      - name: Deploy over SSH (pinned host key; deploy.sh rolls back on failure)
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$GH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=deploy/known_hosts \
+            -o ConnectTimeout=20 "poneglyph@$DEPLOY_HOST" "$SHA"
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
