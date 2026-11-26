@@ -21,6 +21,7 @@ from pathlib import Path
 from poneglyph.dimensions import ActivityMeasure, AgeGroup, Sector, Sex
 from poneglyph.evaluation.claim_file import (
     DISABLED_RULES_V1,
+    Constructed,
     ExpectedVerdict,
     MisleadingRule,
     Phrasing,
@@ -161,6 +162,7 @@ ALLOWED_VALUES: tuple[tuple[str, type[StrEnum]], ...] = (
     ("tags", Tag),
     ("expected_misleading_rule", MisleadingRule),
     ("phrasing", Phrasing),
+    ("constructed", Constructed),
 )
 
 

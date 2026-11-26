@@ -71,6 +71,18 @@ class Phrasing(StrEnum):
     LLM_ASSISTED = "llm_assisted"  # drafted or reworded with an LLM's help
 
 
+class Constructed(StrEnum):
+    """How the claim was made, so reports can split them (worksheet-built claims test extraction,
+    matching and the engine end to end against spec labels; blind claims are the independent
+    check)."""
+
+    WORKSHEET = (
+        "worksheet"  # built from eval/claims/worksheet.md (scripts/build_claim_worksheet.py)
+    )
+    HAND_WRITTEN = "hand_written"  # written by the project's author without the worksheet
+    FRIEND_WRITTEN = "friend_written"  # written blind by someone else
+
+
 class Tag(StrEnum):
     """Closed list. Adding a tag is a code change, so typos can't create new ones."""
 
@@ -160,6 +172,8 @@ class ClaimFile(_Strict):
     expected_misleading_rule: MisleadingRule | None
     tags: list[Tag]
     phrasing: Phrasing
+    # Optional so earlier claim files stay valid; new files get it from the templates.
+    constructed: Constructed | None = None
     author: str = Field(min_length=1)
     notes: str | None
 
