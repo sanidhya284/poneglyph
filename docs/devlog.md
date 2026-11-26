@@ -126,6 +126,54 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:**
 - **Numbers:** none in `eval/reports/`. The memory and neuron figures above are server readings.
 
+### 2026-11-26 — Claim worksheet for the 22 GUIDE.md slots
+- **Done-when check:** `uv run python scripts/build_claim_worksheet.py` (dev database, full ingest), then `make lint test`. Real output →
+  ```
+  SUPPORTED-1          SUPPORTED                    Kerala                 4.3 percent
+  SUPPORTED-2          SUPPORTED                    All India              44.9 percent
+  SUPPORTED-3          SUPPORTED                    Rajasthan              46 percent
+  SUPPORTED-4          SUPPORTED                    Gujarat                60.9 percent
+  SUPPORTED-5          SUPPORTED                    Assam                  5.2 percent
+  SUPPORTED-6          SUPPORTED                    Tamil Nadu             48.7 percent
+  SUPPORTED-7          SUPPORTED                    Delhi                  6.0 percent
+  SUPPORTED-8          SUPPORTED                    All India              52.5 percent
+  CONTRADICTED-1       CONTRADICTED                 Odisha                 50.4 percent
+  CONTRADICTED-2       CONTRADICTED                 All India              3.2 percent
+  CONTRADICTED-3       CONTRADICTED                 Haryana                57 per thousand
+  CONTRADICTED-4       CONTRADICTED                 Bihar                  8.5 percent
+  CONTRADICTED-5       CONTRADICTED                 All India              58.7 percent
+  MISLEADING-1         MISLEADING_WITHOUT_CONTEXT   Uttarakhand            13.9 percent
+  MISLEADING-2         MISLEADING_WITHOUT_CONTEXT   Karnataka              3.0 percent
+  MISLEADING-3         MISLEADING_WITHOUT_CONTEXT   Maharashtra            42.1 percent
+  NOT_VERIFIABLE-1     NOT_VERIFIABLE               All India              44.7 → 44.9 percent
+  NOT_VERIFIABLE-2     NOT_VERIFIABLE               Chandigarh             5.7 percent
+  NOT_VERIFIABLE-3     NOT_VERIFIABLE               Himachal Pradesh       56.4 percent
+  NOT_VERIFIABLE-4     NOT_VERIFIABLE               West Bengal            no number
+  OUT_OF_SCOPE         OUT_OF_SCOPE                 —                      no number
+  NEEDS_CLARIFICATION  NEEDS_CLARIFICATION          —                      no number
+  dropped candidates: 1
+    CONTRADICTED-5 Meghalaya: 44.6 is within 1 point of India's 44.9
+  places: 16; wrote eval/claims/worksheet.md and eval/claims/worksheet-for-chatgpt.txt
+  ```
+  Values re-read from the PDF: 27 (every one matched); golden-sample cells among them: 0. The golden tests cover a 20-cell sample, so the worksheet re-reads each of its own values instead of relying on them.
+- **Changed:**
+  - `scripts/build_claim_worksheet.py`, new;
+  - `eval/claims/worksheet.md` and `eval/claims/worksheet-for-chatgpt.txt`, generated;
+  - `tests/test_claim_worksheet.py`: the value pickers, plus checks on the committed files. The band test was seen failing on a mutant (`clear_of_bands` always True);
+  - a pointer in `eval/claims/GUIDE.md`.
+- **How:**
+  - Each planned claim is the `Claim` an extractor should produce, run through resolve → rows_for → `decide()` on the stored rows. A candidate that doesn't give the slot's verdict (and rule) is dropped and the next one tried.
+  - The 2024 all-India figures (the `outdated` and `design_change` slots) come from the report's comparative Statements 1, 4 and 16 (PDF p.40/43/55). Their 2025 columns are checked against the stored rows to confirm the definition.
+  - The ps-only value comes from Table 16.1 (p.146).
+  - The health-indicator slot has no number, as you chose.
+- **Problems:**
+  - **CONTRADICTED-5's first candidate** (Meghalaya, 44.6 vs India's 44.9) was a near miss, so a 1-point minimum gap was added.
+  - **Both 2024 slots first used the same UR figures,** so NOT_VERIFIABLE-1 now starts with LFPR.
+  - **The work is in a separate worktree** (`../poneglyph-worksheet`), because another session is deploying on `p23a-manual-deploy` in the main checkout.
+- **Decisions:** none (no ADR: no design choice beyond the request).
+- **Learned:**
+- **Numbers:** none in `eval/reports/`.
+
 ### 2026-11-26 — Fix: differences between rates are percentage points (explain-v2)
 - **Problem (seen in the dev-env fix's live check):** the explanation said "The gap from the claimed value is 1.2 percent". A difference between two rates is in percentage points. `verify_numbers` only checks that each number is in the evidence, not its unit.
 - **Fix:**

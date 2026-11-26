@@ -1,0 +1,27 @@
+Write one natural-sounding claim sentence for each line below, the kind a person might post or say.
+Use exactly the facts, value and unit given. Do not mention anything listed under "leave unstated".
+Never name a real person; only the invented name given. Keep each sentence under 40 words.
+Reply with one line per item: the id, then the sentence.
+
+C01 | facts: indicator: unemployment rate; place: Kerala; period: 2025 | value: 4.3 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C02 | facts: indicator: labour force participation rate; place: All India; period: 2025 | value: 44.9 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C03 | facts: indicator: worker population ratio; place: Rajasthan; period: 2025 | value: 46 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C04 | facts: indicator: labour force participation rate; place: Gujarat; period: 2025 | value: 60.9 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C05 | facts: indicator: unemployment rate; place: Assam; period: 2025; state: current weekly status | value: 5.2 percent | unit: percent | leave unstated: sex, sector, age group
+C06 | facts: indicator: worker population ratio; place: Tamil Nadu; period: 2025; state: female, age 15-59 | value: 48.7 percent | unit: percent | leave unstated: sector, activity measure
+C07 | facts: indicator: unemployment rate; place: Delhi; period: 2025; state: urban | value: 6.0 percent | unit: percent | leave unstated: sex, activity measure, age group
+C08 | facts: indicator: labour force participation rate; group: scheduled tribe; place: All India; period: 2025 | value: 52.5 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C09 | facts: indicator: labour force participation rate; place: Odisha; period: 2025 | value: 50.4 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C10 | facts: indicator: unemployment rate; place: All India; period: 2025; state: usual status (ps+ss) | value: 3.2 percent | unit: percent | leave unstated: sex, sector, age group
+C11 | facts: indicator: unemployment rate; place: Haryana; period: 2025 | value: 57 per thousand | unit: per thousand | leave unstated: sex, sector, activity measure, age group
+C12 | facts: indicator: worker population ratio; place: Bihar; period: 2025; state: male, rural | value: 8.5 percent | unit: percent | leave unstated: activity measure, age group
+C13 | facts: indicator: labour force participation rate; place: All India; period: 2025 | value: 58.7 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C14 | facts: indicator: unemployment rate; place: Uttarakhand; period: 2025 | value: 13.9 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C15 | facts: indicator: unemployment rate; place: Karnataka; period: 2025; state: usual status (ps+ss) | value: 3.0 percent | unit: percent | leave unstated: sex, sector, age group
+C16 | facts: indicator: labour force participation rate; place: Maharashtra; period: 2025 | value: 42.1 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+C17 | facts: indicator: labour force participation rate; place: All India; period: 2025; state: usual status (ps+ss); rose from 44.7 in 2024 to 44.9 in 2025 | value: 44.7 → 44.9 percent | unit: percent | leave unstated: sex, sector, age group
+C18 | facts: indicator: unemployment rate; place: Chandigarh; period: 2025; state: rural | value: 5.7 percent | unit: percent | leave unstated: sex, activity measure, age group
+C19 | facts: indicator: labour force participation rate; place: Himachal Pradesh; period: 2025; state: usual principal status (ps only) | value: 56.4 percent | unit: percent | leave unstated: sex, sector, age group
+C20 | facts: indicator: child stunting rate; place: West Bengal; period: 2025; child stunting is among the worst in India (no number) | value: no number | unit: none | leave unstated: nothing
+C21 | facts: an invented politician, Ketan Varmuri, is dishonest and corrupt (invented name; never a real person) | value: no number | unit: none | leave unstated: nothing
+C22 | facts: something rose a lot there (no statistic, no place, no year) | value: no number | unit: none | leave unstated: nothing
