@@ -32,7 +32,9 @@ services:
     build:
       context: .
       target: prod
-    image: poneglyph:prod
+    # P23b: the deploy script sets PONEGLYPH_IMAGE=ghcr.io/sanidhya284/poneglyph:<sha>;
+    # locally (make prod-up) it's the image built here.
+    image: ${PONEGLYPH_IMAGE:-poneglyph:prod}
     restart: unless-stopped
     env_file: .env.prod
     environment:
@@ -84,7 +86,7 @@ services:
 
   # One-off: `make prod-migrate` (also run by `make prod-up`).
   migrate:
-    image: poneglyph:prod
+    image: ${PONEGLYPH_IMAGE:-poneglyph:prod}
     profiles: [tools]
     env_file: .env.prod
     environment:
@@ -98,7 +100,7 @@ services:
 
   # One-off: `make prod-ingest`, with the downloaded files mounted read-only.
   ingest:
-    image: poneglyph:prod
+    image: ${PONEGLYPH_IMAGE:-poneglyph:prod}
     profiles: [tools]
     env_file: .env.prod
     environment:
