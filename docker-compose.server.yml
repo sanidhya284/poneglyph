@@ -1,0 +1,15 @@
+# Server override for docker-compose.prod.yml (ADR 0036; runbook "Starting the production stack").
+# Use: docker compose -f docker-compose.prod.yml -f docker-compose.server.yml --env-file .env.prod …
+#
+# - No published port: traffic arrives only from Dox's Caddy over the `edge` network.
+# - Nothing is built or pulled on the server: the image is loaded with `docker load` (P23a) or
+#   pulled by the deploy script (P23b), so compose must use the local image as it is.
+services:
+  caddy:
+    ports: !reset []
+  api:
+    pull_policy: never
+  migrate:
+    pull_policy: never
+  ingest:
+    pull_policy: never
