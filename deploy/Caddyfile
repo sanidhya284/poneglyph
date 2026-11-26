@@ -11,6 +11,21 @@
 		# replaces the header with the real peer, so it can't be spoofed.
 		trusted_proxies static 10.89.0.10
 	}
+	# The error log (http.log.error, e.g. the api is down during a deploy) records the whole
+	# request, client address included. Drop the address fields from every line the default
+	# logger writes; the message, method, host and URI stay (ADR 0036; found in P23a).
+	log default {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>client_ip delete
+				request>remote_port delete
+				request>headers>X-Forwarded-For delete
+			}
+		}
+	}
 }
 
 :80 {
