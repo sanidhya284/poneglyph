@@ -41,3 +41,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0035 | [Host Poneglyph on the Dox instance, at poneglyph.dox-chat.in](0035-hosting-share-the-dox-instance.md) | Accepted | 2026-11-26 | hosting |
 | 0036 | [Production image and stack: non-root multi-stage image, own Caddy behind Dox's, a small-box Postgres](0036-production-image-and-topology.md) | Accepted | 2026-11-26 | P22 |
 | 0037 | [Eval metrics are also split by how each claim was constructed](0037-eval-split-by-constructed.md) | Accepted | 2026-11-26 | worksheet follow-up |
+| 0038 | [Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback](0038-automated-deploy.md) | Accepted | 2026-11-26 | P23b |

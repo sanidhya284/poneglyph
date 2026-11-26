@@ -1,0 +1,4 @@
+# Dox/Poneglyph server host key (ED25519), pinned for the deploy job (ADR 0038).
+# Scanned 2026-11-26 and matched against the operator's own known_hosts: SHA256:3Fzi3ki+FgNUEOXITT6MxnEWqv4Ul/7y0pHQScIDpvo
+# 3.24.141.155:22 SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20
+3.24.141.155 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKa1wkT58W8BSnDCEQ0qw4FuVZbJVxG8lK2GUB7zuTwY

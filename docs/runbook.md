@@ -123,3 +123,45 @@ sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && git pull --ff-only && do
   ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 'free -m; sudo docker stats --no-stream --format "{{.Name}}\t{{.MemUsage}}"'
   ```
 
+## Automated deploys (P23b, ADR 0038)
+Every push to `main` whose CI `check` passes runs the `deploy` job:
+1. It builds `ghcr.io/sanidhya284/poneglyph:<sha>` and pushes it.
+2. It runs `ssh poneglyph@3.24.141.155 <sha>`, with its token on stdin.
+3. The forced command `/opt/poneglyph/deploy.sh` pulls, checks out the commit, migrates, recreates the api, and polls `/health` for 60 s.
+4. If the api isn't healthy, it rolls back to the previous commit and image, and the job goes red.
+
+### One-time server setup (each step approved before it runs)
+1. **Make the script's folder root-owned,** with the writable state beside it:
+   ```bash
+   sudo chown root:poneglyph /opt/poneglyph && sudo chmod 750 /opt/poneglyph
+   sudo install -d -o poneglyph -g poneglyph -m 750 /opt/poneglyph/state
+   ```
+2. **Install the script** from the checked-out repo (root-owned, so `poneglyph` can't change it):
+   ```bash
+   sudo install -o root -g root -m 0755 /opt/poneglyph/repo/deploy/deploy.sh /opt/poneglyph/deploy.sh
+   ```
+   Reinstall it the same way whenever `deploy/deploy.sh` changes. The deploy job doesn't update the script that runs it.
+3. **The deploy key,** made on the laptop and never shown:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C poneglyph-deploy -f ~/.ssh/poneglyph-deploy
+   gh secret set DEPLOY_SSH_KEY --repo sanidhya284/poneglyph < ~/.ssh/poneglyph-deploy
+   ```
+   Then on the server, one line in `/home/poneglyph/.ssh/authorized_keys` (owned by `poneglyph`, mode 600):
+   ```
+   restrict,command="/opt/poneglyph/deploy.sh" <contents of ~/.ssh/poneglyph-deploy.pub>
+   ```
+4. **The host key** is pinned in `deploy/known_hosts`. If the server's host key ever changes, re-scan it, compare it with your own `known_hosts`, and commit the new line.
+
+### Watching and checking a deploy
+- **The job log** shows `deploy.sh`'s lines: `deploying <sha>`, `pulled`, `migrations at head`, then `DEPLOYED <sha>`, or `ROLLING BACK` / `ROLLED BACK`.
+- **On the server:** `sudo tail -20 /opt/poneglyph/state/deploy.log`, and `sudo cat /opt/poneglyph/state/current-sha`.
+
+### Rolling back by hand
+Redeploy an earlier commit with **Actions → CI → Run workflow**, `drill_ref` = that commit's SHA. It builds that commit's image again and runs the same health-gated script.
+
+### The rollback drill (done once; repeat after changing `deploy.sh`)
+1. On a branch that is **never merged** (`p23b-drill-broken-health`), make `/health` return 500. Push it.
+2. **Actions → CI → Run workflow** on `main`, with `drill_ref` = that branch's commit SHA.
+3. **Expect:** the deploy job fails, the log shows `ROLLING BACK` then `ROLLED BACK`, and `https://poneglyph.dox-chat.in/health` returns 200 on the previous SHA (`state/current-sha` unchanged).
+4. Delete the drill branch.
+
