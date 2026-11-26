@@ -11,7 +11,7 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0005 | [Four verdicts; not verifiable is not false](0005-verdict-scheme.md) | Accepted | 2026-11-21 | design |
 | 0006 | [Evaluation design](0006-evaluation-design.md) | Accepted | 2026-11-21 | design |
 | 0007 | [Stack](0007-stack.md) | Accepted | 2026-11-21 | design |
-| 0008 | [Hosting on AWS EC2](0008-hosting-aws-ec2.md) | Accepted (open: hostname, region) | 2026-11-21 | design |
+| 0008 | [Hosting on AWS EC2](0008-hosting-aws-ec2.md) | Superseded by 0035 | 2026-11-21 | design |
 | 0009 | [Security and privacy](0009-security-and-privacy.md) | Accepted | 2026-11-21 | design |
 | 0010 | [Database schema: exact numbers, append-only observations, period ranges](0010-database-schema.md) | Accepted | 2026-11-21 | P03 |
 | 0011 | [First two datasets: PLFS 2025 annual (A); dataset B open](0011-dataset-choice.md) | Accepted (A); B open | 2026-11-21 | P04 |
@@ -38,5 +38,5 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0032 | [The record pre-flight estimates from recorded calls when there are enough](0032-preflight-estimate-from-recorded-calls.md) | Accepted | 2026-11-25 | P18 follow-up |
 | 0033 | [CI on pull requests, with a replayed eval flip gate](0033-ci-eval-flip-gate.md) | Accepted | 2026-11-25 | P20 |
 | 0034 | [Abuse guards on POST /check: in-memory per-client limits, checks before parsing, notices from the provider's own terms](0034-abuse-guards-on-check.md) | Accepted | 2026-11-25 | P21 |
-| 0035 | [Host Poneglyph on the Dox instance, at poneglyph.dox-chat.in](0035-hosting-share-the-dox-instance.md) | Proposed | 2026-11-26 | hosting |
+| 0035 | [Host Poneglyph on the Dox instance, at poneglyph.dox-chat.in](0035-hosting-share-the-dox-instance.md) | Accepted | 2026-11-26 | hosting |
 | 0036 | [Production image and stack: non-root multi-stage image, own Caddy behind Dox's, a small-box Postgres](0036-production-image-and-topology.md) | Accepted | 2026-11-26 | P22 |
