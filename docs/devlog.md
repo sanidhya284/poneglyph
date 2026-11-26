@@ -11,6 +11,80 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Learned:** <one Python/system concept, in my words>
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
+
+## 2026-11-26 · P23b — Automated deploy with health-gated rollback
+- **Done-when check:**
+  - a push to main deploys through CI, with the image built in Actions and pushed to GHCR by SHA, then the forced-command SSH key;
+  - a drill deploy of a commit that breaks `/health` (a branch never merged) rolls itself back, the workflow goes red, and https://poneglyph.dox-chat.in/health is 200 on the previous SHA.
+
+  Every server change was shown first and ran after your OK. Everything below is verbatim; only `deploy.sh`'s log lines were pulled out of the job logs →
+  ```
+  $ make lint test            (after merging main, ADR renumbered to 0038)
+  Success: no issues found in 78 source files
+  734 passed, 1 skipped, 21 deselected in 109.87s (0:01:49)
+  # PR #11 check job: shellcheck deploy/deploy.sh: success; pytest: success; prod image build: success
+
+  # host key pinned in deploy/known_hosts, matched against your own known_hosts
+  256 SHA256:3Fzi3ki+FgNUEOXITT6MxnEWqv4Ul/7y0pHQScIDpvo 3.24.141.155 (ED25519)
+
+  # server: /opt/poneglyph root:poneglyph 750, state/ owned by poneglyph, deploy.sh root 0755
+  drwxr-x---  4 root      poneglyph 4096 Nov 26 16:08 .
+  -rwxr-xr-x  1 root      root      4756 Nov 26 16:08 deploy.sh
+  drwxr-x---  2 poneglyph poneglyph 4096 Nov 26 16:08 state
+  poneglyph cannot write /opt/poneglyph (good)
+  6a6381d014874c424239f21913e806f1135655e2ec1c1015e1ce9960fe04a857  /opt/poneglyph/deploy.sh   (= repo)
+
+  # authorized_keys (the only line) and what the key can do
+  restrict,command="/opt/poneglyph/deploy.sh" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA5riew1FCKrE437X/NV8ICi/c2fjWMtgZmm3e1SPnQ6 poneglyph-deploy
+  $ ssh -i ~/.ssh/poneglyph-deploy poneglyph@3.24.141.155 'id; cat /etc/passwd'
+  2026-11-26T16:20:33Z deploy: refused: the command must be one 40-character git SHA     (exit 2)
+  $ ssh -i ~/.ssh/poneglyph-deploy poneglyph@3.24.141.155 </dev/null
+  2026-11-26T16:20:42Z deploy: refused: the command must be one 40-character git SHA     (exit 2)
+
+  # first automated deploy (merge commit e28df2c; the failed job re-run once, see Problems)
+  deploy: deploying e28df2c40d28dc469150623a0a854ad86c3eb1fe (previous: 364543e on poneglyph:prod)
+  deploy: pulled ghcr.io/sanidhya284/poneglyph:e28df2c40d28dc469150623a0a854ad86c3eb1fe
+  deploy: migrations at head
+  deploy: DEPLOYED e28df2c40d28dc469150623a0a854ad86c3eb1fe
+  {"status":"ok","db":"ok","version":"0.1.0"}  HTTP 200
+  api image: ghcr.io/sanidhya284/poneglyph:e28df2c40d28dc469150623a0a854ad86c3eb1fe  health: healthy
+  ls: cannot access '/home/poneglyph/.docker': No such file or directory      (no registry credential left)
+
+  # rollback drill: run 45878560887, drill_ref e8e3bcf (branch p23b-drill-broken-health, /health -> 500, never merged)
+  CI: failure
+    success  check
+    failure  Deploy to poneglyph.dox-chat.in (rolls back on failure)
+  2026-11-26T18:49:52Z deploy: deploying e8e3bcf59d1848da66f07239bd36ae87cdae2f97 (previous: e28df2c on ghcr.io/sanidhya284/poneglyph:e28df2c40d28dc469150623a0a854ad86c3eb1fe)
+  2026-11-26T18:50:04Z deploy: pulled ghcr.io/sanidhya284/poneglyph:e8e3bcf59d1848da66f07239bd36ae87cdae2f97
+  2026-11-26T18:50:10Z deploy: migrations at head
+  2026-11-26T18:51:32Z deploy: api not healthy within 60s: ROLLING BACK to e28df2c on ghcr.io/sanidhya284/poneglyph:e28df2c40d28dc469150623a0a854ad86c3eb1fe
+  2026-11-26T18:51:42Z deploy: ROLLED BACK: e28df2c is serving again
+  {"status":"ok","db":"ok","version":"0.1.0"}  HTTP 200
+  e28df2c40d28dc469150623a0a854ad86c3eb1fe                                    (state/current-sha unchanged)
+  api image: ghcr.io/sanidhya284/poneglyph:e28df2c40d28dc469150623a0a854ad86c3eb1fe  health: healthy
+  # the drill branch and its worktree are deleted afterwards
+  ```
+- **Changed:**
+  - `.github/workflows/ci.yml`:
+    - triggers on push to main, plus a `drill_ref` input;
+    - only PR runs cancel each other;
+    - `shellcheck`;
+    - a `deploy` job (`needs: check`, `packages: write`, one deploy at a time, never cancelled).
+  - `deploy/deploy.sh`, `deploy/known_hosts`.
+  - `docker-compose.prod.yml`: images come from `${PONEGLYPH_IMAGE:-poneglyph:prod}`.
+  - `tests/test_deploy_script.py`: 15 stub tests.
+  - ADR 0038, runbook (Automated deploys), README.
+- **Problems:**
+  - **A real bug the stub tests caught:** `deploy.sh`'s `EXIT` trap read `DOCKER_CONFIG` after it was unset, and under `set -u` every successful deploy would have exited 1. Fixed by keeping the login dir in its own variable.
+  - **ADR number taken:** another session's PR (#10) took ADR 0037 (eval split) first. The deploy ADR is 0038, and every reference was renamed.
+  - **PR conflicts:** PRs #8 and #11 conflicted twice with parallel merges to main (devlog, ADR index). Merged main in, kept both sides, retested.
+  - **A test failure piped into `tail`:** a `make test` piped into `tail` hid a failure, and a merge was pushed. The failure was the other worktree's test run sharing `poneglyph_test`, not code. Fixed for good by #10's per-checkout test database.
+  - **An empty deploy key:** the first secret was set from an empty `~/.ssh/poneglyph-deploy` (0 bytes, no `.pub`; `ssh-keygen` had stopped at "Overwrite?"). You recreated the key and reset the secret. The private key was mode 644 and is now 600.
+  - **GHCR refused the first push** (`error from registry: denied`) even though the token had `Packages: write` and the login succeeded. That same push had created the private package `poneglyph`, linked to the repo (created 16:31:23). Re-running the failed job pushed and deployed fine. With `read:packages` added to the `gh` token, the package list shows `poneglyph  visibility=private  repo=sanidhya284/poneglyph`.
+- **Decisions:** ADR 0038, which records that `docker` group membership is root-equivalent and why it's accepted.
+- **Learned:**
+- **Numbers:** none in `eval/reports/`. Drill downtime for Poneglyph was about 100 s (18:50:10–18:51:42 UTC); Dox wasn't affected.
+
 ### 2026-11-26 — Per-checkout test database; eval split by `constructed` (ADR 0037)
 - **Test database per checkout:**
   - `tests/db_helpers.py` names it `poneglyph_<first 8 hex of sha256(repo path)>_test`. This worktree is `poneglyph_6ac9a591_test`.
