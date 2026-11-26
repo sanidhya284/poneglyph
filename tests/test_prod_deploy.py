@@ -63,7 +63,9 @@ def test_trusted_proxies_are_exactly_the_two_caddys() -> None:
 
 def test_caddy_has_no_access_log_and_caps_the_body() -> None:
     config = caddyfile_without_comments()
-    assert not re.search(r"^\s*log\b", config, re.MULTILINE), "access logging must stay off"
+    # The only `log` block is the global default logger (error lines); no site access log.
+    site = config.split(":80 {", 1)[1]
+    assert not re.search(r"^\s*log\b", site, re.MULTILINE), "access logging must stay off"
     [size] = re.findall(r"max_size\s+(\d+)B", config)
     default_chars: int = Settings.model_fields["max_claim_chars"].default
     assert int(size) == max_body_bytes(default_chars) == 3024
@@ -130,3 +132,18 @@ def test_client_behind_both_caddys_is_the_real_client() -> None:
     assert forged == "203.0.113.7"
     # The docker gateway (where local published-port traffic appears from) isn't trusted.
     assert client_address(OUR_CADDY, "10.89.0.1", trusted) == "10.89.0.1"
+
+
+def test_caddy_error_log_drops_client_addresses() -> None:
+    """Caddy's error log records the whole request when the api is unreachable; the global
+    default logger must delete the address fields (found on the live server in P23a)."""
+    config = caddyfile_without_comments()
+    global_block = config.split(":80 {", 1)[0]
+    assert "log default" in global_block and "format filter" in global_block
+    for field in (
+        "request>remote_ip",
+        "request>client_ip",
+        "request>remote_port",
+        "request>headers>X-Forwarded-For",
+    ):
+        assert re.search(rf"{re.escape(field)}\s+delete", global_block), field
