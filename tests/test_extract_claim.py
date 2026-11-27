@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from poneglyph.extract.claim import (
     Claim,
     ClarificationReason,
+    clarification_from_fields,
     enforce_required_fields,
     unextracted,
 )
@@ -130,3 +131,52 @@ def test_unextracted_claim_has_every_field_null() -> None:
         exclude={"approximate", "out_of_scope", "needs_clarification", "clarification_reason"}
     )
     assert set(nullable.values()) == {None}
+
+
+# --- ADR 0042: the code decides needs_clarification from the fields ------------------------
+
+
+def test_a_models_flag_with_every_required_field_present_is_ignored() -> None:
+    # dev-0020: the model said missing_metric but filled in metric, place and period.
+    flagged = Claim.model_validate(
+        full_claim(
+            metric="child stunting rates",
+            value=None,
+            comparison="highest",
+            unit=None,
+            needs_clarification=True,
+            clarification_reason="missing_metric",
+        )
+    )
+    decided = clarification_from_fields(flagged)
+    assert not decided.needs_clarification and decided.clarification_reason is None
+    assert decided.metric == "child stunting rates"  # nothing else is changed
+
+
+def test_the_reason_comes_from_the_first_missing_field_not_the_model() -> None:
+    flagged = Claim.model_validate(
+        full_claim(period=None, needs_clarification=True, clarification_reason="missing_place")
+    )
+    decided = clarification_from_fields(flagged)
+    assert decided.needs_clarification
+    assert decided.clarification_reason is ClarificationReason.MISSING_PERIOD
+
+
+def test_a_missing_field_needs_clarification_even_when_the_model_did_not_say_so() -> None:
+    claim = Claim.model_validate(full_claim(place=None))
+    decided = clarification_from_fields(claim)
+    assert decided.clarification_reason is ClarificationReason.MISSING_PLACE
+
+
+def test_out_of_scope_is_never_a_question() -> None:
+    flagged = Claim.model_validate(
+        full_claim(
+            metric=None,
+            value=None,
+            out_of_scope=True,
+            needs_clarification=True,
+            clarification_reason="missing_metric",
+        )
+    )
+    decided = clarification_from_fields(flagged)
+    assert decided.out_of_scope and not decided.needs_clarification

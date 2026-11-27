@@ -109,6 +109,18 @@ def needing_clarification(claim: Claim, reason: ClarificationReason) -> Claim:
     return claim.model_copy(update={"needs_clarification": True, "clarification_reason": reason})
 
 
+def clarification_from_fields(claim: Claim) -> Claim:
+    """The code, not the model, decides whether a claim needs clarification (ADR 0042).
+
+    The model's needs_clarification and clarification_reason are dropped, then
+    enforce_required_fields marks the claim from its metric, place and period alone. Its only
+    reasons are those three fields, so the flag adds nothing the fields don't say, and a model
+    can contradict itself (dev-0020: "missing_metric" with the metric filled in).
+    """
+    cleared = claim.model_copy(update={"needs_clarification": False, "clarification_reason": None})
+    return enforce_required_fields(cleared)
+
+
 def enforce_required_fields(claim: Claim) -> Claim:
     """A claim missing its metric, place or period needs clarification (ADR 0012, rule 5).
     Out-of-scope claims are left alone: they get a fixed response, not a question."""
