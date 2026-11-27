@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poneglyph: check claims about India's jobs numbers against official statistics</title>
+  <meta name="description" content="Paste a claim about unemployment, labour force participation or employment in India. Poneglyph checks it against the official PLFS 2025 tables and shows the evidence.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#try">Skip to the claim checker</a>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Poneglyph</p>
+      <h1>Check claims about India's jobs numbers against the official statistics.</h1>
+      <p class="lede">Paste a sentence about unemployment, labour force participation or employment. Poneglyph finds the matching figure in the Periodic Labour Force Survey 2025, decides whether the claim holds, and shows you the table and page it came from.</p>
+      <ul class="verdict-key" aria-label="The four verdicts">
+        <li><span class="badge badge-supported">Supported</span> the official figure matches</li>
+        <li><span class="badge badge-contradicted">Contradicted</span> the official figure is different</li>
+        <li><span class="badge badge-misleading">Misleading without context</span> the number is real but describes a different group</li>
+        <li><span class="badge badge-not-verifiable">Not verifiable</span> the stored sources can't settle it (never the same as "false")</li>
+      </ul>
+      <p class="notice notice-independence" id="notice-independence">Poneglyph is an independent project. It is not affiliated with MoSPI or the Government of India and is not an official source. Check the cited official figures before relying on them.</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="try" class="section try" aria-labelledby="try-title">
+      <div class="wrap">
+        <h2 id="try-title">Try it</h2>
+        <form id="check-form" class="check-form" novalidate>
+          <label for="claim" class="label">A claim about India's jobs numbers</label>
+          <textarea id="claim" name="claim" rows="4" maxlength="500" required
+            aria-describedby="claim-count notice-personal"
+            placeholder="e.g. Kerala's unemployment rate was 4% in 2025."></textarea>
+          <div class="form-row">
+            <p id="claim-count" class="counter" aria-live="polite"><span id="claim-used">0</span> / <span id="claim-max">500</span> characters</p>
+            <button type="submit" id="check-button" class="button">Check</button>
+          </div>
+          <p class="notice notice-personal" id="notice-personal">Don't paste personal information. Your text is sent to Cloudflare Workers AI to read the claim. Cloudflare says it does not keep inputs after processing the request and does not use them to train AI models (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noopener noreferrer">https://developers.cloudflare.com/workers-ai/platform/data-usage/</a>). Poneglyph keeps only a fingerprint (SHA-256) of your text, never the text itself.</p>
+        </form>
+
+        <div class="examples" role="group" aria-labelledby="examples-title">
+          <p id="examples-title" class="label">Or try an example (one click runs it):</p>
+          <ul class="example-list">
+            <li><button type="button" class="example"><span class="tag">example</span> Bihar's unemployment rate was 3.8% in 2025.</button></li>
+            <li><button type="button" class="example"><span class="tag">example</span> The unemployment rate in Mizoram was 9.5% in 2025.</button></li>
+            <li><button type="button" class="example"><span class="tag">example</span> Bihar's unemployment rate was 12.1% in 2025.</button></li>
+            <li><button type="button" class="example"><span class="tag">example</span> Bihar had 3 crore unemployed people in 2025.</button></li>
+          </ul>
+        </div>
+
+        <div class="scope">
+          <h3>What it can check today</h3>
+          <p>PLFS 2025 <strong>unemployment rate</strong>, <strong>labour force participation rate</strong> and <strong>worker population ratio</strong>, by state/UT, sex, rural/urban, age group and activity measure (usual status or current weekly status).</p>
+          <p>Anything else (GDP, prices, health and so on) comes back as "not verifiable": there is no stored source to check it against yet.</p>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <article id="result" class="result" hidden aria-labelledby="result-verdict" tabindex="-1">
+          <p class="result-claim"><span class="label-inline">Claim:</span> <span id="result-claim"></span></p>
+          <p id="result-verdict" class="badge badge-lg"></p>
+          <p id="result-explanation" class="result-explanation"></p>
+          <p id="result-unit-note" class="result-note" hidden></p>
+          <div id="result-citations" class="citations" hidden>
+            <h3>Evidence</h3>
+            <ul id="citation-list" class="citation-list"></ul>
+          </div>
+          <details class="understood">
+            <summary>Understood as</summary>
+            <dl id="understood-list" class="understood-list"></dl>
+          </details>
+          <p id="result-cached" class="result-meta" hidden>Answered from the cache: this exact claim was checked before against the same data.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="how" class="section how" aria-labelledby="how-title">
+      <div class="wrap how-grid">
+        <div>
+          <h2 id="how-title">How it works</h2>
+          <figure class="diagram">
+            <svg viewBox="0 0 320 520" role="img" aria-labelledby="diagram-title diagram-desc" focusable="false">
+              <title id="diagram-title">The checking pipeline</title>
+              <desc id="diagram-desc">Six steps from top to bottom. Your claim; extract, where a language model reads it into fixed fields; match, where the fields are matched to stored PLFS series; decide, where plain Python compares the numbers and picks the verdict; explain, where a language model writes the explanation and every number is checked against the evidence; cite, which shows the table, page and source link. The two language-model steps are drawn with dashed borders.</desc>
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0 0 L10 5 L0 10 z" class="d-arrowhead"/>
+                </marker>
+              </defs>
+              <g class="d-step">
+                <rect x="20" y="8" width="280" height="56" rx="10"/>
+                <text x="160" y="32" class="d-title">Your claim</text>
+                <text x="160" y="51" class="d-sub">a sentence, up to 500 characters</text>
+              </g>
+              <line x1="160" y1="64" x2="160" y2="86" class="d-line" marker-end="url(#arrow)"/>
+              <g class="d-step d-llm">
+                <rect x="20" y="90" width="280" height="56" rx="10"/>
+                <text x="160" y="114" class="d-title">1 · Extract (LLM)</text>
+                <text x="160" y="133" class="d-sub">reads it into fixed, validated fields</text>
+              </g>
+              <line x1="160" y1="146" x2="160" y2="168" class="d-line" marker-end="url(#arrow)"/>
+              <g class="d-step">
+                <rect x="20" y="172" width="280" height="56" rx="10"/>
+                <text x="160" y="196" class="d-title">2 · Match</text>
+                <text x="160" y="215" class="d-sub">fields → stored PLFS 2025 series</text>
+              </g>
+              <line x1="160" y1="228" x2="160" y2="250" class="d-line" marker-end="url(#arrow)"/>
+              <g class="d-step d-core">
+                <rect x="20" y="254" width="280" height="56" rx="10"/>
+                <text x="160" y="278" class="d-title">3 · Decide (plain Python)</text>
+                <text x="160" y="297" class="d-sub">compares the numbers, picks the verdict</text>
+              </g>
+              <line x1="160" y1="310" x2="160" y2="332" class="d-line" marker-end="url(#arrow)"/>
+              <g class="d-step d-llm">
+                <rect x="20" y="336" width="280" height="56" rx="10"/>
+                <text x="160" y="360" class="d-title">4 · Explain (LLM)</text>
+                <text x="160" y="379" class="d-sub">every number checked against the rows</text>
+              </g>
+              <line x1="160" y1="392" x2="160" y2="414" class="d-line" marker-end="url(#arrow)"/>
+              <g class="d-step">
+                <rect x="20" y="418" width="280" height="56" rx="10"/>
+                <text x="160" y="442" class="d-title">5 · Cite</text>
+                <text x="160" y="461" class="d-sub">table, page and the official source</text>
+              </g>
+              <g class="d-legend">
+                <rect x="40" y="494" width="22" height="14" rx="3" class="d-legend-llm"/>
+                <text x="70" y="505" class="d-legend-text">language model</text>
+                <rect x="180" y="494" width="22" height="14" rx="3" class="d-legend-core"/>
+                <text x="210" y="505" class="d-legend-text">decides</text>
+              </g>
+            </svg>
+          </figure>
+        </div>
+        <div>
+          <h3>Why you can trust it</h3>
+          <ol class="trust">
+            <li><strong>The language model never decides the verdict.</strong> It only turns your sentence into fixed fields and writes the explanation. The verdict comes from plain, fully unit-tested Python comparing your number with the official one.</li>
+            <li><strong>Every number in an explanation must appear in the evidence.</strong> If the model writes a number that isn't in the cited rows, its text is thrown away and a fixed template is used instead.</li>
+            <li><strong>"Not verifiable" never means "false".</strong> It means the stored official sources can't settle the claim, and Poneglyph says so instead of guessing.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="section results" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title">Results</h2>
+        <div id="eval-summary" aria-live="polite">
+          <p class="pending"><strong>Evaluation in progress.</strong> The test claims haven't been run through the full pipeline yet. Measured accuracy will appear here once the first evaluation report is published, and not before.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="built" class="section built" aria-labelledby="built-title">
+      <div class="wrap">
+        <h2 id="built-title">Built with</h2>
+        <ul class="stack">
+          <li>Python 3.12</li>
+          <li>FastAPI</li>
+          <li>PostgreSQL 16 + pgvector</li>
+          <li>SQLAlchemy 2 + Alembic</li>
+          <li>Pydantic v2</li>
+          <li>Cloudflare Workers AI (Llama 3.3 70B)</li>
+          <li>Docker Compose + Caddy</li>
+          <li>GitHub Actions (CI and deploy)</li>
+          <li>Plain HTML, CSS and JavaScript: no framework, no tracking</li>
+        </ul>
+        <ul id="built-links" class="links" hidden></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Built by Sanidhya<span id="contact" hidden> · <a id="contact-link" href="#" rel="noopener noreferrer">Contact (LinkedIn)</a></span></p>
+      <p class="credit">Data: Periodic Labour Force Survey (PLFS) 2025, National Statistics Office, Ministry of Statistics and Programme Implementation (MoSPI), Government of India. Used under <a href="https://www.mospi.gov.in/CopyrightPolicy" rel="noopener noreferrer">MoSPI's reuse terms</a> with attribution. Figures are re-presented by Poneglyph and are not official MoSPI statistics.</p>
+    </div>
+  </footer>
+</body>
+</html>

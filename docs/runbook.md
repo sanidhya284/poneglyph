@@ -161,6 +161,13 @@ ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 "set -euo pipefail; R=/opt/poneg
 git show "$SHA:deploy/deploy.sh" | shasum -a 256    # must equal the hash printed above
 ```
 
+### Warm the page's examples (after the first front-end deploy, and after any prompt, model or data change)
+The examples on https://poneglyph.dox-chat.in/ are answered from the cache (ADR 0040). A new prompt version, model or ingest changes the cache key, so re-run this (approved before it runs; it prints the worst-case neurons first, and examples already cached cost nothing):
+```bash
+ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 "sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && PONEGLYPH_IMAGE=\$(cat /opt/poneglyph/state/current-image) docker compose -f docker-compose.prod.yml -f docker-compose.server.yml --env-file .env.prod run --rm --no-deps api poneglyph warm-examples'"
+```
+Every line must be `PASS`. A `FAIL` means that example's verdict differs from its spec-checked expectation: remove or replace it in `poneglyph/web/examples.py` and `index.html`, deploy, and warm again. Run it twice: the second run must show every example `cached=True` and PASS.
+
 ### Watching and checking a deploy
 - **The job log** shows `deploy.sh`'s lines: `deploying <sha>`, `pulled`, `migrations at head`, then `DEPLOYED <sha>`, or `ROLLING BACK` / `ROLLED BACK`.
 - **On the server:** `sudo tail -20 /opt/poneglyph/state/deploy.log`, and `sudo cat /opt/poneglyph/state/current-sha`.

@@ -42,6 +42,10 @@ services:
       # Exactly the two Caddys: Dox's on `edge` (joined at 10.89.0.10, docs/runbook.md) and
       # ours on `internal` (ADR 0036).
       TRUSTED_PROXIES: 10.89.0.10,10.89.1.10
+      # The public page's links (ADR 0040), set here so a change deploys through CI.
+      # GitHub links (repo, decision records, write-up) stay hidden until the repo is public.
+      SHOW_GITHUB_LINK: "false"
+      CONTACT_URL: "https://www.linkedin.com/in/sanidhya-bisht-0282841b1/"
     networks: [internal]
     depends_on:
       db:
