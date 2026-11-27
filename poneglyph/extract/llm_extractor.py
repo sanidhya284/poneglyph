@@ -21,7 +21,7 @@ from poneglyph.config import Settings
 from poneglyph.extract.claim import (
     Claim,
     ClarificationReason,
-    enforce_required_fields,
+    clarification_from_fields,
     unextracted,
 )
 from poneglyph.llm.budget import estimate_max_cost, estimate_max_neurons
@@ -111,7 +111,7 @@ class LLMExtractor:
                     raise
                 continue
             self.last_usage.add(result)
-            return enforce_required_fields(result.output)
+            return clarification_from_fields(result.output)
         return unextracted(ClarificationReason.EXTRACTION_FAILED)
 
 
