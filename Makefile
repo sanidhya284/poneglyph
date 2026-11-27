@@ -1,12 +1,24 @@
 # Poneglyph dev commands. Run `make <target>`.
 # Targets that print "not implemented yet (Pnn)" are added in that playbook step.
 
+# Every recipe runs in bash with -e (stop at the first failing command), -u (an unset variable is
+# an error) and -o pipefail (a pipeline fails if any part fails, so `pytest | tail` can't hide a
+# failure). `make check-shell` proves it; CI runs it.
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+# GNU Make 3.81 (the one macOS ships) ignores .SHELLFLAGS; it has no "oneshell" feature, so put
+# the same flags in SHELL itself there.
+ifeq ($(filter oneshell,$(.FEATURES)),)
+SHELL := /bin/bash -eu -o pipefail
+endif
+
 # Production stack (ADR 0036). Compose interpolates ${POSTGRES_*} from --env-file, so every
 # prod target passes .env.prod (gitignored; copy .env.prod.example).
 PROD = docker compose -f docker-compose.prod.yml --env-file .env.prod
 EDGE_SUBNET = 10.89.0.0/24
 
 .PHONY: prod-up prod-migrate prod-ingest prod-down prod-logs prod-check-env
+.PHONY: check-shell pipefail-probe
 .PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic eval-gate eval-baseline validate-claims new-claim field-accuracy verdict-coverage
 
 # CI passes DOCTOR_ARGS=--ci (no Docker Desktop or compose checks; see ADR 0033).
@@ -55,6 +67,16 @@ eval-baseline:  ## rewrite eval/baselines from a replayed run on the fixtures; c
 
 verdict-coverage:  ## verdict engine tests with line coverage; fails below 95% (rule 2: fully unit-tested)
 	uv run pytest -q tests/test_verdict_engine.py tests/test_verdict_tolerance.py tests/test_verdict_purity.py --cov=poneglyph/verdict --cov-report=term-missing --cov-fail-under=95
+
+check-shell:  ## CI: a failing command piped into tail must fail its target (SHELL/.SHELLFLAGS above)
+	@if $(MAKE) --no-print-directory -s pipefail-probe >/dev/null 2>&1; then \
+		echo "FAIL  'false | tail' passed: recipes are not running with -o pipefail"; exit 1; \
+	else \
+		echo "ok    'false | tail' fails its target (pipefail is on)"; \
+	fi
+
+pipefail-probe:  # used only by check-shell: must FAIL
+	@false | tail -n 1
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph

@@ -56,6 +56,7 @@ make migrate     # alembic upgrade head
 make test        # pytest on committed fixtures (-m "not fulldata"); no data/raw needed
 make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/raw
 make lint        # ruff check . && ruff format --check . && mypy poneglyph
+make check-shell # recipes run in bash -eu -o pipefail (a failing `cmd | tail` fails); CI runs it
 make ingest      # ingest all datasets in data/raw/manifest.json
 poneglyph llm check   # replay the LLM wiring check (add --record for ONE live call)
 make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then validate it
