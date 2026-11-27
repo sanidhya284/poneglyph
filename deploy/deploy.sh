@@ -4,8 +4,12 @@
 #   restrict,command="/opt/poneglyph/deploy.sh" ssh-ed25519 AAAA... poneglyph-deploy
 # so whatever command the client asks for arrives in SSH_ORIGINAL_COMMAND, and it must be one git SHA.
 #
+# Every run first prints "deploy.sh sha256 <hex>", the hash of this installed file. The deploy job
+# compares it with deploy/deploy.sh at the commit it deploys and stops on a mismatch (ADR 0039).
+#
 # Input:
-#   SSH_ORIGINAL_COMMAND  one 40-character lowercase git SHA, nothing else
+#   SSH_ORIGINAL_COMMAND  one 40-character lowercase git SHA, nothing else; or the word "sha256",
+#                         which prints the hash line and exits 0 (the job's drift check)
 #   stdin                 a short-lived GitHub token (the Actions job's GITHUB_TOKEN) for one image pull
 # Steps: pull ghcr.io/...:<sha> -> check out <sha> -> migrate -> recreate the api -> poll /health.
 # If the api isn't healthy within HEALTH_TIMEOUT seconds, roll back to the previous image and commit,
@@ -50,6 +54,18 @@ switch_to() {  # <git ref> <image>: check out the compose files for <ref>, run t
   git -C "$REPO" checkout -q --detach "$1"
   PONEGLYPH_IMAGE="$2" compose up -d --no-deps api
 }
+
+sha256_of() {  # <file>: its sha256 in hex (sha256sum on the server; shasum on macOS for the tests)
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+
+# --- 0. which deploy.sh is this? (the job's drift check reads this line) ------------------------
+log "deploy.sh sha256 $(sha256_of "${BASH_SOURCE[0]}")"
+if [ "${SSH_ORIGINAL_COMMAND:-}" = "sha256" ]; then exit 0; fi
 
 # --- 1. the request ------------------------------------------------------------------------------
 SHA="${SSH_ORIGINAL_COMMAND:-}"

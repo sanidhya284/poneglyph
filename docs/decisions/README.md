@@ -42,3 +42,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0036 | [Production image and stack: non-root multi-stage image, own Caddy behind Dox's, a small-box Postgres](0036-production-image-and-topology.md) | Accepted | 2026-11-26 | P22 |
 | 0037 | [Eval metrics are also split by how each claim was constructed](0037-eval-split-by-constructed.md) | Accepted | 2026-11-26 | worksheet follow-up |
 | 0038 | [Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback](0038-automated-deploy.md) | Accepted | 2026-11-26 | P23b |
+| 0039 | [The deploy job refuses to run when the server's deploy.sh differs from the repo's](0039-deploy-script-drift-check.md) | Accepted | 2026-11-27 | hardening |
