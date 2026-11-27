@@ -28,6 +28,7 @@ never that it is false.
 | `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
 | `uv run poneglyph warm-examples` | Run the public page's 4 examples through the /check pipeline so they're cached; prints the worst-case neurons first, then PASS/FAIL per example against its expected verdict (exit 1 on any FAIL) |
+| `make test-lock` | The held-out test set (`eval/claims/test/`) matches `eval/locked.sha256` (ADR 0006); passes before a test set exists; in CI |
 | `make check-shell` | proves recipes run in bash `-eu -o pipefail` (a failing `cmd \| tail` fails); in CI |
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |

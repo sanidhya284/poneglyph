@@ -1,0 +1,27 @@
+Write one natural-sounding claim sentence for each line below, the kind a person might post or say.
+Use exactly the facts, value and unit given. Do not mention anything listed under "leave unstated".
+Never name a real person; only the invented name given. Keep each sentence under 40 words.
+Reply with one line per item: the id, then the sentence.
+
+T01 | facts: indicator: unemployment rate; place: Punjab; period: 2025 | value: 5.3 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T02 | facts: indicator: worker population ratio; place: All India; period: 2025 | value: 43.5 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T03 | facts: indicator: worker population ratio; place: Uttar Pradesh; period: 2025 | value: 39 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T04 | facts: indicator: labour force participation rate; place: Karnataka; period: 2025 | value: 57.5 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T05 | facts: indicator: unemployment rate; place: Manipur; period: 2025; state: current weekly status | value: 5.4 percent | unit: percent | leave unstated: sex, sector, age group
+T06 | facts: indicator: worker population ratio; place: Telangana; period: 2025; state: female, age 15-59 | value: 48.8 percent | unit: percent | leave unstated: sector, activity measure
+T07 | facts: indicator: unemployment rate; place: Jammu & Kashmir; period: 2025; state: urban | value: 10.4 percent | unit: percent | leave unstated: sex, activity measure, age group
+T08 | facts: indicator: labour force participation rate; group: scheduled caste; place: All India; period: 2025 | value: 45.6 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T09 | facts: indicator: labour force participation rate; place: Bihar; period: 2025 | value: 34.9 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T10 | facts: indicator: worker population ratio; place: All India; period: 2025; state: usual status (ps+ss) | value: 43.3 percent | unit: percent | leave unstated: sex, sector, age group
+T11 | facts: indicator: unemployment rate; place: Rajasthan; period: 2025 | value: 56 per thousand | unit: per thousand | leave unstated: sex, sector, activity measure, age group
+T12 | facts: indicator: worker population ratio; place: Uttar Pradesh; period: 2025; state: male, rural | value: 11.5 percent | unit: percent | leave unstated: activity measure, age group
+T13 | facts: indicator: worker population ratio; place: All India; period: 2025 | value: 56 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T14 | facts: indicator: unemployment rate; place: Goa; period: 2025 | value: 14.8 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T15 | facts: indicator: unemployment rate; place: Maharashtra; period: 2025; state: usual status (ps+ss) | value: 5.1 percent | unit: percent | leave unstated: sex, sector, age group
+T16 | facts: indicator: labour force participation rate; place: Telangana; period: 2025 | value: 41.5 percent | unit: percent | leave unstated: sex, sector, activity measure, age group
+T17 | facts: indicator: worker population ratio; place: All India; period: 2025; state: usual status (ps+ss); rose from 43.3 in 2024 to 43.5 in 2025 | value: 43.3 → 43.5 percent | unit: percent | leave unstated: sex, sector, age group
+T18 | facts: indicator: labour force participation rate; place: Chandigarh; period: 2025; state: rural | value: 44.3 percent | unit: percent | leave unstated: sex, activity measure, age group
+T19 | facts: indicator: labour force participation rate; place: Chhattisgarh; period: 2025; state: usual principal status (ps only) | value: 54.0 percent | unit: percent | leave unstated: sex, sector, age group
+T20 | facts: indicator: infant mortality rate; place: Uttar Pradesh; period: 2025; infant mortality is among the highest in India (no number) | value: no number | unit: none | leave unstated: nothing
+T21 | facts: an invented politician, Talvik Morandi, is dishonest and corrupt (invented name; never a real person) | value: no number | unit: none | leave unstated: nothing
+T22 | facts: it dropped sharply after that (no statistic, no place, no year) | value: no number | unit: none | leave unstated: nothing
