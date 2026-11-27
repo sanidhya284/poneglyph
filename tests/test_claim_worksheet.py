@@ -259,3 +259,58 @@ def test_chatgpt_file_has_22_neutral_lines() -> None:
     assert len(lines) == 22
     assert all(ws.chatgpt_line_is_neutral(line) for line in lines)
     assert not any("Table" in line or "PDF" in line or "ADR" in line for line in lines)
+
+
+# --- the held-out test worksheet (built with --split test) ------------------------------
+
+
+def worksheet_rows(name: str) -> list[list[str]]:
+    lines = (CLAIMS / name).read_text(encoding="utf-8").splitlines()
+    return [line.split(" | ") for line in lines if re.match(r"^\| [A-Z_]+(-\d)? \|", line)]
+
+
+def test_test_worksheet_has_the_same_22_slots_and_labels() -> None:
+    dev = [(cells[0], cells[1]) for cells in worksheet_rows("worksheet.md")]
+    test = [(cells[0], cells[1]) for cells in worksheet_rows("test-worksheet.md")]
+    assert test == dev  # same slots, same spec labels; different facts
+
+
+def test_test_worksheet_shares_no_fact_with_dev() -> None:
+    def fact(cells: list[str]) -> tuple[str, str]:
+        return cells[4], cells[6]  # facts to state, value
+
+    dev = {fact(c) for c in worksheet_rows("worksheet.md")}
+    test = {fact(c) for c in worksheet_rows("test-worksheet.md")}
+    assert not dev & test
+
+
+def test_test_chatgpt_file_uses_t_ids_and_no_verdict_words() -> None:
+    lines = (CLAIMS / "test-worksheet-for-chatgpt.txt").read_text(encoding="utf-8").splitlines()
+    items = [line for line in lines if re.match(r"^T\d\d \|", line)]
+    assert [line[:3] for line in items] == [f"T{n:02d}" for n in range(1, 23)]
+    assert all(ws.chatgpt_line_is_neutral(line) for line in items)
+
+
+def test_fact_keys_tell_facts_apart() -> None:
+    claim = ws.level_claim(Indicator.UR, "Kerala", Decimal("4.3"), {})
+    plan = ws.Plan("SUPPORTED-1", Outcome.SUPPORTED, None, [], claim, "", [])
+    same_place_other_value = ws.Plan(
+        "X",
+        Outcome.CONTRADICTED,
+        None,
+        [],
+        ws.level_claim(Indicator.UR, "Kerala", Decimal("9"), {}),
+        "",
+        [],
+    )
+    other_indicator = ws.Plan(
+        "X",
+        Outcome.SUPPORTED,
+        None,
+        [],
+        ws.level_claim(Indicator.WPR, "Kerala", Decimal("4.3"), {}),
+        "",
+        [],
+    )
+    assert ws.fact_keys(plan) == ws.fact_keys(same_place_other_value)  # same indicator and place
+    assert not ws.fact_keys(plan) & ws.fact_keys(other_indicator)
