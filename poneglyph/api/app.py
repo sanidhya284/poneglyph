@@ -1,4 +1,5 @@
-"""FastAPI app factory, GET /health and POST /check (P17), with abuse guards (P21, ADR 0034).
+"""FastAPI app factory, GET /health and POST /check (P17), with abuse guards (P21, ADR 0034),
+and the public page at / (poneglyph/web, ADR 0040).
 
 POST /check, in order:
   1. CheckGuards middleware (before the body is parsed): per-client burst limit (429
@@ -13,12 +14,12 @@ notices (poneglyph/api/notices.py), added here and never cached.
 
 import logging
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, make_url, text
@@ -39,6 +40,7 @@ from poneglyph.llm.factory import build_llm
 from poneglyph.llm.provider import LLMError
 from poneglyph.llm.record_replay import CassetteMissingError
 from poneglyph.pipeline import CheckResponse, Pipeline, claim_hash, log_query, run_check
+from poneglyph.web.routes import SECURITY_HEADERS, add_web
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +122,17 @@ def create_app(
         trusted_proxies=parse_networks(app_settings.trusted_proxies.split(",")),
         max_body_bytes=max_body_bytes(app_settings.max_claim_chars),
     )
+
+    @app.middleware("http")
+    async def security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
+
+    add_web(app, app_settings)
     daily = DailyCounter(
         app_settings.rate_limit_per_day, app_settings.rate_limit_max_clients, utc_now
     )

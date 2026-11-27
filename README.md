@@ -27,6 +27,7 @@ never that it is false.
 | `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
 | `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
+| `uv run poneglyph warm-examples` | Run the public page's 4 examples through the /check pipeline so they're cached; prints the worst-case neurons first, then PASS/FAIL per example against its expected verdict (exit 1 on any FAIL) |
 | `make check-shell` | proves recipes run in bash `-eu -o pipefail` (a failing `cmd \| tail` fails); in CI |
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
@@ -201,6 +202,11 @@ The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: no
 - **Secrets** come from `.env.prod` at run time (copy `.env.prod.example`; gitignored).
 - **Local trial:** `make prod-up` serves the stack on `http://127.0.0.1:8080`.
 - **Server steps:** in `docs/runbook.md`.
+- **Public page** (ADR 0040): `/` serves `poneglyph/web/static/` (plain HTML/CSS/JS, strict CSP,
+  nothing loaded from another host). `/api/site-config` gives the notices, examples and optional
+  links (GitHub links only when `SHOW_GITHUB_LINK` is true; `CONTACT_URL` in
+  `docker-compose.prod.yml`). `/api/eval-summary` gives the newest non-synthetic eval report's
+  numbers, or `pending`. `poneglyph warm-examples` caches the 4 examples and checks their verdicts.
 - **Automated deploys** (ADR 0038): every push to `main` whose CI passes builds
   `ghcr.io/sanidhya284/poneglyph:<sha>` and deploys it over SSH. The deploy key can only run the
   root-owned `deploy/deploy.sh`, with one validated SHA. If `/health` isn't 200 within 60 s, it
