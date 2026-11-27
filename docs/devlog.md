@@ -37,6 +37,39 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   /app/eval/reports/2026-11-24-cloudflare-neuron-cost.md
   /app/eval/reports/.gitkeep
   /app/eval/reports pending
+
+  # after merging #16 (d614d30): the deploy job (run 46012706424)
+  this commit: 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  server:      12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  deploy: DEPLOYED d614d30bf73f1b6881782896a22958ddeaed7e04
+  $ curl -s https://poneglyph.dox-chat.in/api/eval-summary
+  {"status":"pending","date":null,"report_file":null,"claims":null,"n":null,"verdict_accuracy":null,"citation_accuracy":null,"not_verifiable_recall":null,"per_class":null,"git_sha":null}
+
+  # warm-examples on the server, after your OK (live; cost printed first)
+  about to make 4 live extraction call(s) to cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast (max_tokens 300): worst case $0.000000, 488 neurons; a retry per call could add as much again
+  plus at most 4 explanation call(s): up to 450 neurons. Examples already cached cost nothing.
+  PASS  syn-0001  expected SUPPORTED, got SUPPORTED  cached=False  Bihar's unemployment rate was 3.8% in 2025.
+  PASS  syn-0002  expected CONTRADICTED, got CONTRADICTED  cached=False  The unemployment rate in Mizoram was 9.5% in 2025.
+  PASS  syn-0005  expected MISLEADING_WITHOUT_CONTEXT, got MISLEADING_WITHOUT_CONTEXT  cached=False  Bihar's unemployment rate was 12.1% in 2025.
+  PASS  syn-0004  expected NOT_VERIFIABLE, got NOT_VERIFIABLE  cached=False  Bihar had 3 crore unemployed people in 2025.
+  4/4 PASS, 0 cached
+  # second run
+  PASS  syn-0001  expected SUPPORTED, got SUPPORTED  cached=True  Bihar's unemployment rate was 3.8% in 2025.
+  PASS  syn-0002  expected CONTRADICTED, got CONTRADICTED  cached=True  The unemployment rate in Mizoram was 9.5% in 2025.
+  PASS  syn-0005  expected MISLEADING_WITHOUT_CONTEXT, got MISLEADING_WITHOUT_CONTEXT  cached=True  Bihar's unemployment rate was 12.1% in 2025.
+  PASS  syn-0004  expected NOT_VERIFIABLE, got NOT_VERIFIABLE  cached=True  Bihar had 3 crore unemployed people in 2025.
+  4/4 PASS, 4 cached
+
+  # Lighthouse, mobile, the live URL
+  performance 100
+  accessibility 100
+  best-practices 100
+  seo 100
+
+  # built-in browser, 375x812, live site: one click on the Mizoram example
+  {"verdict": "Contradicted", "cached": true, "cites": ["2.4"], "contactShown": true}
+
+  # your phone: (your confirmation goes here)
   ```
 - **Changed:** new `poneglyph/web/` (static page, routes, examples, eval summary, warm-up), `poneglyph/api/app.py` (security headers, mounts the page), `poneglyph/config.py` (link settings), `poneglyph/cli.py` (`warm-examples`), `Dockerfile` + `.dockerignore` (eval/reports), `docker-compose.prod.yml` (SHOW_GITHUB_LINK, CONTACT_URL), tests (`test_web.py`, `test_eval_summary.py`, `test_warm_examples.py`), README, runbook, CLAUDE.md, ADR 0040.
 - **Problems:** the frontend-design skill wasn't available, so the design follows the plan's rules (system fonts, AA contrast tested in both themes). A result card stayed visible under a new claim's error message; it's now hidden when a check starts. Lighthouse needed Chrome: Chrome for Testing was downloaded into the session scratchpad (your OK).
