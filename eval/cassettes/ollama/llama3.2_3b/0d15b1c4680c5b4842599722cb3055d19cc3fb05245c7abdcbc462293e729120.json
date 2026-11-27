@@ -1,7 +1,7 @@
 {
   "cost_usd": "0",
-  "key": "3017fff24f251bfea6a9310e3f299b54a8af54ddf17972b06ba96436aa4d5b06",
-  "latency_ms": 11764,
+  "key": "0d15b1c4680c5b4842599722cb3055d19cc3fb05245c7abdcbc462293e729120",
+  "latency_ms": 16445,
   "model": "llama3.2:3b",
   "output": {
     "activity_measure": "cws",
@@ -10,6 +10,7 @@
     "baseline_period": "2023-24",
     "clarification_reason": null,
     "comparison": "increased",
+    "group": "Scheduled Tribes",
     "metric": "female labour force participation",
     "needs_clarification": false,
     "out_of_scope": false,
@@ -20,16 +21,16 @@
     "unit": "percent",
     "value": "35"
   },
-  "recorded_at": "2026-11-25T13:17:28+00:00",
+  "recorded_at": "2026-11-27T15:38:19+00:00",
   "request": {
     "max_tokens": 300,
     "model": "llama3.2:3b",
-    "prompt_version": "extract-v2",
+    "prompt_version": "extract-v3",
     "provider": "ollama",
-    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
-    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
     "user_text_sha256": "f0ce09696b50c8dd5c92a2166598b52deb76414d2c78c168fc722e3e41537340"
   },
-  "tokens_in": 619,
-  "tokens_out": 132
+  "tokens_in": 679,
+  "tokens_out": 141
 }
