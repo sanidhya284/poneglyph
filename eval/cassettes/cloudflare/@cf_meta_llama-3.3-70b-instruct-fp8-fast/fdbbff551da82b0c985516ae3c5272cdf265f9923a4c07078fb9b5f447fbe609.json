@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "fdbbff551da82b0c985516ae3c5272cdf265f9923a4c07078fb9b5f447fbe609",
-  "latency_ms": 2444,
+  "latency_ms": 2597,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "explanation": "The Unemployment Rate claim of 13.9 percent is misleading without context. The figure 13.9 is for the definition of usual status (ps+ss), age 15-29, person, rural + urban. There is a gap of 8.8 percentage points between this rate and the rate for all ages."
   },
-  "recorded_at": "2026-11-27T14:32:56+00:00",
+  "recorded_at": "2026-11-27T15:20:59+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

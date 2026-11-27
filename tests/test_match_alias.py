@@ -22,6 +22,7 @@ from poneglyph.match.matcher import (
     resolve,
     series_is_candidate,
 )
+from poneglyph.pipeline import group_label
 from tests.test_plfs_ingest import add_sources
 
 KERALA = GeographyRef(id=2, code="plfs_api_state_code:32", name="Kerala", level="state")
@@ -226,6 +227,7 @@ def claim(place: str | None, metric: str | None = "unemployment rate") -> Claim:
         sector=None,
         activity_measure=None,
         age_group=None,
+        group=None,
         out_of_scope=False,
         needs_clarification=place is None,
         clarification_reason=ClarificationReason.MISSING_PLACE if place is None else None,
@@ -245,6 +247,47 @@ def test_resolved_claim_carries_both_matches() -> None:
     assert not resolution.claim.needs_clarification
     assert resolution.metric is not None and resolution.metric.indicators == (Indicator.UR,)
     assert resolution.place is not None and resolution.place.geographies == (KERALA,)
+
+
+def with_group(c: Claim, group: str, metric: str | None = None) -> Claim:
+    changes: dict[str, object] = {"group": group}
+    if metric is not None:
+        changes["metric"] = metric
+    return Claim.model_validate(c.model_dump() | changes)
+
+
+def test_group_field_names_the_breakdown() -> None:
+    """dev-0008: "LFPR among Scheduled Tribes" extracts the group into `group`, not `metric`;
+    the breakdown must still be found (ADR 0041)."""
+    resolution = resolve(with_group(claim("Kerala"), "scheduled castes"), MATCHER)
+    assert resolution.metric is not None
+    assert resolution.metric.indicators == (Indicator.UR,)
+    assert resolution.metric.breakdowns == (
+        BreakdownRef(BreakdownType.SOCIAL_GROUP, "scheduled caste"),
+    )
+
+
+def test_the_indicator_comes_only_from_the_metric() -> None:
+    group = with_group(claim("Kerala"), "labour force participation of graduates")
+    resolution = resolve(group, MATCHER)
+    assert resolution.metric is not None and resolution.metric.indicators == (Indicator.UR,)
+    assert resolution.metric.breakdowns == (BreakdownRef(BreakdownType.EDUCATION, "7.graduate"),)
+
+
+def test_a_group_named_in_both_fields_counts_once() -> None:
+    both = with_group(
+        claim("Kerala"), "scheduled caste", metric="unemployment rate among scheduled caste persons"
+    )
+    resolution = resolve(both, MATCHER)
+    assert resolution.metric is not None
+    assert resolution.metric.breakdowns == (
+        BreakdownRef(BreakdownType.SOCIAL_GROUP, "scheduled caste"),
+    )
+
+
+def test_no_group_means_no_breakdown() -> None:
+    resolution = resolve(claim("Kerala"), MATCHER)
+    assert resolution.metric is not None and resolution.metric.breakdowns == ()
 
 
 def test_claim_already_needing_clarification_is_not_matched() -> None:
@@ -350,3 +393,10 @@ def test_breakdown_synonyms(text: str, breakdown: BreakdownRef) -> None:
 def test_a_label_and_its_synonym_name_one_breakdown() -> None:
     match = WITH_SYNONYMS.match_metric("unemployment among Muslims (Islam)")
     assert match.breakdowns == (BreakdownRef(BreakdownType.RELIGION, "Islam"),)
+
+
+def test_understood_as_group_is_the_stored_label_not_the_claims_words() -> None:
+    resolution = resolve(with_group(claim("Kerala"), "Scheduled Castes!!"), MATCHER)
+    assert group_label(resolution.metric) == "social group: scheduled caste"
+    assert group_label(resolve(claim("Kerala"), MATCHER).metric) is None
+    assert group_label(None) is None

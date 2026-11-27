@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "8909a4b857c33763472e24035187b22a0cc8a90ace2d87f6962972841bc1abae",
+  "latency_ms": 6165,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": "missing_place",
+    "comparison": "highest",
+    "group": null,
+    "metric": "Literacy",
+    "needs_clarification": true,
+    "out_of_scope": false,
+    "period": null,
+    "place": "India",
+    "sector": null,
+    "sex": null,
+    "unit": null,
+    "value": null
+  },
+  "recorded_at": "2026-11-27T15:18:14+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "c76753fcd99134713f7707985eb8a5fad2beac415f62832debdb1c8c98920da3"
+  },
+  "tokens_in": 691,
+  "tokens_out": 100
+}

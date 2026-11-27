@@ -15,6 +15,7 @@ expected_fields:
   sector: null
   activity_measure: null
   age_group: null
+  group: null
   out_of_scope: true
 expected_evidence: []
 expected_misleading_rule: null

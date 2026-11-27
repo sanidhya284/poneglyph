@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "f7b0d6ffbcf155d8c315f8af72a64e20e09ac11cc2b806d04526fca4d7f9c671",
-  "latency_ms": 3277,
+  "latency_ms": 2680,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The verdict is MISLEADING_WITHOUT_CONTEXT. The Unemployment Rate for all ages in Bihar is 3.8, and for ages 15-29 it is 12.1, which is the claimed value for this definition. The gap between the two rates is 8.3 percentage points."
+    "explanation": "The Unemployment Rate claim of 12.1 percent is misleading without context. The published value for all ages is 3.8 percent, which is for the definition of usual status (ps+ss), all ages, person, rural + urban. The gap between this rate and the claimed value is 8.3 percentage points."
   },
-  "recorded_at": "2026-11-25T19:35:51+00:00",
+  "recorded_at": "2026-11-27T15:19:11+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "6078d95c47a3285cd7a4ff149f55810987e8a81537b20ff44ab51a48e6409e8f"
   },
   "tokens_in": 856,
-  "tokens_out": 71
+  "tokens_out": 77
 }

@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "46f01dce70dcf46fddb2e532bf3ce413ccd001d1b1caeb866ba2c91f8e5618b8",
-  "latency_ms": 2556,
+  "latency_ms": 7082,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The Labour Force Participation Rate in Odisha for January\u2013December 2025 is 48.4, which is for the definition of usual status (ps+ss), all ages, person, rural + urban. This is 2.0 percentage points lower than the claimed value of 50.4. The verdict is CONTRADICTED."
+    "explanation": "The Labour Force Participation Rate in Odisha for January\u2013December 2025 is 48.4, which is for the definition of usual status (ps+ss), all ages, person, rural + urban. This is 2.0 percentage points different from the claimed value of 50.4. The verdict is CONTRADICTED."
   },
-  "recorded_at": "2026-11-27T14:32:16+00:00",
+  "recorded_at": "2026-11-27T15:20:24+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

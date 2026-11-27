@@ -4,6 +4,8 @@ A matcher maps a claim's metric and place text to things in the stored data:
 - `match_metric(text)`: the indicators named (LFPR, WPR, UR) and any breakdown named
   (an education level, social group or religion, or just the breakdown type);
 - `match_place(text)`: the geographies named.
+`resolve(claim, matcher)` matches the claim's metric, then adds any breakdown named in its
+`group` field (ADR 0041; a group never adds an indicator), then its place.
 
 AliasMatcher rules:
 - Text is normalised exactly like the alias tables (match/normalise.py), then aliases are
@@ -25,7 +27,7 @@ AliasMatcher rules:
 
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -238,6 +240,11 @@ def resolve(claim: Claim, matcher: Matcher) -> Resolution:
         return Resolution(claim, None, None)
     assert claim.metric is not None and claim.place is not None  # enforced by the extractor
     metric = matcher.match_metric(claim.metric)
+    if claim.group is not None:
+        # The group is its own field (ADR 0041): breakdowns from it, never an indicator.
+        extra = matcher.match_metric(claim.group).breakdowns
+        breakdowns = metric.breakdowns + tuple(r for r in extra if r not in metric.breakdowns)
+        metric = replace(metric, breakdowns=breakdowns)
     place = matcher.match_place(claim.place)
     if place.status is MatchStatus.VAGUE:
         claim = needing_clarification(claim, ClarificationReason.MISSING_PLACE)

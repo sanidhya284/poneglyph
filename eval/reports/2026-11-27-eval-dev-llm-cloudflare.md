@@ -1,29 +1,29 @@
 # Eval: dev (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, record)
 
 - Claims: 22; matcher: alias
-- Git: `dc8a5480e56b8872414e59f2370316302566efd1` (uncommitted changes)
-- Prompts: extract `extract-v2`, explain `explain-v2`
-- Claim files hash: `0d5d2478bc200140f44b10ff17c2cd2818e9e5f86c25883de4bb1f414079f02c`
+- Git: `5a5ff72a1d75ed9a328f87b801fc467e6bb1a705` (uncommitted changes)
+- Prompts: extract `extract-v3`, explain `explain-v2`
+- Claim files hash: `b8df01827378b193676c02a26e34efe97eadf5bbe6d1412a5229d1f3e90c99be`
 - Datasets: `data/raw/nfhs/nfhs6_factsheets_india_states.pdf` (6b7d4eef047d…), `data/raw/plfs/plfs_2025_annual_lfpr.json` (5e7e75909f10…), `data/raw/plfs/plfs_2025_annual_report_rev.pdf` (134bf2de5e4b…), `data/raw/plfs/plfs_2025_annual_ur.json` (f18e55d643bc…), `data/raw/plfs/plfs_2025_annual_wpr.json` (0bec471ca4ea…), `data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json` (1acb23e371b1…)
 - Latency is the recorded model latency (deterministic in replay).
 
 ## overall (n = 22)
 
-- Verdict accuracy: 20/22 (0.9091)
+- Verdict accuracy: 21/22 (0.9545)
 - NOT_VERIFIABLE recall: 0.7500
-- Citations correct: 14/16 (0.8750)
+- Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
-- Latency (recorded) p50 / p95: 6826 / 10233 ms
-- Neurons: 1304.5030 total, 59.2956 per claim
+- Latency (recorded) p50 / p95: 5835 / 9593 ms
+- Neurons: 1366.9502 total, 62.1341 per claim
 - Cost: $0.000000 total, $0.000000 per claim
 
 Per class (raw counts):
 
 | Class | TP | FP | FN | Precision | Recall |
 |---|---|---|---|---|---|
-| SUPPORTED | 7 | 0 | 1 | 1.0000 | 0.8750 |
-| CONTRADICTED | 5 | 1 | 0 | 0.8333 | 1.0000 |
+| SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
+| CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
 | NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
 | NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
@@ -33,7 +33,7 @@ Confusion matrix (rows: expected, columns: actual):
 
 | Expected \ actual | SUPPORTED | CONTRADICTED | MISLEADING_WITHOUT_CONTEXT | NOT_VERIFIABLE | NEEDS_CLARIFICATION | OUT_OF_SCOPE |
 |---|---|---|---|---|---|---|
-| SUPPORTED | 7 | 1 | 0 | 0 | 0 | 0 |
+| SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
 | NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
@@ -49,6 +49,7 @@ Field accuracy:
 | approximate | 21/22 | 0.9545 |
 | baseline_period | 22/22 | 1.0000 |
 | comparison | 21/22 | 0.9545 |
+| group | 22/22 | 1.0000 |
 | metric | 18/22 | 0.8182 |
 | out_of_scope | 22/22 | 1.0000 |
 | period | 22/22 | 1.0000 |
@@ -98,21 +99,21 @@ Field accuracy:
 
 ## llm_assisted (n = 22)
 
-- Verdict accuracy: 20/22 (0.9091)
+- Verdict accuracy: 21/22 (0.9545)
 - NOT_VERIFIABLE recall: 0.7500
-- Citations correct: 14/16 (0.8750)
+- Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
-- Latency (recorded) p50 / p95: 6826 / 10233 ms
-- Neurons: 1304.5030 total, 59.2956 per claim
+- Latency (recorded) p50 / p95: 5835 / 9593 ms
+- Neurons: 1366.9502 total, 62.1341 per claim
 - Cost: $0.000000 total, $0.000000 per claim
 
 Per class (raw counts):
 
 | Class | TP | FP | FN | Precision | Recall |
 |---|---|---|---|---|---|
-| SUPPORTED | 7 | 0 | 1 | 1.0000 | 0.8750 |
-| CONTRADICTED | 5 | 1 | 0 | 0.8333 | 1.0000 |
+| SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
+| CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
 | NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
 | NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
@@ -122,7 +123,7 @@ Confusion matrix (rows: expected, columns: actual):
 
 | Expected \ actual | SUPPORTED | CONTRADICTED | MISLEADING_WITHOUT_CONTEXT | NOT_VERIFIABLE | NEEDS_CLARIFICATION | OUT_OF_SCOPE |
 |---|---|---|---|---|---|---|
-| SUPPORTED | 7 | 1 | 0 | 0 | 0 | 0 |
+| SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
 | NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
@@ -138,6 +139,7 @@ Field accuracy:
 | approximate | 21/22 | 0.9545 |
 | baseline_period | 22/22 | 1.0000 |
 | comparison | 21/22 | 0.9545 |
+| group | 22/22 | 1.0000 |
 | metric | 18/22 | 0.8182 |
 | out_of_scope | 22/22 | 1.0000 |
 | period | 22/22 | 1.0000 |
@@ -149,21 +151,21 @@ Field accuracy:
 
 ## constructed: worksheet (n = 22)
 
-- Verdict accuracy: 20/22 (0.9091)
+- Verdict accuracy: 21/22 (0.9545)
 - NOT_VERIFIABLE recall: 0.7500
-- Citations correct: 14/16 (0.8750)
+- Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
-- Latency (recorded) p50 / p95: 6826 / 10233 ms
-- Neurons: 1304.5030 total, 59.2956 per claim
+- Latency (recorded) p50 / p95: 5835 / 9593 ms
+- Neurons: 1366.9502 total, 62.1341 per claim
 - Cost: $0.000000 total, $0.000000 per claim
 
 Per class (raw counts):
 
 | Class | TP | FP | FN | Precision | Recall |
 |---|---|---|---|---|---|
-| SUPPORTED | 7 | 0 | 1 | 1.0000 | 0.8750 |
-| CONTRADICTED | 5 | 1 | 0 | 0.8333 | 1.0000 |
+| SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
+| CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
 | NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
 | NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
@@ -173,7 +175,7 @@ Confusion matrix (rows: expected, columns: actual):
 
 | Expected \ actual | SUPPORTED | CONTRADICTED | MISLEADING_WITHOUT_CONTEXT | NOT_VERIFIABLE | NEEDS_CLARIFICATION | OUT_OF_SCOPE |
 |---|---|---|---|---|---|---|
-| SUPPORTED | 7 | 1 | 0 | 0 | 0 | 0 |
+| SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
 | NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
@@ -189,6 +191,7 @@ Field accuracy:
 | approximate | 21/22 | 0.9545 |
 | baseline_period | 22/22 | 1.0000 |
 | comparison | 21/22 | 0.9545 |
+| group | 22/22 | 1.0000 |
 | metric | 18/22 | 0.8182 |
 | out_of_scope | 22/22 | 1.0000 |
 | period | 22/22 | 1.0000 |
@@ -323,7 +326,7 @@ Field accuracy:
 | dev-0005 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0006 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0007 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
-| dev-0008 | llm_assisted | worksheet | SUPPORTED | CONTRADICTED | no_match | — | wrong | llm |
+| dev-0008 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0009 | llm_assisted | worksheet | CONTRADICTED | CONTRADICTED | no_match | — | ok | llm |
 | dev-0010 | llm_assisted | worksheet | CONTRADICTED | CONTRADICTED | no_match | — | ok | llm |
 | dev-0011 | llm_assisted | worksheet | CONTRADICTED | CONTRADICTED | no_match | — | ok | llm |

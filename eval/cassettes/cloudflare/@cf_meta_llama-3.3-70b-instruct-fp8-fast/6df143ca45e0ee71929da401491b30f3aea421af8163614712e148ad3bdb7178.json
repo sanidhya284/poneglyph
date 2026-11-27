@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "6df143ca45e0ee71929da401491b30f3aea421af8163614712e148ad3bdb7178",
+  "latency_ms": 3299,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": "15-59",
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "worker population ratio",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Tamil Nadu",
+    "sector": null,
+    "sex": "female",
+    "unit": "percent",
+    "value": "48.7"
+  },
+  "recorded_at": "2026-11-27T15:19:53+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "823d0b6ec5d2dd2d8c43d47761c1852159d40ac695113c7c0e97f1b5259424bf"
+  },
+  "tokens_in": 683,
+  "tokens_out": 110
+}

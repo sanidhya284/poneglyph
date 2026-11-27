@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "0d15b1c4680c5b4842599722cb3055d19cc3fb05245c7abdcbc462293e729120",
+  "latency_ms": 16445,
+  "model": "llama3.2:3b",
+  "output": {
+    "activity_measure": "cws",
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": "2023-24",
+    "clarification_reason": null,
+    "comparison": "increased",
+    "group": "Scheduled Tribes",
+    "metric": "female labour force participation",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2023-24 to 2025",
+    "place": "rural India",
+    "sector": "rural",
+    "sex": "female",
+    "unit": "percent",
+    "value": "35"
+  },
+  "recorded_at": "2026-11-27T15:38:19+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "llama3.2:3b",
+    "prompt_version": "extract-v3",
+    "provider": "ollama",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "f0ce09696b50c8dd5c92a2166598b52deb76414d2c78c168fc722e3e41537340"
+  },
+  "tokens_in": 679,
+  "tokens_out": 141
+}

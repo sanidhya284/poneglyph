@@ -141,6 +141,7 @@ class RulesExtractor:
             sector=self._sector(text),
             activity_measure=self._activity_measure(text),
             age_group=self._age_group(text),
+            group=None,  # the rules baseline doesn't read groups (ADR 0041)
             out_of_scope=False,
             needs_clarification=False,
             clarification_reason=None,

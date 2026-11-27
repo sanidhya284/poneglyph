@@ -97,6 +97,7 @@ def fields(
         "sector": None,
         "activity_measure": None,
         "age_group": None,
+        "group": None,
         "out_of_scope": False,
     }
     out.update(dims)
@@ -179,7 +180,7 @@ CLAIMS = [
         "SUPPORTED",
         None,
         [],
-        fields(LFPR_M, "India", "52.5"),
+        fields(LFPR_M, "India", "52.5", group="Scheduled Tribes"),
         [row(LFPR, "All India", "52.5", breakdown="scheduled tribe")],
         "SUPPORTED-8",
     ),
