@@ -8,6 +8,7 @@ How to write the first 22 dev claims. The rules they test are in ADR 0012, refin
   - **The friend's blind claims stay the independent check.**
   - **`worksheet-for-chatgpt.txt`** is the same list without verdicts, for drafting the sentences (set `phrasing: llm_assisted` on claims drafted that way).
   - **Regenerate** all three with `uv run python scripts/build_claim_worksheet.py`.
+  - **The 22 slots are written:** `eval/claims/dev/dev-0001` … `dev-0022`, one per slot in worksheet order, from ChatGPT's sentences (`phrasing: llm_assisted`, `constructed: worksheet`). `scripts/make_dev_claims_from_worksheet.py` wrote them, with each evidence row looked up in the database and its value checked against the worksheet.
 - **`constructed`** says how a claim was made: `worksheet` (from the worksheet), `hand_written` (yours, without it) or `friend_written` (written blind by someone else). Reports can then split them.
 - Once a claim is written, add its id to `eval/claims/smoke.txt` if it should be in the CI smoke set (`make eval-smoke`). Only dev claim ids are allowed there.
 - Run `make new-claim` and pick the slot you're filling: it writes `dev/<next id>.yaml` from the right template, pre-fills only the verdict (and the tag and misleading rule this guide fixes for that slot), and lists every field's allowed values. Then replace every TODO. (Copying a template by hand still works.)

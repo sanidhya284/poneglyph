@@ -1,0 +1,35 @@
+# Worksheet slot SUPPORTED-4 (C04); spec label from eval/claims/worksheet.md.
+id: dev-0004
+text: "Gujarat's labour force participation rate reached 60.9 percent in 2025."
+expected_verdict: SUPPORTED
+expected_fields:
+  metric: labour force participation rate
+  place: Gujarat
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '60.9'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_lfpr.json
+    report_table: '30'
+    report_page: 275
+    place: Gujarat
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: cws
+    age_group: 15_plus
+    breakdown: null
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet SUPPORTED-4; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

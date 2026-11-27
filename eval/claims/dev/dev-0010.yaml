@@ -1,0 +1,35 @@
+# Worksheet slot CONTRADICTED-2 (C10); spec label from eval/claims/worksheet.md.
+id: dev-0010
+text: "India's unemployment rate under usual status (ps+ss) was 3.2 percent in 2025."
+expected_verdict: CONTRADICTED
+expected_fields:
+  metric: unemployment rate
+  place: India
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '3.2'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: ps_ss
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_ur.json
+    report_table: '18.0'
+    report_page: 155
+    place: All India
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: [outdated]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet CONTRADICTED-2; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

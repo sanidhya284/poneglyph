@@ -1,0 +1,35 @@
+# Worksheet slot CONTRADICTED-4 (C12); spec label from eval/claims/worksheet.md.
+id: dev-0012
+text: "Bihar's rural male worker population ratio was 8.5 percent in 2025."
+expected_verdict: CONTRADICTED
+expected_fields:
+  metric: worker population ratio
+  place: Bihar
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '8.5'
+  unit: percent
+  approximate: false
+  sex: male
+  sector: rural
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_wpr.json
+    report_table: '17.0'
+    report_page: 150
+    place: Bihar
+    period: January–December 2025
+    sex: male
+    sector: rural
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: [sex_mismatch, sector_mismatch]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet CONTRADICTED-4; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

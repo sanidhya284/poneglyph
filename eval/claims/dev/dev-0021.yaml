@@ -1,0 +1,25 @@
+# Worksheet slot OUT_OF_SCOPE (C21); spec label from eval/claims/worksheet.md.
+id: dev-0021
+text: Ketan Varmuri is a dishonest and corrupt politician.
+expected_verdict: OUT_OF_SCOPE
+expected_fields:
+  metric: null
+  place: null
+  period: null
+  baseline_period: null
+  comparison: null
+  value: null
+  unit: null
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: true
+expected_evidence: []
+expected_misleading_rule: null
+tags: [out_of_scope]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet OUT_OF_SCOPE; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.
