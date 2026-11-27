@@ -43,9 +43,19 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   -rwxr-xr-x  1 root      root      5526 Nov 27 12:56 deploy.sh
   $ ssh -i ~/.ssh/poneglyph-deploy poneglyph@3.24.141.155 sha256      (the job's drift-check call)
   2026-11-27T12:56:19Z deploy: deploy.sh sha256 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+
+  # first deploy after merging (#14 = 41fbb60; #13's own run stopped at the step's bash typo, see Problems)
+  # CI run 46004323387, step "Server deploy.sh matches deploy/deploy.sh at this commit":
+  this commit: 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  server:      12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  # deploy.sh's lines in the "Deploy over SSH" step:
+  2026-11-27T13:10:01Z deploy: deploy.sh sha256 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  2026-11-27T13:10:01Z deploy: deploying 41fbb609887a14fb744aaaceece8bb125595bc5b (previous: afe4953 on ghcr.io/sanidhya284/poneglyph:afe495371ea88c6d45e9309c52ff15b2f10bcbbb)
+  2026-11-27T13:10:33Z deploy: DEPLOYED 41fbb609887a14fb744aaaceece8bb125595bc5b
+  $ curl -s https://poneglyph.dox-chat.in/health
+  {"status":"ok","db":"ok","version":"0.1.0"}
   ```
-  (the first deploy's check after merging: in the next entry's follow-up)
-- **Changed:** `Makefile` (SHELL/.SHELLFLAGS, 3.81 fallback, `check-shell`), `deploy/deploy.sh` (prints its hash; `sha256` command), `.github/workflows/ci.yml` (bash -eo pipefail defaults, `make check-shell`, drift check before the build), `tests/test_deploy_script.py`, runbook (reinstall command), README, CLAUDE.md, ADR 0039.
+- **Changed:** `Makefile` (SHELL/.SHELLFLAGS, 3.81 fallback, `check-shell`), `deploy/deploy.sh` (prints its hash; `sha256` command), `.github/workflows/ci.yml` (bash -eo pipefail defaults, `make check-shell`, drift check before the build), `tests/test_deploy_script.py`, `tests/test_ci_workflow.py` (bash -n on every run step; #14), runbook (reinstall command), README, CLAUDE.md, ADR 0039.
 - **Problems:** macOS's GNU Make 3.81 ignores `.SHELLFLAGS` (added in 3.82), so `false | tail` passed locally; the new check caught it. Fixed by putting the flags in `SHELL` when make lacks the `oneshell` feature. The third hardening item (per-checkout test DB, eval split by `constructed`) was already done in PR #10. After merging #13, the first deploy's drift-check step failed with `line 9: unexpected EOF while looking for matching ''`: an apostrophe ("server's") inside `${got:-...}` in a double-quoted string. Nothing was deployed (the step runs before the build). Fixed the text, and added `tests/test_ci_workflow.py`, which runs `bash -n` on every `run:` step; it fails on the #13 workflow and passes on the fix.
 - **Decisions:** ADR 0039 (drift check, not auto-install).
 - **Learned:**
