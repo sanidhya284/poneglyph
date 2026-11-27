@@ -180,17 +180,9 @@ function metric(value, label) {
   return li;
 }
 
-async function loadEvalSummary(links) {
-  let summary;
-  try {
-    const response = await fetch("/api/eval-summary");
-    if (!response.ok) return;
-    summary = await response.json();
-  } catch {
-    return;
-  }
-  if (!summary || summary.status !== "ready") return; // the "Evaluation in progress" text stays
-  const box = $("eval-summary");
+function resultsBlock(summary, title, cls, links) {
+  const block = el("div", null, `results-block ${cls}`);
+  block.append(el("h3", title));
   const list = el("ul", null, "metrics");
   const va = summary.verdict_accuracy;
   list.append(metric(percent(va.accuracy), `verdict accuracy (${va.correct} of ${va.n} claims)`));
@@ -200,7 +192,7 @@ async function loadEvalSummary(links) {
     list.append(metric(percent(summary.not_verifiable_recall), "of not-verifiable claims caught"));
   }
   const source = el("p", null, "results-source");
-  source.append(`From the ${summary.claims || ""} evaluation run on ${summary.date}, ${summary.n} claims (`);
+  source.append(`Run on ${summary.date}, ${summary.n} claims (`);
   if (links.github && summary.report_file) {
     const a = el("a", summary.report_file);
     a.href = `${links.github}/blob/main/${summary.report_file}`;
@@ -210,7 +202,41 @@ async function loadEvalSummary(links) {
     source.append(summary.report_file || "report");
   }
   source.append(").");
-  box.replaceChildren(list, source);
+  block.append(list, source);
+  return block;
+}
+
+async function loadEvalSummary(links) {
+  let splits;
+  try {
+    const response = await fetch("/api/eval-summary");
+    if (!response.ok) return;
+    splits = await response.json();
+  } catch {
+    return;
+  }
+  const test = splits && splits.test;
+  const dev = splits && splits.dev;
+  const testReady = test && test.status === "ready";
+  const devReady = dev && dev.status === "ready";
+  if (!testReady && !devReady) return; // the "Evaluation in progress" text stays
+  const blocks = [];
+  // The held-out test set always comes first: it is the independent result.
+  if (testReady) {
+    blocks.push(resultsBlock(test, "Held-out test set", "results-test", links));
+  } else {
+    const pending = el("p", null, "pending");
+    pending.append(el("strong", "Held-out test set: not run yet."));
+    pending.append(" Its claims will be written and locked before it runs, so nothing can be tuned to them.");
+    blocks.push(pending);
+  }
+  if (devReady) {
+    const title =
+      `Development set, ${dev.n} claims, used for tuning (failures found here were fixed), ` +
+      "not an independent result";
+    blocks.push(resultsBlock(dev, title, "results-dev", links));
+  }
+  $("eval-summary").replaceChildren(...blocks);
 }
 
 function addLink(list, href, text) {

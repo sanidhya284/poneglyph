@@ -205,8 +205,9 @@ The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: no
 - **Public page** (ADR 0040): `/` serves `poneglyph/web/static/` (plain HTML/CSS/JS, strict CSP,
   nothing loaded from another host). `/api/site-config` gives the notices, examples and optional
   links (GitHub links only when `SHOW_GITHUB_LINK` is true; `CONTACT_URL` in
-  `docker-compose.prod.yml`). `/api/eval-summary` gives the newest non-synthetic eval report's
-  numbers, or `pending`. `poneglyph warm-examples` caches the 4 examples and checks their verdicts.
+  `docker-compose.prod.yml`). `/api/eval-summary` gives the newest non-synthetic **test** and **dev**
+  reports, each or `pending`. The page shows the held-out test set first; the dev set is labelled
+  "used for tuning (failures found here were fixed), not an independent result", with smaller numbers. `poneglyph warm-examples` caches the 4 examples and checks their verdicts.
 - **Automated deploys** (ADR 0038): every push to `main` whose CI passes builds
   `ghcr.io/sanidhya284/poneglyph:<sha>` and deploys it over SSH. The deploy key can only run the
   root-owned `deploy/deploy.sh`, with one validated SHA. If `/health` isn't 200 within 60 s, it
