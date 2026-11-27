@@ -34,7 +34,7 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0028 | [User-approved synonyms: seeded as listed, breakdown synonyms in their own table](0028-approved-synonyms.md) | Accepted | 2026-11-25 | P14b |
 | 0029 | [Split the SUPPORTED and misleading-rule tolerance bands](0029-split-tolerance-bands.md) | Accepted | 2026-11-25 | P16 refinement |
 | 0030 | [Explanations from canonical values only; LLM only for verdicts with rows; a response cache in the database](0030-explanations-and-check-endpoint.md) | Accepted | 2026-11-25 | P17 |
-| 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032 and 0037 | 2026-11-25 | P18 |
+| 0031 | [Eval harness: deterministic reports, eval_runs, a committed smoke list, synthetic runs kept apart](0031-eval-harness.md) | Partly superseded by 0032, 0037 and 0043 | 2026-11-25 | P18 |
 | 0032 | [The record pre-flight estimates from recorded calls when there are enough](0032-preflight-estimate-from-recorded-calls.md) | Accepted | 2026-11-25 | P18 follow-up |
 | 0033 | [CI on pull requests, with a replayed eval flip gate](0033-ci-eval-flip-gate.md) | Accepted | 2026-11-25 | P20 |
 | 0034 | [Abuse guards on POST /check: in-memory per-client limits, checks before parsing, notices from the provider's own terms](0034-abuse-guards-on-check.md) | Accepted | 2026-11-25 | P21 |
@@ -46,3 +46,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0040 | [The public page is static HTML/CSS/JS served by the API, with pre-cached examples](0040-public-page-static-files.md) | Accepted | 2026-11-27 | P24 |
 | 0041 | [A claim's population group gets its own extracted field](0041-claim-group-field.md) | Accepted | 2026-11-27 | dev eval follow-up |
 | 0042 | [The code, not the model, decides whether a claim needs clarification](0042-clarification-decided-by-code.md) | Accepted | 2026-11-27 | dev eval follow-up |
+| 0043 | [A SUPPORTED citation is scored on the row the claim matched](0043-supported-citation-scored-on-matched-row.md) | Accepted | 2026-11-27 | dev eval follow-up |

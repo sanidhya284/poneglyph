@@ -75,7 +75,7 @@ from poneglyph.match.normalise import normalise_name
 from poneglyph.match.period import canonical_period
 from poneglyph.match.types import MatchStatus
 from poneglyph.pipeline import Pipeline, evaluate_claim
-from poneglyph.verdict.types import Row, Verdict
+from poneglyph.verdict.types import Outcome, Row, Verdict
 
 CLAIMS_DIR = Path("eval/claims")
 REPORTS_DIR = Path("eval/reports")
@@ -314,11 +314,17 @@ def citation_correct(
     claim: ClaimFile, verdict: Verdict, matcher: AliasMatcher, source_paths: dict[int, str]
 ) -> bool | None:
     """The rows the verdict rests on match the expected evidence: place, period, the four
-    dimensions, breakdown and source file (ADR 0031). Two rows for MISLEADING."""
+    dimensions, breakdown and source file (ADR 0031). Two rows for MISLEADING.
+
+    A SUPPORTED verdict is scored on the row the claim matched, its last row (ADR 0043): the
+    engine cites F first and then the accepted alternative it matched (CWS, age 15+), and a
+    claim file names the row that supports the claim."""
     if claim.expected_verdict.value not in WITH_EVIDENCE:
         return None
     needed = 2 if claim.expected_verdict.value == "MISLEADING_WITHOUT_CONTEXT" else 1
     rows = verdict.rows_used
+    if verdict.outcome is Outcome.SUPPORTED and rows:
+        rows = (rows[-1],)
     if len(rows) < needed or len(claim.expected_evidence) < needed:
         return False
     for row, expected in zip(rows[:needed], claim.expected_evidence[:needed], strict=True):
