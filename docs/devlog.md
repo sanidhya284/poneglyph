@@ -12,6 +12,33 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Held-out test worksheet (disjoint from dev) and the test-set lock
+- **Done-when check:** a 22-slot test worksheet with the same slots and spec labels, sharing no fact with the dev worksheet (checked by the script); the lock check in CI; the harness refuses an unlocked test run. No claim files and no lock yet (they're yours: CLAUDE.md rule 10). Output →
+  ```
+  $ uv run python scripts/build_claim_worksheet.py --split test      (slot, spec label, place, value; decide() report)
+  SUPPORTED-1 Punjab 5.3 · SUPPORTED-2 All India 43.5 · SUPPORTED-3 Uttar Pradesh 39 · SUPPORTED-4 Karnataka 57.5
+  SUPPORTED-5 Manipur 5.4 · SUPPORTED-6 Telangana 48.8 · SUPPORTED-7 Jammu & Kashmir 10.4 · SUPPORTED-8 All India 45.6
+  CONTRADICTED-1 Bihar 34.9 · CONTRADICTED-2 All India 43.3 · CONTRADICTED-3 Rajasthan 56 per thousand
+  CONTRADICTED-4 Uttar Pradesh 11.5 · CONTRADICTED-5 All India 56
+  MISLEADING-1 (M3) Goa 14.8 · MISLEADING-2 (M2) Maharashtra 5.1 · MISLEADING-3 (M4) Telangana 41.5
+  NOT_VERIFIABLE-1 All India 43.3 → 43.5 · NOT_VERIFIABLE-2 Chandigarh 44.3 · NOT_VERIFIABLE-3 Chhattisgarh 54.0
+  NOT_VERIFIABLE-4 Uttar Pradesh (no number) · OUT_OF_SCOPE · NEEDS_CLARIFICATION
+  decide() disagreements: 0
+  places: 14
+  (every slot: "decide(): agrees"; 43 candidates skipped: 40 because the same fact is in the dev worksheet, 3 with no value of the slot's kind; all listed in test-worksheet.md)
+
+  # the dev worksheet, rebuilt by the changed script: identical except its git line (not committed)
+  $ make test-lock
+  ok    test set: no test set yet
+  $ make test
+  810 passed, 1 skipped, 21 deselected in 118.26s (0:01:58)
+  ```
+- **Changed:** `scripts/build_claim_worksheet.py` (`--split test`, `fact_keys`, wider candidate lists, T ids, and `engine_claim` passes `group`, which the ADR 0041 change had broken; the script isn't run in CI), `eval/claims/test-worksheet*.{md,txt}`, `poneglyph/evaluation/lock.py`, `poneglyph/evaluation/harness.py` (refuses an unlocked test run), Makefile (`test-lock`), CI step, tests, GUIDE.md, README, CLAUDE.md.
+- **Problems:** the earlier request for this never reached the session (status check in the previous entry). The worksheet script crashed on the new required `Claim.group` field: CI doesn't run it (it needs the full PDF and database), so the ADR 0041 change didn't catch it.
+- **Decisions:** none new (ADR 0006 already decides the lock). Rule from now on: any pipeline, prompt or scoring change after the test set is locked means the test set is rerun, and the report records the rerun.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-27 · Results labels — test first, dev labelled as used for tuning
 - **Done-when check:** until a held-out test report exists, Results shows the dev set as "Development set, 22 claims, used for tuning (failures found here were fixed), not an independent result" with smaller numbers; a test report, once it exists, is shown first as "Held-out test set". Deployed. Output →
   ```

@@ -18,7 +18,7 @@ PROD = docker compose -f docker-compose.prod.yml --env-file .env.prod
 EDGE_SUBNET = 10.89.0.0/24
 
 .PHONY: prod-up prod-migrate prod-ingest prod-down prod-logs prod-check-env
-.PHONY: check-shell pipefail-probe
+.PHONY: check-shell pipefail-probe test-lock
 .PHONY: up down api doctor migrate reset-db test test-full lint ingest eval-smoke eval eval-synthetic eval-gate eval-baseline validate-claims new-claim field-accuracy verdict-coverage
 
 # CI passes DOCTOR_ARGS=--ci (no Docker Desktop or compose checks; see ADR 0033).
@@ -77,6 +77,9 @@ check-shell:  ## CI: a failing command piped into tail must fail its target (SHE
 
 pipefail-probe:  # used only by check-shell: must FAIL
 	@false | tail -n 1
+
+test-lock:  ## the held-out test set matches eval/locked.sha256 (ADR 0006); ok before a test set exists
+	uv run python -m poneglyph.evaluation.lock
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph

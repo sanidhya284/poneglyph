@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from poneglyph.config import Settings, daily_neuron_cap, get_settings
 from poneglyph.db.models import EvalRun, LlmCall, Source
 from poneglyph.db.session import make_engine, make_sessionmaker
+from poneglyph.evaluation import lock
 from poneglyph.evaluation.claim_file import ClaimFile, EvidenceRef, ExpectedFields
 from poneglyph.evaluation.field_accuracy import field_matches
 from poneglyph.evaluation.metrics import UNSPECIFIED, WITH_EVIDENCE, ClaimResult, all_metrics
@@ -143,6 +144,8 @@ def choose_claims(
             raise HarnessError(
                 "the test split runs once, for final numbers (ADR 0006); add --i-know"
             )
+        if split == "test" and lock.check():
+            raise HarnessError("the test set isn't locked as it is: " + "; ".join(lock.check()))
         paths = claim_paths(root / split)
         label, synthetic = split, False
     if limit is not None:
