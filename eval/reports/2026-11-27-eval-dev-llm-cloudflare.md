@@ -1,7 +1,7 @@
 # Eval: dev (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, replay)
 
 - Claims: 22; matcher: alias
-- Git: `6c12c63615a35c0e04d50961b43bc888be692416` (uncommitted changes)
+- Git: `f5cb61f6850bbb67f6fec7c1da409ffe7c385056` (uncommitted changes)
 - Prompts: extract `extract-v3`, explain `explain-v2`
 - Claim files hash: `b8df01827378b193676c02a26e34efe97eadf5bbe6d1412a5229d1f3e90c99be`
 - Datasets: `data/raw/nfhs/nfhs6_factsheets_india_states.pdf` (6b7d4eef047d…), `data/raw/plfs/plfs_2025_annual_lfpr.json` (5e7e75909f10…), `data/raw/plfs/plfs_2025_annual_report_rev.pdf` (134bf2de5e4b…), `data/raw/plfs/plfs_2025_annual_ur.json` (f18e55d643bc…), `data/raw/plfs/plfs_2025_annual_wpr.json` (0bec471ca4ea…), `data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json` (1acb23e371b1…)
@@ -11,7 +11,7 @@
 
 - Verdict accuracy: 22/22 (1.0000)
 - NOT_VERIFIABLE recall: 1.0000
-- Citations correct: 15/16 (0.9375)
+- Citations correct: 16/16 (1.0000)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
 - Latency (recorded) p50 / p95: 5835 / 9593 ms
@@ -101,7 +101,7 @@ Field accuracy:
 
 - Verdict accuracy: 22/22 (1.0000)
 - NOT_VERIFIABLE recall: 1.0000
-- Citations correct: 15/16 (0.9375)
+- Citations correct: 16/16 (1.0000)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
 - Latency (recorded) p50 / p95: 5835 / 9593 ms
@@ -153,7 +153,7 @@ Field accuracy:
 
 - Verdict accuracy: 22/22 (1.0000)
 - NOT_VERIFIABLE recall: 1.0000
-- Citations correct: 15/16 (0.9375)
+- Citations correct: 16/16 (1.0000)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
 - Latency (recorded) p50 / p95: 5835 / 9593 ms
@@ -322,7 +322,7 @@ Field accuracy:
 | dev-0001 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0002 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0003 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
-| dev-0004 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_measure_search | — | wrong | llm |
+| dev-0004 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_measure_search | — | ok | llm |
 | dev-0005 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0006 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
 | dev-0007 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
