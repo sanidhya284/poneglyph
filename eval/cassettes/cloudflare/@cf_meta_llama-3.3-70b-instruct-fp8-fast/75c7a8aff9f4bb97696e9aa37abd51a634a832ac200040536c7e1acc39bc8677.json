@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "75c7a8aff9f4bb97696e9aa37abd51a634a832ac200040536c7e1acc39bc8677",
+  "latency_ms": 3483,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": "missing_metric",
+    "comparison": "highest",
+    "metric": "child stunting rates",
+    "needs_clarification": true,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "India",
+    "sector": null,
+    "sex": null,
+    "unit": null,
+    "value": null
+  },
+  "recorded_at": "2026-11-27T14:33:26+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "28c7658a3730919e2944d5dec3d682d2c12aa1f450bd78cf6600fcebe28b7be5"
+  },
+  "tokens_in": 616,
+  "tokens_out": 97
+}

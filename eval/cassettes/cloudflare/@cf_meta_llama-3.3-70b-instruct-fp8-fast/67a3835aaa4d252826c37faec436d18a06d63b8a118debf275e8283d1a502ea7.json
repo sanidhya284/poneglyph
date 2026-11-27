@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "67a3835aaa4d252826c37faec436d18a06d63b8a118debf275e8283d1a502ea7",
+  "latency_ms": 3336,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "metric": "labour force participation rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Maharashtra",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "42.1"
+  },
+  "recorded_at": "2026-11-27T14:33:09+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "86fb61f1b17d892aac532d3b251d2a2f62af1b554dc8ae7482a1a8e376772f22"
+  },
+  "tokens_in": 618,
+  "tokens_out": 102
+}

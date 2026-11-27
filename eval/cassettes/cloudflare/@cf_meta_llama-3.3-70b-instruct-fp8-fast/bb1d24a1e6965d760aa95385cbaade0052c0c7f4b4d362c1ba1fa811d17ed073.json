@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "bb1d24a1e6965d760aa95385cbaade0052c0c7f4b4d362c1ba1fa811d17ed073",
+  "latency_ms": 4413,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": "ps_ss",
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": "2024",
+    "clarification_reason": null,
+    "comparison": "increased",
+    "metric": "labour force participation rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "India",
+    "sector": null,
+    "sex": null,
+    "unit": "percentage_points",
+    "value": "0.2"
+  },
+  "recorded_at": "2026-11-27T14:33:16+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "a6ae6a2859270aec19698046041692e28807a973bf63ea1d088c5ee97a0aaad7"
+  },
+  "tokens_in": 634,
+  "tokens_out": 106
+}

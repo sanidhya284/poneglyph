@@ -1,0 +1,35 @@
+{
+  "cost_usd": "0",
+  "key": "4565fc1c721ada71180cac97c3afb8ce0a4f5a0a85322e4c65924409d243fe9b",
+  "latency_ms": 4493,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": "cws",
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "metric": "unemployment rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Assam",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "5.2"
+  },
+  "recorded_at": "2026-11-27T14:31:39+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "285bb6b2b906fef32ac7183b2daa2ea321dd51f9f0896c4a48f0b1f445f610c7",
+    "system_sha256": "49f88e57b71b0278e7637aa01d9b391270819c168d042b0adb93f9c5d796144f",
+    "user_text_sha256": "e41fbc574b5da429c4d9fe0f4acb1342024f374a4f7cce00d18883650be6645f"
+  },
+  "tokens_in": 619,
+  "tokens_out": 101
+}

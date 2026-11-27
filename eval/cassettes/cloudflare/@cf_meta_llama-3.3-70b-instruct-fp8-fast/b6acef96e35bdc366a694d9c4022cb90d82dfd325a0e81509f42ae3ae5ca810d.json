@@ -1,0 +1,21 @@
+{
+  "cost_usd": "0",
+  "key": "b6acef96e35bdc366a694d9c4022cb90d82dfd325a0e81509f42ae3ae5ca810d",
+  "latency_ms": 5446,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "explanation": "The claim that the Unemployment Rate in Haryana for January\u2013December 2025 is 57 percentage points is CONTRADICTED. The reported Unemployment Rate is 4.5 for the usual status (ps+ss), all ages, person, rural + urban definition. The gap from the claimed value is 52.5 percentage points."
+  },
+  "recorded_at": "2026-11-27T14:32:33+00:00",
+  "request": {
+    "max_tokens": 120,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "explain-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "a5d2385e8de255a74198d50ec78025f85f074c57cc4f44c8bf973425cd514a0a",
+    "system_sha256": "312199804fb0bda3d0ca7ef51428bd713b599fc020dd1c97e4de17a08780a08f",
+    "user_text_sha256": "1441a740116e2e49537628898a67fff10baa90e76835fa465a6c72b344423e65"
+  },
+  "tokens_in": 501,
+  "tokens_out": 80
+}
