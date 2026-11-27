@@ -31,6 +31,7 @@ def full_claim(**changes: Any) -> dict[str, Any]:
         "sector": None,
         "activity_measure": None,
         "age_group": None,
+        "group": None,
         "out_of_scope": False,
         "needs_clarification": False,
         "clarification_reason": None,

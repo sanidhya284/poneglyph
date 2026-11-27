@@ -60,6 +60,8 @@ class UnderstoodAs(BaseModel):
     sector: str | None
     activity_measure: str | None
     age_group: str | None
+    # The matched breakdown(s) as stored, e.g. "social group: scheduled tribe" (ADR 0041).
+    group: str | None = None
     value: str | None
     unit: str | None
     approximate: bool
@@ -86,6 +88,16 @@ class Pipeline:
     settings: Settings
     provider: str
     model: str
+
+
+def group_label(metric: MetricMatch | None) -> str | None:
+    """The matched breakdown(s) as stored, for `understood_as.group` (ADR 0041), e.g.
+    "social group: scheduled tribe". Canonical labels only, never the extracted text."""
+    if metric is None or not metric.breakdowns:
+        return None
+    return "; ".join(
+        f"{ref.type.value.replace('_', ' ')}: {ref.value or 'any'}" for ref in metric.breakdowns
+    )
 
 
 def claim_hash(text: str) -> str:
@@ -215,6 +227,7 @@ def evaluate_claim(session: Session, text: str, pipeline: Pipeline) -> PipelineR
             sector=claim.sector.value if claim.sector else None,
             activity_measure=claim.activity_measure.value if claim.activity_measure else None,
             age_group=claim.age_group.value if claim.age_group else None,
+            group=group_label(metric),
             value=str(claim.value) if claim.value is not None else None,
             unit=claim.unit.value if claim.unit else None,
             approximate=claim.approximate,

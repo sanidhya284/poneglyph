@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "4389e2d2a2e9b86f5267d9fdb193b955db95bb0f1cce863dc85e19558e702983",
+  "latency_ms": 3714,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": "ps",
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "labour force participation rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Himachal Pradesh",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "56.4"
+  },
+  "recorded_at": "2026-11-27T15:21:30+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "e96f8d819f156f7923b465aa787fb2ace0d9481bc23266d00df3574fe1c9aeb6"
+  },
+  "tokens_in": 687,
+  "tokens_out": 110
+}

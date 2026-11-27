@@ -42,6 +42,7 @@ def claim_json(**changes: Any) -> dict[str, Any]:
         "sector": None,
         "activity_measure": None,
         "age_group": None,
+        "group": None,
         "out_of_scope": False,
         "needs_clarification": False,
         "clarification_reason": None,
@@ -185,4 +186,10 @@ def test_failures_are_recorded_and_replay_the_same_way(
 
 def test_prompt_version_is_pinned() -> None:
     # Changing the prompt must come with a new version (and re-recorded cassettes).
-    assert PROMPT_VERSION == "extract-v2"
+    assert PROMPT_VERSION == "extract-v3"
+
+
+def test_prompt_asks_for_the_group_in_its_own_field() -> None:
+    # ADR 0041: dev-0008 lost "Scheduled Tribes" because the schema had nowhere to put it.
+    assert "- group: the population group" in SYSTEM_PROMPT
+    assert "group" in Claim.model_json_schema()["required"]

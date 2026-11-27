@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "8e4bb90873152d085b749acb5589c3c786776e47a4ab344fde446660c638f39c",
-  "latency_ms": 4839,
+  "latency_ms": 2373,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "explanation": "The Unemployment Rate in Kerala for January\u2013December 2025 is 4.3 percent, which is the claimed value. This rate is for the usual status (ps+ss), all ages, person, rural + urban definition. The gap from the claimed value is 0.0 percentage points."
   },
-  "recorded_at": "2026-11-27T14:31:10+00:00",
+  "recorded_at": "2026-11-27T15:19:26+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

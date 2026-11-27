@@ -15,6 +15,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -25,12 +26,12 @@
         "value": true
       },
       "id": "dev-0001",
-      "latency_ms": 8413,
-      "neurons": "65.031694",
+      "latency_ms": 5593,
+      "neurons": "67.655799",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1133,
-      "tokens_out": 170
+      "tokens_in": 1193,
+      "tokens_out": 175
     },
     {
       "actual": "SUPPORTED",
@@ -47,6 +48,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -57,12 +59,12 @@
         "value": true
       },
       "id": "dev-0002",
-      "latency_ms": 6826,
-      "neurons": "61.371872",
+      "latency_ms": 5134,
+      "neurons": "65.224807",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1134,
-      "tokens_out": 152
+      "tokens_in": 1194,
+      "tokens_out": 163
     },
     {
       "actual": "SUPPORTED",
@@ -79,6 +81,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -89,12 +92,12 @@
         "value": true
       },
       "id": "dev-0003",
-      "latency_ms": 8487,
-      "neurons": "65.49464",
+      "latency_ms": 5608,
+      "neurons": "67.91394",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1135,
-      "tokens_out": 172
+      "tokens_in": 1195,
+      "tokens_out": 176
     },
     {
       "actual": "SUPPORTED",
@@ -111,6 +114,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -121,12 +125,12 @@
         "value": true
       },
       "id": "dev-0004",
-      "latency_ms": 8121,
-      "neurons": "75.544141",
+      "latency_ms": 6569,
+      "neurons": "78.373051",
       "phrasing": "llm_assisted",
       "reason": "matched_measure_search",
-      "tokens_in": 1412,
-      "tokens_out": 185
+      "tokens_in": 1472,
+      "tokens_out": 191
     },
     {
       "actual": "SUPPORTED",
@@ -143,6 +147,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -153,12 +158,12 @@
         "value": true
       },
       "id": "dev-0005",
-      "latency_ms": 8531,
-      "neurons": "65.549027",
+      "latency_ms": 5608,
+      "neurons": "68.377937",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1114,
-      "tokens_out": 175
+      "tokens_in": 1174,
+      "tokens_out": 181
     },
     {
       "actual": "SUPPORTED",
@@ -175,6 +180,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -185,12 +191,12 @@
         "value": true
       },
       "id": "dev-0006",
-      "latency_ms": 6908,
-      "neurons": "67.590771",
+      "latency_ms": 9593,
+      "neurons": "70.214876",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1252,
-      "tokens_out": 167
+      "tokens_in": 1312,
+      "tokens_out": 172
     },
     {
       "actual": "SUPPORTED",
@@ -207,6 +213,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": false,
         "out_of_scope": true,
         "period": true,
@@ -217,17 +224,17 @@
         "value": true
       },
       "id": "dev-0007",
-      "latency_ms": 8750,
-      "neurons": "64.987948",
+      "latency_ms": 7390,
+      "neurons": "67.612053",
       "phrasing": "llm_assisted",
       "reason": "matched_framing",
-      "tokens_in": 1116,
-      "tokens_out": 172
+      "tokens_in": 1176,
+      "tokens_out": 177
     },
     {
-      "actual": "CONTRADICTED",
+      "actual": "SUPPORTED",
       "actual_rule": null,
-      "citation_correct": false,
+      "citation_correct": true,
       "constructed": "worksheet",
       "cost_usd": "0",
       "expected": "SUPPORTED",
@@ -239,6 +246,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -249,12 +257,12 @@
         "value": true
       },
       "id": "dev-0008",
-      "latency_ms": 10489,
-      "neurons": "65.406097",
+      "latency_ms": 6973,
+      "neurons": "70.699104",
       "phrasing": "llm_assisted",
-      "reason": "no_match",
-      "tokens_in": 1124,
-      "tokens_out": 173
+      "reason": "matched_framing",
+      "tokens_in": 1238,
+      "tokens_out": 184
     },
     {
       "actual": "CONTRADICTED",
@@ -271,6 +279,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -281,12 +290,12 @@
         "value": true
       },
       "id": "dev-0009",
-      "latency_ms": 6156,
-      "neurons": "66.759728",
+      "latency_ms": 10129,
+      "neurons": "69.383833",
       "phrasing": "llm_assisted",
       "reason": "no_match",
-      "tokens_in": 1121,
-      "tokens_out": 180
+      "tokens_in": 1181,
+      "tokens_out": 185
     },
     {
       "actual": "CONTRADICTED",
@@ -303,6 +312,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -313,12 +323,12 @@
         "value": true
       },
       "id": "dev-0010",
-      "latency_ms": 7522,
-      "neurons": "65.63757",
+      "latency_ms": 8595,
+      "neurons": "69.080895",
       "phrasing": "llm_assisted",
       "reason": "no_match",
-      "tokens_in": 1125,
-      "tokens_out": 174
+      "tokens_in": 1185,
+      "tokens_out": 183
     },
     {
       "actual": "CONTRADICTED",
@@ -335,6 +345,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -345,12 +356,12 @@
         "value": true
       },
       "id": "dev-0011",
-      "latency_ms": 8532,
-      "neurons": "66.573052",
+      "latency_ms": 5933,
+      "neurons": "69.197157",
       "phrasing": "llm_assisted",
       "reason": "no_match",
-      "tokens_in": 1114,
-      "tokens_out": 180
+      "tokens_in": 1174,
+      "tokens_out": 185
     },
     {
       "actual": "CONTRADICTED",
@@ -367,6 +378,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": false,
         "out_of_scope": true,
         "period": true,
@@ -377,12 +389,12 @@
         "value": true
       },
       "id": "dev-0012",
-      "latency_ms": 10233,
-      "neurons": "71.328364",
+      "latency_ms": 7500,
+      "neurons": "73.952469",
       "phrasing": "llm_assisted",
       "reason": "no_match",
-      "tokens_in": 1108,
-      "tokens_out": 204
+      "tokens_in": 1168,
+      "tokens_out": 209
     },
     {
       "actual": "CONTRADICTED",
@@ -399,6 +411,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -409,12 +422,12 @@
         "value": true
       },
       "id": "dev-0013",
-      "latency_ms": 6557,
-      "neurons": "65.735703",
+      "latency_ms": 5639,
+      "neurons": "68.359808",
       "phrasing": "llm_assisted",
       "reason": "no_match",
-      "tokens_in": 1121,
-      "tokens_out": 175
+      "tokens_in": 1181,
+      "tokens_out": 180
     },
     {
       "actual": "MISLEADING_WITHOUT_CONTEXT",
@@ -431,6 +444,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -441,12 +455,12 @@
         "value": true
       },
       "id": "dev-0014",
-      "latency_ms": 5697,
-      "neurons": "76.199149",
+      "latency_ms": 5835,
+      "neurons": "78.823254",
       "phrasing": "llm_assisted",
       "reason": "rule_fired",
-      "tokens_in": 1498,
-      "tokens_out": 177
+      "tokens_in": 1558,
+      "tokens_out": 182
     },
     {
       "actual": "MISLEADING_WITHOUT_CONTEXT",
@@ -463,6 +477,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -473,12 +488,12 @@
         "value": true
       },
       "id": "dev-0015",
-      "latency_ms": 8956,
-      "neurons": "70.319446",
+      "latency_ms": 7054,
+      "neurons": "72.738746",
       "phrasing": "llm_assisted",
       "reason": "rule_fired",
-      "tokens_in": 1362,
-      "tokens_out": 166
+      "tokens_in": 1422,
+      "tokens_out": 170
     },
     {
       "actual": "MISLEADING_WITHOUT_CONTEXT",
@@ -495,6 +510,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -505,12 +521,12 @@
         "value": true
       },
       "id": "dev-0016",
-      "latency_ms": 5759,
-      "neurons": "70.817599",
+      "latency_ms": 7085,
+      "neurons": "73.441704",
       "phrasing": "llm_assisted",
       "reason": "rule_fired",
-      "tokens_in": 1373,
-      "tokens_out": 167
+      "tokens_in": 1433,
+      "tokens_out": 172
     },
     {
       "actual": "NOT_VERIFIABLE",
@@ -527,6 +543,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -537,12 +554,12 @@
         "value": false
       },
       "id": "dev-0017",
-      "latency_ms": 4413,
-      "neurons": "38.616842",
+      "latency_ms": 7450,
+      "neurons": "41.240947",
       "phrasing": "llm_assisted",
       "reason": "baseline_not_stored",
-      "tokens_in": 634,
-      "tokens_out": 106
+      "tokens_in": 694,
+      "tokens_out": 111
     },
     {
       "actual": "NOT_VERIFIABLE",
@@ -559,6 +576,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": false,
         "out_of_scope": true,
         "period": true,
@@ -569,12 +587,12 @@
         "value": true
       },
       "id": "dev-0018",
-      "latency_ms": 2955,
-      "neurons": "37.753876",
+      "latency_ms": 5357,
+      "neurons": "40.377981",
       "phrasing": "llm_assisted",
       "reason": "framing_row_missing",
-      "tokens_in": 617,
-      "tokens_out": 104
+      "tokens_in": 677,
+      "tokens_out": 109
     },
     {
       "actual": "NOT_VERIFIABLE",
@@ -591,6 +609,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -601,12 +620,12 @@
         "value": true
       },
       "id": "dev-0019",
-      "latency_ms": 3097,
-      "neurons": "38.225361",
+      "latency_ms": 3714,
+      "neurons": "40.849466",
       "phrasing": "llm_assisted",
       "reason": "framing_row_missing",
-      "tokens_in": 627,
-      "tokens_out": 105
+      "tokens_in": 687,
+      "tokens_out": 110
     },
     {
       "actual": "NEEDS_CLARIFICATION",
@@ -623,6 +642,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": false,
+        "group": true,
         "metric": false,
         "out_of_scope": true,
         "period": true,
@@ -633,12 +653,12 @@
         "value": true
       },
       "id": "dev-0020",
-      "latency_ms": 3483,
-      "neurons": "36.293573",
+      "latency_ms": 5358,
+      "neurons": "38.917678",
       "phrasing": "llm_assisted",
       "reason": "needs_clarification",
-      "tokens_in": 616,
-      "tokens_out": 97
+      "tokens_in": 676,
+      "tokens_out": 102
     },
     {
       "actual": "OUT_OF_SCOPE",
@@ -655,6 +675,7 @@
         "approximate": true,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -665,12 +686,12 @@
         "value": true
       },
       "id": "dev-0021",
-      "latency_ms": 2712,
-      "neurons": "34.521793",
+      "latency_ms": 4151,
+      "neurons": "37.145898",
       "phrasing": "llm_assisted",
       "reason": "out_of_scope",
-      "tokens_in": 611,
-      "tokens_out": 89
+      "tokens_in": 671,
+      "tokens_out": 94
     },
     {
       "actual": "NEEDS_CLARIFICATION",
@@ -687,6 +708,7 @@
         "approximate": false,
         "baseline_period": true,
         "comparison": true,
+        "group": true,
         "metric": true,
         "out_of_scope": true,
         "period": true,
@@ -697,12 +719,12 @@
         "value": true
       },
       "id": "dev-0022",
-      "latency_ms": 3495,
-      "neurons": "34.744727",
+      "latency_ms": 3277,
+      "neurons": "37.368832",
       "phrasing": "llm_assisted",
       "reason": "needs_clarification",
-      "tokens_in": 604,
-      "tokens_out": 91
+      "tokens_in": 664,
+      "tokens_out": 96
     }
   ],
   "metrics": {
@@ -1101,8 +1123,8 @@
     },
     "constructed: worksheet": {
       "citations": {
-        "accuracy": "0.8750",
-        "correct": 14,
+        "accuracy": "0.9375",
+        "correct": 15,
         "n": 16
       },
       "confusion": {
@@ -1147,12 +1169,12 @@
           "SUPPORTED": 0
         },
         "SUPPORTED": {
-          "CONTRADICTED": 1,
+          "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
           "NEEDS_CLARIFICATION": 0,
           "NOT_VERIFIABLE": 0,
           "OUT_OF_SCOPE": 0,
-          "SUPPORTED": 7
+          "SUPPORTED": 8
         }
       },
       "cost_usd": {
@@ -1188,6 +1210,11 @@
         "comparison": {
           "accuracy": "0.9545",
           "correct": 21,
+          "n": 22
+        },
+        "group": {
+          "accuracy": "1.0000",
+          "correct": 22,
           "n": 22
         },
         "metric": {
@@ -1232,8 +1259,8 @@
         }
       },
       "latency_ms": {
-        "p50": 6826,
-        "p95": 10233
+        "p50": 5835,
+        "p95": 9593
       },
       "misleading_rule": {
         "accuracy": "1.0000",
@@ -1242,15 +1269,15 @@
       },
       "n": 22,
       "neurons": {
-        "per_claim": "59.2956",
-        "total": "1304.5030"
+        "per_claim": "62.1341",
+        "total": "1366.9502"
       },
       "not_verifiable_recall": "0.7500",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.8333",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 5
         },
@@ -1283,16 +1310,16 @@
           "tp": 1
         },
         "SUPPORTED": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.8750",
-          "tp": 7
+          "recall": "1.0000",
+          "tp": 8
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9091",
-        "correct": 20,
+        "accuracy": "0.9545",
+        "correct": 21,
         "n": 22
       }
     },
@@ -1429,8 +1456,8 @@
     },
     "llm_assisted": {
       "citations": {
-        "accuracy": "0.8750",
-        "correct": 14,
+        "accuracy": "0.9375",
+        "correct": 15,
         "n": 16
       },
       "confusion": {
@@ -1475,12 +1502,12 @@
           "SUPPORTED": 0
         },
         "SUPPORTED": {
-          "CONTRADICTED": 1,
+          "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
           "NEEDS_CLARIFICATION": 0,
           "NOT_VERIFIABLE": 0,
           "OUT_OF_SCOPE": 0,
-          "SUPPORTED": 7
+          "SUPPORTED": 8
         }
       },
       "cost_usd": {
@@ -1516,6 +1543,11 @@
         "comparison": {
           "accuracy": "0.9545",
           "correct": 21,
+          "n": 22
+        },
+        "group": {
+          "accuracy": "1.0000",
+          "correct": 22,
           "n": 22
         },
         "metric": {
@@ -1560,8 +1592,8 @@
         }
       },
       "latency_ms": {
-        "p50": 6826,
-        "p95": 10233
+        "p50": 5835,
+        "p95": 9593
       },
       "misleading_rule": {
         "accuracy": "1.0000",
@@ -1570,15 +1602,15 @@
       },
       "n": 22,
       "neurons": {
-        "per_claim": "59.2956",
-        "total": "1304.5030"
+        "per_claim": "62.1341",
+        "total": "1366.9502"
       },
       "not_verifiable_recall": "0.7500",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.8333",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 5
         },
@@ -1611,23 +1643,23 @@
           "tp": 1
         },
         "SUPPORTED": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.8750",
-          "tp": 7
+          "recall": "1.0000",
+          "tp": 8
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9091",
-        "correct": 20,
+        "accuracy": "0.9545",
+        "correct": 21,
         "n": 22
       }
     },
     "overall": {
       "citations": {
-        "accuracy": "0.8750",
-        "correct": 14,
+        "accuracy": "0.9375",
+        "correct": 15,
         "n": 16
       },
       "confusion": {
@@ -1672,12 +1704,12 @@
           "SUPPORTED": 0
         },
         "SUPPORTED": {
-          "CONTRADICTED": 1,
+          "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
           "NEEDS_CLARIFICATION": 0,
           "NOT_VERIFIABLE": 0,
           "OUT_OF_SCOPE": 0,
-          "SUPPORTED": 7
+          "SUPPORTED": 8
         }
       },
       "cost_usd": {
@@ -1713,6 +1745,11 @@
         "comparison": {
           "accuracy": "0.9545",
           "correct": 21,
+          "n": 22
+        },
+        "group": {
+          "accuracy": "1.0000",
+          "correct": 22,
           "n": 22
         },
         "metric": {
@@ -1757,8 +1794,8 @@
         }
       },
       "latency_ms": {
-        "p50": 6826,
-        "p95": 10233
+        "p50": 5835,
+        "p95": 9593
       },
       "misleading_rule": {
         "accuracy": "1.0000",
@@ -1767,15 +1804,15 @@
       },
       "n": 22,
       "neurons": {
-        "per_claim": "59.2956",
-        "total": "1304.5030"
+        "per_claim": "62.1341",
+        "total": "1366.9502"
       },
       "not_verifiable_recall": "0.7500",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.8333",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 5
         },
@@ -1808,23 +1845,23 @@
           "tp": 1
         },
         "SUPPORTED": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.8750",
-          "tp": 7
+          "recall": "1.0000",
+          "tp": 8
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9091",
-        "correct": 20,
+        "accuracy": "0.9545",
+        "correct": 21,
         "n": 22
       }
     }
   },
   "run": {
     "claims": "dev",
-    "claims_hash": "0d5d2478bc200140f44b10ff17c2cd2818e9e5f86c25883de4bb1f414079f02c",
+    "claims_hash": "b8df01827378b193676c02a26e34efe97eadf5bbe6d1412a5229d1f3e90c99be",
     "dataset_hashes": {
       "data/raw/nfhs/nfhs6_factsheets_india_states.pdf": "6b7d4eef047ddc5f37b6afa3935dab997a3b7ffff51ceb609eead44c34e25994",
       "data/raw/plfs/plfs_2025_annual_lfpr.json": "5e7e75909f10174079c0326b1f89c3099733f69870782b3f03c4c9b819741da0",
@@ -1835,14 +1872,14 @@
     },
     "extractor": "llm",
     "git_dirty": true,
-    "git_sha": "dc8a5480e56b8872414e59f2370316302566efd1",
+    "git_sha": "5a5ff72a1d75ed9a328f87b801fc467e6bb1a705",
     "matcher": "alias",
     "mode": "record",
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "n_claims": 22,
     "prompt_versions": {
       "explain": "explain-v2",
-      "extract": "extract-v2"
+      "extract": "extract-v3"
     },
     "provider": "cloudflare"
   },

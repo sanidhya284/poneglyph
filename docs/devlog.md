@@ -12,6 +12,52 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Claim group field — dev-0008 (ADR 0041)
+- **Done-when check:** dev-0008 (Scheduled Tribes LFPR 52.5) comes out SUPPORTED with the expected citation; every cassette re-recorded for `extract-v3`; no eval-gate flips; `make lint test` passes. Output →
+  ```
+  # cause (replay of the first run's cassette)
+  CLAIM {'metric': 'labour force participation rate', 'place': 'India', ... 'value': Decimal('52.5') ...}
+  METRIC MetricMatch(status=<MatchStatus.HIT: 'hit'>, indicators=(<Indicator.LFPR: 'LFPR'>,), breakdowns=())
+  VERDICT CONTRADICTED no_match
+
+  # tests first: 3 failed before the fix (test_match_alias.py)
+  FAILED tests/test_match_alias.py::test_group_field_names_the_breakdown
+  FAILED tests/test_match_alias.py::test_a_group_named_in_both_fields_counts_once
+  FAILED tests/test_match_alias.py::test_no_group_means_no_breakdown
+
+  # Cloudflare re-record (your OK; CF_DAILY_NEURON_CAP_DEV=7000 for these commands only)
+  # worst cases computed first: API claims 1,208; injections 1,261; synthetic-eval 688; dev 2,523 (total 5,680)
+  $ make eval-synthetic ARGS="--record"
+  - Verdict accuracy: 6/6 (1.0000)
+  - Neurons: 329.4734 total, 54.9122 per claim
+  $ make eval ARGS="--record --write-report"
+  estimate for this run: 2,573 neurons; today's cap 7,000, used 2,003.2, left 4,996.8
+  - Verdict accuracy: 21/22 (0.9545)
+  - NOT_VERIFIABLE recall: 0.7500
+  - Citations correct: 15/16 (0.9375)
+  - Misleading rule correct: 3/3 (1.0000)
+  - Neurons: 1366.9502 total, 62.1341 per claim
+  | dev-0008 | llm_assisted | worksheet | SUPPORTED | SUPPORTED | matched_framing | — | ok | llm |
+
+  # Ollama re-record (local, $0), after installing the Ollama app
+  $ curl -s http://127.0.0.1:11434/api/tags      -> ['llama3.2:3b']
+  3 API claims: NEEDS_CLARIFICATION / needs_clarification (the 3B model still fails the schema; the test expects that)
+
+  # stale extract-v2 cassettes removed: {'cloudflare': 33, 'ollama': 17}
+  $ make lint && make test && make eval
+  Success: no issues found in 83 source files
+  788 passed, 1 skipped, 21 deselected in 119.39s (0:01:59)
+  - Verdict accuracy: 21/22 (0.9545)
+  - Citations correct: 15/16 (0.9375)
+  $ uv run pytest -q tests/test_eval_gate.py
+  1 passed, 1 skipped
+  ```
+- **Changed:** `Claim.group` (`poneglyph/extract/claim.py`), the extraction prompt (`extract-v3`), `resolve()` (breakdowns from `group`), `understood_as.group` (`group_label`), the rules extractor (`group=None`), `ExpectedFields.group` (optional) + field accuracy, claim templates, dev claim files (dev-0008 `group: Scheduled Tribes`; the rest `group: null`), the page's "Group" row, tests, re-recorded cassettes, the dev report, ADR 0041.
+- **Problems:** the first Ollama attempt failed with "Failed to connect to Ollama": it wasn't installed on this Mac; installed the Ollama app, then re-recorded. A test pinned `extract-v2` in `test_eval_harness.py`; it now uses the version constants. The new dev report replaced the first one of the same date (that one is in git history, merge 5a5ff72, and in the entry below).
+- **Decisions:** ADR 0041.
+- **Learned:**
+- **Numbers:** dev verdict accuracy 21/22, citations 15/16 (`eval/reports/2026-11-27-eval-dev-llm-cloudflare.md`).
+
 ## 2026-11-27 · Dev eval — first run of the 22 dev claims (recorded live)
 - **Done-when check:** the dev split runs through the full pipeline; cassettes recorded once (your OK, one-off cap); the replay reproduces the same numbers with no network; report committed. Output →
   ```

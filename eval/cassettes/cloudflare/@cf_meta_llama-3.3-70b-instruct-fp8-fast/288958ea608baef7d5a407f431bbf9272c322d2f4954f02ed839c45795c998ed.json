@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "288958ea608baef7d5a407f431bbf9272c322d2f4954f02ed839c45795c998ed",
-  "latency_ms": 3389,
+  "latency_ms": 6294,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "explanation": "The verdict is SUPPORTED. The Worker Population Ratio for females aged 15-59 in Tamil Nadu is 48.7 percent. This figure is for the definition of usual status (ps+ss), age 15-59, female, rural + urban."
   },
-  "recorded_at": "2026-11-27T14:31:50+00:00",
+  "recorded_at": "2026-11-27T15:19:59+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

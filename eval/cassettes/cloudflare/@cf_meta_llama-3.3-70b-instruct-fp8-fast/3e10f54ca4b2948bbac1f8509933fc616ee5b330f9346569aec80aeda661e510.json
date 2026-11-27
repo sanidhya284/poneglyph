@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "3e10f54ca4b2948bbac1f8509933fc616ee5b330f9346569aec80aeda661e510",
+  "latency_ms": 4683,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "rural male worker population ratio",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Bihar",
+    "sector": "rural",
+    "sex": "male",
+    "unit": "percent",
+    "value": "8.5"
+  },
+  "recorded_at": "2026-11-27T15:20:44+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "34e16cdcd60e5020a5d2a01ae2fe10eb99e991c2e7be2b4cab666713a9f59bfd"
+  },
+  "tokens_in": 676,
+  "tokens_out": 110
+}

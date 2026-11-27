@@ -116,6 +116,7 @@ def claim(**changes: Any) -> Claim:
         "sector": None,
         "activity_measure": None,
         "age_group": None,
+        "group": None,
         "out_of_scope": False,
         "needs_clarification": False,
         "clarification_reason": None,

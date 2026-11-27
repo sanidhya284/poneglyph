@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "dc4934e2582c1acb76998f843a698200ee7f3633581d060f084b0bc0c14a5aa2",
-  "latency_ms": 3294,
+  "latency_ms": 2817,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The claim that the Worker Population Ratio for Bihar, January\u2013December 2025, usual status (ps+ss), all ages, male, rural is 8.5 percent has been contradicted. The published value is 47.4, which is 38.9 percentage points away from the claimed value of 8.5. This figure is for the definition of usual status (ps+ss), all ages, male, rural."
+    "explanation": "The claim that the Worker Population Ratio for Bihar, January\u2013December 2025, usual status (ps+ss), all ages, male, rural is 8.5 percent has been contradicted. The published value is 47.4, which is 38.9 percentage points different from the claimed value of 8.5. This figure is for the definition of usual status (ps+ss), all ages, male, rural."
   },
-  "recorded_at": "2026-11-27T14:32:43+00:00",
+  "recorded_at": "2026-11-27T15:20:47+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
