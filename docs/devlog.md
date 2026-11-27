@@ -12,6 +12,14 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Friend brief for the blind claims
+- **Done-when check:** `docs/friend-brief.md`, one page, ready to send: 10 claims written blind from the PLFS 2025 PDF in any style, with the PDF page and table for each number and what the writer believes is true; no access to the repo or our claims. The PDF link is the manifest's `file_url` (`data/raw/manifest.json`).
+- **Changed:** `docs/friend-brief.md`.
+- **Problems:** none.
+- **Decisions:** none.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-27 · Held-out test worksheet (disjoint from dev) and the test-set lock
 - **Done-when check:** a 22-slot test worksheet with the same slots and spec labels, sharing no fact with the dev worksheet (checked by the script); the lock check in CI; the harness refuses an unlocked test run. No claim files and no lock yet (they're yours: CLAUDE.md rule 10). Output →
   ```
