@@ -37,8 +37,14 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   2026-11-27T12:48:41Z deploy: deploy.sh sha256 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
   MATCH
   old-script got=''
+
+  # reinstall (runbook "Reinstall deploy.sh", SHA = 9854fe3, the PR head), after your OK
+  12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e  /opt/poneglyph/deploy.sh
+  -rwxr-xr-x  1 root      root      5526 Nov 27 12:56 deploy.sh
+  $ ssh -i ~/.ssh/poneglyph-deploy poneglyph@3.24.141.155 sha256      (the job's drift-check call)
+  2026-11-27T12:56:19Z deploy: deploy.sh sha256 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
   ```
-  (reinstall output and the first deploy's check: below, added when they ran)
+  (the first deploy's check after merging: in the next entry's follow-up)
 - **Changed:** `Makefile` (SHELL/.SHELLFLAGS, 3.81 fallback, `check-shell`), `deploy/deploy.sh` (prints its hash; `sha256` command), `.github/workflows/ci.yml` (bash -eo pipefail defaults, `make check-shell`, drift check before the build), `tests/test_deploy_script.py`, runbook (reinstall command), README, CLAUDE.md, ADR 0039.
 - **Problems:** macOS's GNU Make 3.81 ignores `.SHELLFLAGS` (added in 3.82), so `false | tail` passed locally; the new check caught it. Fixed by putting the flags in `SHELL` when make lacks the `oneshell` feature. The third hardening item (per-checkout test DB, eval split by `constructed`) was already done in PR #10.
 - **Decisions:** ADR 0039 (drift check, not auto-install).
