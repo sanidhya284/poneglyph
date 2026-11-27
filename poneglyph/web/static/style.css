@@ -195,6 +195,12 @@ textarea:focus-visible { border-color: var(--accent); }
 .metric-value { display: block; font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .metric-label { color: var(--muted); font-size: 0.9375rem; }
 .results-source { color: var(--muted); font-size: 0.9375rem; }
+.results-block { margin-bottom: 1.5rem; }
+.results-block h3 { margin-bottom: 0.6rem; }
+.results-dev h3 { font-size: 1rem; font-weight: 600; color: var(--muted); }
+.results-dev .metric { padding: 0.6rem 0.8rem; }
+.results-dev .metric-value { font-size: 1.15rem; font-weight: 700; }
+.results-dev .metric-label { font-size: 0.875rem; }
 
 /* Built with */
 .stack { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }

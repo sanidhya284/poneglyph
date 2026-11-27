@@ -3,7 +3,8 @@
 - GET /                  index.html (static; the page fetches the two endpoints below)
 - GET /static/<file>     the CSS, JS and SVG beside it (Starlette StaticFiles)
 - GET /api/site-config   the notices, the examples, the claim length cap and the optional links
-- GET /api/eval-summary  the newest non-synthetic eval report's headline numbers, or "pending"
+- GET /api/eval-summary  the newest non-synthetic test and dev reports' headline numbers, each
+                         or "pending" (test shown first; dev labelled as used for tuning)
 
 Every response from the app also gets SECURITY_HEADERS (added in poneglyph/api/app.py): the
 page loads nothing from any other host and runs no inline script.
@@ -18,7 +19,7 @@ from pydantic import BaseModel
 
 from poneglyph.api.notices import NOTICES, Notices
 from poneglyph.config import Settings
-from poneglyph.web.eval_summary import DEFAULT_REPORTS_DIR, EvalSummary, latest_summary
+from poneglyph.web.eval_summary import DEFAULT_REPORTS_DIR, SplitSummaries, split_summaries
 from poneglyph.web.examples import EXAMPLES
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -80,9 +81,9 @@ def add_web(app: FastAPI, settings: Settings, reports_dir: Path = DEFAULT_REPORT
     def get_site_config() -> SiteConfig:
         return config
 
-    @router.get("/api/eval-summary", response_model=EvalSummary)
-    def eval_summary() -> EvalSummary:
-        return latest_summary(reports_dir)
+    @router.get("/api/eval-summary", response_model=SplitSummaries)
+    def eval_summary() -> SplitSummaries:
+        return split_summaries(reports_dir)
 
     app.include_router(router)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

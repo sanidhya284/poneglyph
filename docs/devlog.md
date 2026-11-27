@@ -12,6 +12,25 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Results labels — test first, dev labelled as used for tuning
+- **Done-when check:** until a held-out test report exists, Results shows the dev set as "Development set, 22 claims, used for tuning (failures found here were fixed), not an independent result" with smaller numbers; a test report, once it exists, is shown first as "Held-out test set". Deployed. Output →
+  ```
+  $ curl -s http://127.0.0.1:8001/api/eval-summary      (local, real reports)
+  pending ready 22                                       (test, dev, dev n)
+
+  # built-in browser, 375x812, the Results section's text
+  Held-out test set: not run yet. Its claims will be written and locked before it runs, so nothing can be tuned to them.
+  Development set, 22 claims, used for tuning (failures found here were fixed), not an independent result
+  100.0% verdict accuracy (22 of 22 claims) · 100.0% correct citations (16 of 16) · 100.0% of not-verifiable claims caught
+  Run on 2026-11-27, 22 claims (eval/reports/2026-11-27-eval-dev-llm-cloudflare.json).
+  ```
+  (live check after the deploy: in the PR)
+- **Changed:** `poneglyph/web/eval_summary.py` (per-split summaries), `poneglyph/web/routes.py`, `poneglyph/web/static/app.js`, `style.css`, `tests/test_eval_summary.py`, README.
+- **Problems:** none. Status check: the earlier request for a test-set worksheet, lock and CI check never reached this session; it's being done now (next entries).
+- **Decisions:** none (display only; no pipeline or scoring change).
+- **Learned:**
+- **Numbers:** none new.
+
 ## 2026-11-27 · SUPPORTED citations scored on the matched row — dev-0004 (ADR 0043)
 - **Done-when check:** dev-0004's citation scores correct; the engine's cited rows are unchanged; `make lint test` passes. Output →
   ```
