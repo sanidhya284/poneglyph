@@ -1,0 +1,25 @@
+# Worksheet slot NEEDS_CLARIFICATION (C22); spec label from eval/claims/worksheet.md.
+id: dev-0022
+text: Something rose a lot there.
+expected_verdict: NEEDS_CLARIFICATION
+expected_fields:
+  metric: null
+  place: null
+  period: null
+  baseline_period: null
+  comparison: increased
+  value: null
+  unit: null
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: [ambiguous]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet NEEDS_CLARIFICATION; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.
