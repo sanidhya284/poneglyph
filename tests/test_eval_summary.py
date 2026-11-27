@@ -85,6 +85,21 @@ def test_endpoint_reads_the_given_folder(tmp_path: Path) -> None:
     assert c.get("/api/eval-summary").json()["status"] == "ready"
 
 
-def test_the_repos_own_reports_are_pending_today() -> None:
-    # Only synthetic reports are committed so far: the page must say "Evaluation in progress".
-    assert latest_summary(DEFAULT_REPORTS_DIR).status == "pending"
+def test_the_repos_own_summary_is_its_newest_real_report() -> None:
+    # The page shows exactly what the newest committed non-synthetic report says, or "pending".
+    real = sorted(
+        path
+        for path in DEFAULT_REPORTS_DIR.glob("*-eval-*.json")
+        if json.loads(path.read_text(encoding="utf-8")).get("synthetic") is False
+    )
+    summary = latest_summary(DEFAULT_REPORTS_DIR)
+    if not real:
+        assert summary.status == "pending"
+        return
+    newest = json.loads(real[-1].read_text(encoding="utf-8"))
+    overall = newest["metrics"]["overall"]
+    assert summary.status == "ready"
+    assert summary.report_file == f"eval/reports/{real[-1].name}"
+    assert summary.verdict_accuracy is not None
+    assert summary.verdict_accuracy.accuracy == overall["verdict_accuracy"]["accuracy"]
+    assert summary.n == overall["n"]

@@ -37,7 +37,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   - NOT_VERIFIABLE recall: 0.7500
   - Citations correct: 14/16 (0.8750)
   ```
-- **Changed:** `eval/reports/2026-11-27-eval-dev-llm-cloudflare.{json,md}`, 38 new cassettes under `eval/cassettes/cloudflare/`.
+- **Changed:** `eval/reports/2026-11-27-eval-dev-llm-cloudflare.{json,md}`, 38 new cassettes under `eval/cassettes/cloudflare/`, `tests/test_eval_summary.py` (the "pending today" test became "the repo's summary is its newest real report"; CI caught it, I hadn't run `make test` before pushing).
 - **Problems:** three misses, not yet fixed (the dev split is for finding them):
   - dev-0008 (Scheduled Tribes LFPR 52.5): SUPPORTED expected, CONTRADICTED got (`no_match`). Every expected field was extracted correctly, but the claim's social group isn't carried into matching, so it was compared with the all-India headline 44.9.
   - dev-0020 (West Bengal child stunting, no number): NOT_VERIFIABLE expected, NEEDS_CLARIFICATION got; the extractor left metric, place and comparison empty.
