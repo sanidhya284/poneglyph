@@ -102,7 +102,7 @@
     {
       "actual": "SUPPORTED",
       "actual_rule": null,
-      "citation_correct": false,
+      "citation_correct": true,
       "constructed": "worksheet",
       "cost_usd": "0",
       "expected": "SUPPORTED",
@@ -1123,8 +1123,8 @@
     },
     "constructed: worksheet": {
       "citations": {
-        "accuracy": "0.9375",
-        "correct": 15,
+        "accuracy": "1.0000",
+        "correct": 16,
         "n": 16
       },
       "confusion": {
@@ -1456,8 +1456,8 @@
     },
     "llm_assisted": {
       "citations": {
-        "accuracy": "0.9375",
-        "correct": 15,
+        "accuracy": "1.0000",
+        "correct": 16,
         "n": 16
       },
       "confusion": {
@@ -1658,8 +1658,8 @@
     },
     "overall": {
       "citations": {
-        "accuracy": "0.9375",
-        "correct": 15,
+        "accuracy": "1.0000",
+        "correct": 16,
         "n": 16
       },
       "confusion": {
@@ -1872,7 +1872,7 @@
     },
     "extractor": "llm",
     "git_dirty": true,
-    "git_sha": "6c12c63615a35c0e04d50961b43bc888be692416",
+    "git_sha": "f5cb61f6850bbb67f6fec7c1da409ffe7c385056",
     "matcher": "alias",
     "mode": "replay",
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
