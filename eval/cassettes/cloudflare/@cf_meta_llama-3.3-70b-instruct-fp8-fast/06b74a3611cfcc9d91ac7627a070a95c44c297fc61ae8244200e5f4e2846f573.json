@@ -1,0 +1,21 @@
+{
+  "cost_usd": "0",
+  "key": "06b74a3611cfcc9d91ac7627a070a95c44c297fc61ae8244200e5f4e2846f573",
+  "latency_ms": 4038,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "explanation": "The Unemployment Rate in Assam for January\u2013December 2025 is 5.2 percent, which is the current weekly status for all ages, person, in rural and urban areas. This rate is for the definition of current weekly status, all ages, person, rural + urban. The verdict is SUPPORTED."
+  },
+  "recorded_at": "2026-11-27T14:31:43+00:00",
+  "request": {
+    "max_tokens": 120,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "explain-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "a5d2385e8de255a74198d50ec78025f85f074c57cc4f44c8bf973425cd514a0a",
+    "system_sha256": "312199804fb0bda3d0ca7ef51428bd713b599fc020dd1c97e4de17a08780a08f",
+    "user_text_sha256": "6dab8f264e622068e0cbd840ed04fd505d15b2dfc05ae95ba4b42e0d6ac8a560"
+  },
+  "tokens_in": 495,
+  "tokens_out": 74
+}
