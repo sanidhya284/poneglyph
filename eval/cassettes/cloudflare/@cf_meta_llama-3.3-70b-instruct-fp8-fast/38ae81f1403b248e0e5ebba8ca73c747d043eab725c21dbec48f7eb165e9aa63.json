@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "38ae81f1403b248e0e5ebba8ca73c747d043eab725c21dbec48f7eb165e9aa63",
-  "latency_ms": 3593,
+  "latency_ms": 2009,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The Labour Force Participation Rate for All India is 44.9 percent. This figure is for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict is SUPPORTED."
+    "explanation": "The Labour Force Participation Rate for All India is 44.9 percent, which is the claimed value. This rate is for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict is SUPPORTED."
   },
-  "recorded_at": "2026-11-27T14:31:17+00:00",
+  "recorded_at": "2026-11-27T15:19:31+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "5a744728766d9788ed2e695dda639ac585f9443efe543f02c0082ee5479e483d"
   },
   "tokens_in": 519,
-  "tokens_out": 52
+  "tokens_out": 58
 }

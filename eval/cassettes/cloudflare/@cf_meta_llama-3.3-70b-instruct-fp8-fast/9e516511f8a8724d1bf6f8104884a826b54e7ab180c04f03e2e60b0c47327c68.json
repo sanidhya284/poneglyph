@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "9e516511f8a8724d1bf6f8104884a826b54e7ab180c04f03e2e60b0c47327c68",
+  "latency_ms": 4667,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "unemployed people",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Bihar",
+    "sector": null,
+    "sex": null,
+    "unit": "count",
+    "value": "30000000"
+  },
+  "recorded_at": "2026-11-27T15:19:05+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "afe28eef5b24f5799d054cdc296afb15fa8b4d740fd254678ce47e7e808c6f95"
+  },
+  "tokens_in": 675,
+  "tokens_out": 104
+}

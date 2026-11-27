@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "b2d2ace76c6628be7c6d65ecf50c867feff468922d7fc807597431dff53d23a5",
-  "latency_ms": 3221,
+  "latency_ms": 2643,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The Labour Force Participation Rate in Gujarat is 60.9 percent for the current weekly status, age 15 and above, person, rural + urban definition. This is 10.3 percentage points higher than the 50.6 percent rate for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict is SUPPORTED."
+    "explanation": "The Labour Force Participation Rate in Gujarat is 60.9 percent for the current weekly status, age 15 and above, person, rural + urban definition. This rate is 10.3 percentage points higher than the 50.6 percent rate for the usual status (ps+ss), all ages, person, rural + urban definition. The verdict is SUPPORTED."
   },
-  "recorded_at": "2026-11-27T14:31:35+00:00",
+  "recorded_at": "2026-11-27T15:19:44+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "a82f54b93d839b34f02268dbec869d8442fd27fa0edccdc180894cae3514a600"
   },
   "tokens_in": 796,
-  "tokens_out": 83
+  "tokens_out": 84
 }

@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "185b910adfee42facc3ac1083c7eb1f3ef37044eb5fd042eb10f24036f42457f",
+  "latency_ms": 3622,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": "Scheduled Tribes",
+    "metric": "labour force participation rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "India",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "52.5"
+  },
+  "recorded_at": "2026-11-27T15:20:11+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "48c826ec197ced0bc07585cb898418372c374c4ef23f78b9097c15482a04fc40"
+  },
+  "tokens_in": 679,
+  "tokens_out": 108
+}

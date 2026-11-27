@@ -19,6 +19,7 @@ const UNDERSTOOD_LABELS = [
   ["sector", "Rural/urban"],
   ["activity_measure", "Activity measure"],
   ["age_group", "Age group"],
+  ["group", "Group"],
   ["value", "Number"],
   ["unit", "Unit"],
   ["approximate", "Approximate"],

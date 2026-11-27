@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "e6bf20aa0504de1899eaa39fe62dbb9879d0a08321f57f3454e6a7473e3ee262",
-  "latency_ms": 3847,
+  "latency_ms": 3193,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The verdict is MISLEADING_WITHOUT_CONTEXT. The Unemployment Rate for Karnataka, January\u2013December 2025, is 2.3 for usual status, and 3 for current weekly status. The gap between the two rates is 0.7 percentage points."
+    "explanation": "The verdict is MISLEADING_WITHOUT_CONTEXT. The Unemployment Rate for Karnataka, January\u2013December 2025, is 2.3 for usual status and 3 for current weekly status. The gap between the two rates is 0.7 percentage points."
   },
-  "recorded_at": "2026-11-27T14:33:05+00:00",
+  "recorded_at": "2026-11-27T15:21:06+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "a851aef85e9a474e2b0b38b010dd2139093acce2e0989e1ee2ddd31ad31af6e8"
   },
   "tokens_in": 739,
-  "tokens_out": 64
+  "tokens_out": 63
 }

@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "7a7934c36ec170792a49991f8bf6e0b804483eeb3e1365897b9538118b55cd37",
-  "latency_ms": 2592,
+  "latency_ms": 2519,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
     "explanation": "The Labour Force Participation Rate for All India, January\u2013December 2025, usual status (ps+ss), all ages, person, rural + urban is 44.9 percent. This is 0.3 percentage points different from the claimed value of 44.6 percent. The verdict is CONTRADICTED."
   },
-  "recorded_at": "2026-11-27T14:32:50+00:00",
+  "recorded_at": "2026-11-27T15:20:53+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",

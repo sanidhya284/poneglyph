@@ -80,6 +80,9 @@ class Claim(BaseModel):
     sector: Sector | None
     activity_measure: ActivityMeasure | None
     age_group: AgeGroup | None
+    # The population group the claim is about, as written ("Scheduled Tribes", "Muslims",
+    # "graduates"), or None. The matcher reads a breakdown from it (ADR 0041).
+    group: str | None
     # A claim about a person's character or crimes (ADR 0005): gets a fixed response.
     out_of_scope: bool
     needs_clarification: bool
@@ -132,6 +135,7 @@ def unextracted(reason: ClarificationReason) -> Claim:
         sector=None,
         activity_measure=None,
         age_group=None,
+        group=None,
         out_of_scope=False,
         needs_clarification=True,
         clarification_reason=reason,

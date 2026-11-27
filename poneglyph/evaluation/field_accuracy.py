@@ -39,7 +39,7 @@ from poneglyph.match.period import canonical_period
 DEV_DIR = Path("eval/claims/dev")
 REPORTS_DIR = Path("eval/reports")
 FIELDS = tuple(ExpectedFields.model_fields)
-TEXT_FIELDS = {"metric", "place"}
+TEXT_FIELDS = {"metric", "place", "group"}
 PERIOD_FIELDS = {"period", "baseline_period"}
 
 

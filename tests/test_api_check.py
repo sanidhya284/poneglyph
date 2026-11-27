@@ -212,6 +212,7 @@ def test_extracted_text_never_reaches_the_response_or_cache(
                 "sector": None,
                 "activity_measure": None,
                 "age_group": None,
+                "group": None,
                 "out_of_scope": False,
                 "needs_clarification": False,
                 "clarification_reason": None,

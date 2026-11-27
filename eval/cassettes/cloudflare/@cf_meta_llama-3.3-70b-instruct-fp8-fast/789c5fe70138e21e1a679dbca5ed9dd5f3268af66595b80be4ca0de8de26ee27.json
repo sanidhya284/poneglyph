@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "789c5fe70138e21e1a679dbca5ed9dd5f3268af66595b80be4ca0de8de26ee27",
+  "latency_ms": 3047,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "labour force participation rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Odisha",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "50.4"
+  },
+  "recorded_at": "2026-11-27T15:20:17+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "ba49feb6877da0faa9d0b52942dfd23057d6116679a4474541b760fc2d1d1716"
+  },
+  "tokens_in": 676,
+  "tokens_out": 106
+}

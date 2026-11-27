@@ -44,3 +44,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0038 | [Automated deploy: GHCR images by git SHA, a forced-command deploy key, health-gated rollback](0038-automated-deploy.md) | Accepted | 2026-11-26 | P23b |
 | 0039 | [The deploy job refuses to run when the server's deploy.sh differs from the repo's](0039-deploy-script-drift-check.md) | Accepted | 2026-11-27 | hardening |
 | 0040 | [The public page is static HTML/CSS/JS served by the API, with pre-cached examples](0040-public-page-static-files.md) | Accepted | 2026-11-27 | P24 |
+| 0041 | [A claim's population group gets its own extracted field](0041-claim-group-field.md) | Accepted | 2026-11-27 | dev eval follow-up |

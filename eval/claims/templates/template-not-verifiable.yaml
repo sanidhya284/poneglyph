@@ -18,6 +18,7 @@ expected_fields:
   sector: TODO              # rural | urban | rural_urban | null
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+  group: TODO               # population group as written (e.g. Scheduled Tribes), or null
   out_of_scope: TODO        # true only for OUT_OF_SCOPE (a person's character or crimes), else false
 expected_evidence: []
 expected_misleading_rule: null
