@@ -1,7 +1,7 @@
-# Eval: dev (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, record)
+# Eval: dev (llm extractor, cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, replay)
 
 - Claims: 22; matcher: alias
-- Git: `5a5ff72a1d75ed9a328f87b801fc467e6bb1a705` (uncommitted changes)
+- Git: `6c12c63615a35c0e04d50961b43bc888be692416` (uncommitted changes)
 - Prompts: extract `extract-v3`, explain `explain-v2`
 - Claim files hash: `b8df01827378b193676c02a26e34efe97eadf5bbe6d1412a5229d1f3e90c99be`
 - Datasets: `data/raw/nfhs/nfhs6_factsheets_india_states.pdf` (6b7d4eef047d…), `data/raw/plfs/plfs_2025_annual_lfpr.json` (5e7e75909f10…), `data/raw/plfs/plfs_2025_annual_report_rev.pdf` (134bf2de5e4b…), `data/raw/plfs/plfs_2025_annual_ur.json` (f18e55d643bc…), `data/raw/plfs/plfs_2025_annual_wpr.json` (0bec471ca4ea…), `data/raw/plfs/plfs_api_filters_lfpr_annual_calendar.json` (1acb23e371b1…)
@@ -9,8 +9,8 @@
 
 ## overall (n = 22)
 
-- Verdict accuracy: 21/22 (0.9545)
-- NOT_VERIFIABLE recall: 0.7500
+- Verdict accuracy: 22/22 (1.0000)
+- NOT_VERIFIABLE recall: 1.0000
 - Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
@@ -25,8 +25,8 @@ Per class (raw counts):
 | SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
 | CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
-| NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
-| NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
+| NOT_VERIFIABLE | 4 | 0 | 0 | 1.0000 | 1.0000 |
+| NEEDS_CLARIFICATION | 1 | 0 | 0 | 1.0000 | 1.0000 |
 | OUT_OF_SCOPE | 1 | 0 | 0 | 1.0000 | 1.0000 |
 
 Confusion matrix (rows: expected, columns: actual):
@@ -36,7 +36,7 @@ Confusion matrix (rows: expected, columns: actual):
 | SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
-| NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
+| NOT_VERIFIABLE | 0 | 0 | 0 | 4 | 0 | 0 |
 | NEEDS_CLARIFICATION | 0 | 0 | 0 | 0 | 1 | 0 |
 | OUT_OF_SCOPE | 0 | 0 | 0 | 0 | 0 | 1 |
 
@@ -99,8 +99,8 @@ Field accuracy:
 
 ## llm_assisted (n = 22)
 
-- Verdict accuracy: 21/22 (0.9545)
-- NOT_VERIFIABLE recall: 0.7500
+- Verdict accuracy: 22/22 (1.0000)
+- NOT_VERIFIABLE recall: 1.0000
 - Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
@@ -115,8 +115,8 @@ Per class (raw counts):
 | SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
 | CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
-| NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
-| NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
+| NOT_VERIFIABLE | 4 | 0 | 0 | 1.0000 | 1.0000 |
+| NEEDS_CLARIFICATION | 1 | 0 | 0 | 1.0000 | 1.0000 |
 | OUT_OF_SCOPE | 1 | 0 | 0 | 1.0000 | 1.0000 |
 
 Confusion matrix (rows: expected, columns: actual):
@@ -126,7 +126,7 @@ Confusion matrix (rows: expected, columns: actual):
 | SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
-| NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
+| NOT_VERIFIABLE | 0 | 0 | 0 | 4 | 0 | 0 |
 | NEEDS_CLARIFICATION | 0 | 0 | 0 | 0 | 1 | 0 |
 | OUT_OF_SCOPE | 0 | 0 | 0 | 0 | 0 | 1 |
 
@@ -151,8 +151,8 @@ Field accuracy:
 
 ## constructed: worksheet (n = 22)
 
-- Verdict accuracy: 21/22 (0.9545)
-- NOT_VERIFIABLE recall: 0.7500
+- Verdict accuracy: 22/22 (1.0000)
+- NOT_VERIFIABLE recall: 1.0000
 - Citations correct: 15/16 (0.9375)
 - Misleading rule correct: 3/3 (1.0000)
 - Explanation template fallbacks: 0/16 (0.0000)
@@ -167,8 +167,8 @@ Per class (raw counts):
 | SUPPORTED | 8 | 0 | 0 | 1.0000 | 1.0000 |
 | CONTRADICTED | 5 | 0 | 0 | 1.0000 | 1.0000 |
 | MISLEADING_WITHOUT_CONTEXT | 3 | 0 | 0 | 1.0000 | 1.0000 |
-| NOT_VERIFIABLE | 3 | 0 | 1 | 1.0000 | 0.7500 |
-| NEEDS_CLARIFICATION | 1 | 1 | 0 | 0.5000 | 1.0000 |
+| NOT_VERIFIABLE | 4 | 0 | 0 | 1.0000 | 1.0000 |
+| NEEDS_CLARIFICATION | 1 | 0 | 0 | 1.0000 | 1.0000 |
 | OUT_OF_SCOPE | 1 | 0 | 0 | 1.0000 | 1.0000 |
 
 Confusion matrix (rows: expected, columns: actual):
@@ -178,7 +178,7 @@ Confusion matrix (rows: expected, columns: actual):
 | SUPPORTED | 8 | 0 | 0 | 0 | 0 | 0 |
 | CONTRADICTED | 0 | 5 | 0 | 0 | 0 | 0 |
 | MISLEADING_WITHOUT_CONTEXT | 0 | 0 | 3 | 0 | 0 | 0 |
-| NOT_VERIFIABLE | 0 | 0 | 0 | 3 | 1 | 0 |
+| NOT_VERIFIABLE | 0 | 0 | 0 | 4 | 0 | 0 |
 | NEEDS_CLARIFICATION | 0 | 0 | 0 | 0 | 1 | 0 |
 | OUT_OF_SCOPE | 0 | 0 | 0 | 0 | 0 | 1 |
 
@@ -338,6 +338,6 @@ Field accuracy:
 | dev-0017 | llm_assisted | worksheet | NOT_VERIFIABLE | NOT_VERIFIABLE | baseline_not_stored | — | — | template |
 | dev-0018 | llm_assisted | worksheet | NOT_VERIFIABLE | NOT_VERIFIABLE | framing_row_missing | — | — | template |
 | dev-0019 | llm_assisted | worksheet | NOT_VERIFIABLE | NOT_VERIFIABLE | framing_row_missing | — | — | template |
-| dev-0020 | llm_assisted | worksheet | NOT_VERIFIABLE | NEEDS_CLARIFICATION | needs_clarification | — | — | template |
+| dev-0020 | llm_assisted | worksheet | NOT_VERIFIABLE | NOT_VERIFIABLE | metric_not_matched | — | — | template |
 | dev-0021 | llm_assisted | worksheet | OUT_OF_SCOPE | OUT_OF_SCOPE | out_of_scope | — | — | template |
 | dev-0022 | llm_assisted | worksheet | NEEDS_CLARIFICATION | NEEDS_CLARIFICATION | needs_clarification | — | — | template |
