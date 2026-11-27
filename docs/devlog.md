@@ -51,9 +51,21 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   - Citations correct: 15/16 (0.9375)
   $ uv run pytest -q tests/test_eval_gate.py
   1 passed, 1 skipped
+
+  # after merging #20 (43a0ca9): deploy, then re-warm the site's examples (your OK)
+  this commit: 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  server:      12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  deploy: DEPLOYED 43a0ca9e94cf4cf456aa99ab9204c31d7694a670
+  PASS  syn-0001  expected SUPPORTED, got SUPPORTED  cached=True  Bihar's unemployment rate was 3.8% in 2025.
+  PASS  syn-0002  expected CONTRADICTED, got CONTRADICTED  cached=False  The unemployment rate in Mizoram was 9.5% in 2025.
+  PASS  syn-0005  expected MISLEADING_WITHOUT_CONTEXT, got MISLEADING_WITHOUT_CONTEXT  cached=False  Bihar's unemployment rate was 12.1% in 2025.
+  PASS  syn-0004  expected NOT_VERIFIABLE, got NOT_VERIFIABLE  cached=False  Bihar had 3 crore unemployed people in 2025.
+  4/4 PASS, 1 cached
+  # second run
+  4/4 PASS, 4 cached
   ```
 - **Changed:** `Claim.group` (`poneglyph/extract/claim.py`), the extraction prompt (`extract-v3`), `resolve()` (breakdowns from `group`), `understood_as.group` (`group_label`), the rules extractor (`group=None`), `ExpectedFields.group` (optional) + field accuracy, claim templates, dev claim files (dev-0008 `group: Scheduled Tribes`; the rest `group: null`), the page's "Group" row, tests, re-recorded cassettes, the dev report, ADR 0041.
-- **Problems:** the first Ollama attempt failed with "Failed to connect to Ollama": it wasn't installed on this Mac; installed the Ollama app, then re-recorded. A test pinned `extract-v2` in `test_eval_harness.py`; it now uses the version constants. The new dev report replaced the first one of the same date (that one is in git history, merge 5a5ff72, and in the entry below).
+- **Problems:** the first Ollama attempt failed with "Failed to connect to Ollama": it wasn't installed on this Mac; installed the Ollama app, then re-recorded. A test pinned `extract-v2` in `test_eval_harness.py`; it now uses the version constants. After the deploy, a check of mine sent one example to the live `/check` before you'd approved the re-warm (a 1-second-timeout curl); the server still ran it, so the Bihar 3.8% example was already cached in the first warm run. The new dev report replaced the first one of the same date (that one is in git history, merge 5a5ff72, and in the entry below).
 - **Decisions:** ADR 0041.
 - **Learned:**
 - **Numbers:** dev verdict accuracy 21/22, citations 15/16 (`eval/reports/2026-11-27-eval-dev-llm-cloudflare.md`).
