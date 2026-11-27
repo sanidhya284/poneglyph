@@ -12,6 +12,40 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Dev eval — first run of the 22 dev claims (recorded live)
+- **Done-when check:** the dev split runs through the full pipeline; cassettes recorded once (your OK, one-off cap); the replay reproduces the same numbers with no network; report committed. Output →
+  ```
+  $ make eval            (replay, before recording)
+  CassetteMissingError: no cassette at eval/cassettes/cloudflare/@cf_meta_llama-3.3-70b-instruct-fp8-fast/dfa6e6ae….json
+
+  # pre-flight, computed without calls
+  extraction: worst case 5,384 neurons (fewer than 10 recorded 'eval' calls for this model)
+  explanation: worst case 5,011 neurons (fewer than 10 recorded 'eval_explain' calls for this model)
+  refused before any call: estimate for this run: 10,395 neurons; today's cap 2,000, used 0.0, left 2,000.0
+
+  $ make eval ARGS="--record --cap-override 10400 --write-report"      (after your OK)
+  - Verdict accuracy: 20/22 (0.9091)
+  - NOT_VERIFIABLE recall: 0.7500
+  - Citations correct: 14/16 (0.8750)
+  - Misleading rule correct: 3/3 (1.0000)
+  - Explanation template fallbacks: 0/16 (0.0000)
+  - Neurons: 1304.5030 total, 59.2956 per claim
+  report written to eval/reports/2026-11-27-eval-dev-llm-cloudflare.json (and .md)
+
+  $ make eval            (replay, no network)
+  - Verdict accuracy: 20/22 (0.9091)
+  - NOT_VERIFIABLE recall: 0.7500
+  - Citations correct: 14/16 (0.8750)
+  ```
+- **Changed:** `eval/reports/2026-11-27-eval-dev-llm-cloudflare.{json,md}`, 38 new cassettes under `eval/cassettes/cloudflare/`, `tests/test_eval_summary.py` (the "pending today" test became "the repo's summary is its newest real report"; CI caught it, I hadn't run `make test` before pushing).
+- **Problems:** three misses, not yet fixed (the dev split is for finding them):
+  - dev-0008 (Scheduled Tribes LFPR 52.5): SUPPORTED expected, CONTRADICTED got (`no_match`). Every expected field was extracted correctly, but the claim's social group isn't carried into matching, so it was compared with the all-India headline 44.9.
+  - dev-0020 (West Bengal child stunting, no number): NOT_VERIFIABLE expected, NEEDS_CLARIFICATION got; the extractor left metric, place and comparison empty.
+  - dev-0004 (Gujarat LFPR 60.9, CWS 15+): the verdict is right (SUPPORTED, `matched_measure_search`) but the cited row isn't the expected one.
+- **Decisions:** none.
+- **Learned:**
+- **Numbers:** verdict accuracy 20/22, citations 14/16, NOT_VERIFIABLE recall 0.75, 1,304.5 neurons (`eval/reports/2026-11-27-eval-dev-llm-cloudflare.md`).
+
 ## 2026-11-27 · Dev claims — the 22 worksheet slots as eval/claims/dev files
 - **Done-when check:** 22 dev claim files, one per worksheet slot, with the worksheet's spec labels; `make validate-claims` and `make lint test` pass. Output →
   ```
