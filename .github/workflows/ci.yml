@@ -153,7 +153,7 @@ jobs:
             -o ConnectTimeout=20 "poneglyph@$DEPLOY_HOST" sha256 </dev/null 2>&1)" || true
           got="$(printf '%s\n' "$out" | sed -n 's/.*deploy\.sh sha256 \([0-9a-f]\{64\}\).*/\1/p' | head -n 1)"
           echo "this commit: $expected"
-          echo "server:      ${got:-(no hash line; the server's deploy.sh predates the drift check)}"
+          echo "server:      ${got:-(no hash line: the installed deploy.sh predates the drift check)}"
           if [ "$got" != "$expected" ]; then
             echo "::error::server deploy.sh is out of date: run the 'Reinstall deploy.sh' command in docs/runbook.md with SHA=$SHA"
             exit 1
