@@ -27,6 +27,7 @@ never that it is false.
 | `make test` | Run the test suite on committed fixtures in `tests/fixtures/` (no `data/raw` needed) |
 | `make test-full` | Run every test, including `@pytest.mark.fulldata` tests that need the full files in `data/raw` |
 | `make lint` | `ruff check`, `ruff format --check`, `mypy` (strict on `poneglyph/`) |
+| `make check-shell` | proves recipes run in bash `-eu -o pipefail` (a failing `cmd \| tail` fails); in CI |
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
@@ -172,7 +173,7 @@ the ledger, else the worst case (ADR 0032); the per-call budget guard stays wors
 ## CI
 
 `.github/workflows/ci.yml` (ADR 0033) runs on every pull request, with no secrets and no network,
-against a `pgvector/pgvector:pg16` service container: `uv sync --locked`, `make lint`,
+against a `pgvector/pgvector:pg16` service container: `uv sync --locked`, `make check-shell`, `make lint`,
 `alembic upgrade head` from empty, `make doctor` in CI mode (`DOCTOR_ARGS=--ci`: no Docker
 Desktop, compose or `.env` checks), `make validate-claims`, `make test` and
 `make verdict-coverage`.
@@ -203,7 +204,9 @@ The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: no
 - **Automated deploys** (ADR 0038): every push to `main` whose CI passes builds
   `ghcr.io/sanidhya284/poneglyph:<sha>` and deploys it over SSH. The deploy key can only run the
   root-owned `deploy/deploy.sh`, with one validated SHA. If `/health` isn't 200 within 60 s, it
-  rolls back to the previous SHA and the job fails.
+  rolls back to the previous SHA and the job fails. Before building, the job checks that the
+  server's installed `deploy.sh` has the same sha256 as this commit's, and stops if not
+  (ADR 0039; reinstall command in `docs/runbook.md`).
 
 ## Decisions
 

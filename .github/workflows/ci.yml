@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# An explicit `shell: bash` makes every `run:` step bash -eo pipefail, so a failing command piped
+# into another (e.g. `... | tail`) fails the step. GitHub's default bash has no pipefail.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ci-${{ github.ref }}
   # A newer PR push replaces an older run; runs on main (which deploy) are never cancelled.
@@ -60,6 +66,9 @@ jobs:
 
       - name: uv sync (locked)
         run: uv sync --locked
+
+      - name: Make recipes fail on a failing pipe (bash -eu -o pipefail)
+        run: make check-shell
 
       - name: Lint (ruff check, ruff format --check, mypy strict)
         run: make lint
@@ -124,6 +133,32 @@ jobs:
         id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Put the deploy key on the runner (removed in the last step)
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      # The server runs its installed /opt/poneglyph/deploy.sh, not the one in this commit, and
+      # nothing updates it automatically (ADR 0038). Stop before building if they differ (ADR 0039).
+      - name: Server deploy.sh matches deploy/deploy.sh at this commit
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          expected="$(sha256sum deploy/deploy.sh | cut -d ' ' -f 1)"
+          out="$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=deploy/known_hosts \
+            -o ConnectTimeout=20 "poneglyph@$DEPLOY_HOST" sha256 </dev/null 2>&1)" || true
+          got="$(printf '%s\n' "$out" | sed -n 's/.*deploy\.sh sha256 \([0-9a-f]\{64\}\).*/\1/p' | head -n 1)"
+          echo "this commit: $expected"
+          echo "server:      ${got:-(no hash line; the server's deploy.sh predates the drift check)}"
+          if [ "$got" != "$expected" ]; then
+            echo "::error::server deploy.sh is out of date: run the 'Reinstall deploy.sh' command in docs/runbook.md with SHA=$SHA"
+            exit 1
+          fi
+
       - name: Build the production image and push it to GHCR (tag = git SHA)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -141,13 +176,9 @@ jobs:
       # only the SHA, and the job's short-lived token goes on stdin for the server's one pull.
       - name: Deploy over SSH (pinned host key; deploy.sh rolls back on failure)
         env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ steps.sha.outputs.sha }}
         run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$GH_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile=deploy/known_hosts \
             -o ConnectTimeout=20 "poneglyph@$DEPLOY_HOST" "$SHA"

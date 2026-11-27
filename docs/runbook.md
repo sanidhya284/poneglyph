@@ -125,6 +125,7 @@ sudo -u poneglyph -H bash -c 'cd /opt/poneglyph/repo && git pull --ff-only && do
 
 ## Automated deploys (P23b, ADR 0038)
 Every push to `main` whose CI `check` passes runs the `deploy` job:
+0. It checks that the server's installed `deploy.sh` is the same file as `deploy/deploy.sh` at this commit (ADR 0039). If not, it stops before building: `server deploy.sh is out of date`. Run **Reinstall deploy.sh** below, then re-run the job.
 1. It builds `ghcr.io/sanidhya284/poneglyph:<sha>` and pushes it.
 2. It runs `ssh poneglyph@3.24.141.155 <sha>`, with its token on stdin.
 3. The forced command `/opt/poneglyph/deploy.sh` pulls, checks out the commit, migrates, recreates the api, and polls `/health` for 60 s.
@@ -140,7 +141,7 @@ Every push to `main` whose CI `check` passes runs the `deploy` job:
    ```bash
    sudo install -o root -g root -m 0755 /opt/poneglyph/repo/deploy/deploy.sh /opt/poneglyph/deploy.sh
    ```
-   Reinstall it the same way whenever `deploy/deploy.sh` changes. The deploy job doesn't update the script that runs it.
+   After setup, use **Reinstall deploy.sh** below whenever `deploy/deploy.sh` changes. The deploy job doesn't update the script that runs it; it only refuses to deploy when they differ.
 3. **The deploy key,** made on the laptop and never shown:
    ```bash
    ssh-keygen -t ed25519 -N "" -C poneglyph-deploy -f ~/.ssh/poneglyph-deploy
@@ -152,6 +153,14 @@ Every push to `main` whose CI `check` passes runs the `deploy` job:
    ```
 4. **The host key** is pinned in `deploy/known_hosts`. If the server's host key ever changes, re-scan it, compare it with your own `known_hosts`, and commit the new line.
 
+### Reinstall deploy.sh (whenever `deploy/deploy.sh` changes; approved before it runs)
+From the laptop, with `SHA` = the commit whose `deploy/deploy.sh` should run (the one the job named, or a PR's head commit, to install it before merging). It fetches that commit into the server's checkout as `poneglyph`, writes the file root-owned 0755 beside the old one, swaps it in with one `mv`, and prints the new hash. `pipefail` stops it before the swap if the commit or file can't be read:
+```bash
+SHA=<40-character sha>
+ssh -i ~/.ssh/chat-prod.pem ubuntu@3.24.141.155 "set -euo pipefail; R=/opt/poneglyph/repo; D=/opt/poneglyph/deploy.sh; sudo -u poneglyph git -C \$R fetch -q origin; sudo -u poneglyph git -C \$R cat-file blob $SHA:deploy/deploy.sh | sudo tee \$D.new >/dev/null; sudo test -s \$D.new; sudo chown root:root \$D.new; sudo chmod 0755 \$D.new; sudo mv -f \$D.new \$D; sudo sha256sum \$D"
+git show "$SHA:deploy/deploy.sh" | shasum -a 256    # must equal the hash printed above
+```
+
 ### Watching and checking a deploy
 - **The job log** shows `deploy.sh`'s lines: `deploying <sha>`, `pulled`, `migrations at head`, then `DEPLOYED <sha>`, or `ROLLING BACK` / `ROLLED BACK`.
 - **On the server:** `sudo tail -20 /opt/poneglyph/state/deploy.log`, and `sudo cat /opt/poneglyph/state/current-sha`.
@@ -160,7 +169,7 @@ Every push to `main` whose CI `check` passes runs the `deploy` job:
 Redeploy an earlier commit with **Actions → CI → Run workflow**, `drill_ref` = that commit's SHA. It builds that commit's image again and runs the same health-gated script.
 
 ### The rollback drill (done once; repeat after changing `deploy.sh`)
-1. On a branch that is **never merged** (`p23b-drill-broken-health`), make `/health` return 500. Push it.
+1. On a branch that is **never merged** (`p23b-drill-broken-health`), cut from the current `main` (so its `deploy/deploy.sh` matches the server's and the drift check passes), make `/health` return 500. Push it.
 2. **Actions → CI → Run workflow** on `main`, with `drill_ref` = that branch's commit SHA.
 3. **Expect:** the deploy job fails, the log shows `ROLLING BACK` then `ROLLED BACK`, and `https://poneglyph.dox-chat.in/health` returns 200 on the previous SHA (`state/current-sha` unchanged).
 4. Delete the drill branch.

@@ -5,6 +5,7 @@ api image), so the tests can assert the order of steps, the rollback, and the pr
 Docker, a registry or a server. The real behaviour is proven by the rollback drill (devlog P23b).
 """
 
+import hashlib
 import os
 import subprocess
 from pathlib import Path
@@ -206,3 +207,22 @@ def test_script_is_executable_and_strict() -> None:
     assert os.access(SCRIPT, os.X_OK)
     assert "set -euo pipefail" in text
     assert text.startswith("#!/usr/bin/env bash")
+
+
+def script_sha256() -> str:
+    return hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
+
+
+def test_sha256_command_prints_the_installed_files_hash_and_does_nothing_else(
+    tmp_path: Path,
+) -> None:
+    done, calls = run(tmp_path, "sha256", stdin="")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert f"deploy.sh sha256 {script_sha256()}" in done.stdout
+    assert calls == []
+
+
+def test_every_run_prints_its_hash_first(tmp_path: Path) -> None:
+    done, _ = run(tmp_path, NEW_SHA)
+    first = done.stdout.splitlines()[0]
+    assert first.endswith(f"deploy: deploy.sh sha256 {script_sha256()}")
