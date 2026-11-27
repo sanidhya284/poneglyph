@@ -12,6 +12,39 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Hardening — strict make shell, deploy.sh drift check
+- **Done-when check:**
+  - `make check-shell` passes in CI: a failing command piped into `tail` fails its target;
+  - the deploy job compares the server's `deploy.sh` hash with this commit's and stops on a mismatch;
+  - the server's `deploy.sh` is reinstalled, and the next deploy passes the check.
+
+  Output →
+  ```
+  $ make check-shell            (macOS, GNU Make 3.81, BEFORE the 3.81 fallback)
+  FAIL  'false | tail' passed: recipes are not running with -o pipefail
+  make: *** [check-shell] Error 1
+
+  $ make check-shell && make lint      (after the fallback)
+  ok    'false | tail' fails its target (pipefail is on)
+  All checks passed!
+  136 files already formatted
+  Success: no issues found in 78 source files
+
+  $ make test
+  736 passed, 1 skipped, 21 deselected in 116.48s (0:01:56)
+
+  # the job's hash extraction, on the new script's output and on the old script's refusal
+  2026-11-27T12:48:41Z deploy: deploy.sh sha256 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  MATCH
+  old-script got=''
+  ```
+  (reinstall output and the first deploy's check: below, added when they ran)
+- **Changed:** `Makefile` (SHELL/.SHELLFLAGS, 3.81 fallback, `check-shell`), `deploy/deploy.sh` (prints its hash; `sha256` command), `.github/workflows/ci.yml` (bash -eo pipefail defaults, `make check-shell`, drift check before the build), `tests/test_deploy_script.py`, runbook (reinstall command), README, CLAUDE.md, ADR 0039.
+- **Problems:** macOS's GNU Make 3.81 ignores `.SHELLFLAGS` (added in 3.82), so `false | tail` passed locally; the new check caught it. Fixed by putting the flags in `SHELL` when make lacks the `oneshell` feature. The third hardening item (per-checkout test DB, eval split by `constructed`) was already done in PR #10.
+- **Decisions:** ADR 0039 (drift check, not auto-install).
+- **Learned:**
+- **Numbers:** none
+
 ## 2026-11-26 · P23b — Automated deploy with health-gated rollback
 - **Done-when check:**
   - a push to main deploys through CI, with the image built in Actions and pushed to GHCR by SHA, then the forced-command SSH key;
