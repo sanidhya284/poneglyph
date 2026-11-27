@@ -25,7 +25,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   NOT_VERIFIABLE-4 Uttar Pradesh (no number) · OUT_OF_SCOPE · NEEDS_CLARIFICATION
   decide() disagreements: 0
   places: 14
-  (every slot: "decide(): agrees"; candidates skipped because the same fact is in the dev worksheet: 43, listed in test-worksheet.md)
+  (every slot: "decide(): agrees"; 43 candidates skipped: 40 because the same fact is in the dev worksheet, 3 with no value of the slot's kind; all listed in test-worksheet.md)
 
   # the dev worksheet, rebuilt by the changed script: identical except its git line (not committed)
   $ make test-lock
