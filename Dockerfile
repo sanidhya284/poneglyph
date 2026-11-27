@@ -41,6 +41,9 @@ WORKDIR /app
 COPY --from=deps /app/.venv /app/.venv
 COPY --from=deps /app/poneglyph /app/poneglyph
 COPY --from=deps /app/alembic.ini /app/alembic.ini
+# The committed eval reports, for the page's Results section (/api/eval-summary, ADR 0040).
+# .dockerignore keeps eval/ out except eval/reports, and never eval/reports/synthetic.
+COPY eval/reports /app/eval/reports
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \

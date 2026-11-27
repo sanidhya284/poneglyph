@@ -12,6 +12,38 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · P24 — Public page at poneglyph.dox-chat.in
+- **Done-when check:** the page works on your phone, and an example runs in one click (live, after the deploy and warm-up: added below when they ran).
+
+  Output so far →
+  ```
+  $ make lint && make test
+  All checks passed!
+  145 files already formatted
+  Success: no issues found in 83 source files
+  781 passed, 1 skipped, 21 deselected in 127.10s (0:02:07)
+
+  # Lighthouse 13 (Chrome for Testing headless shell), mobile, local uvicorn on 127.0.0.1:8001
+  accessibility 100
+  best-practices 100
+  seo 100
+
+  # built-in browser, 375x812, a replayed claim (cassette) through the page
+  "verdict": "Misleading without context", "cites": 2, "counter": "73 / 500 characters"
+  # an example with no local cassette shows the friendly 503 text, not a stack trace
+  "status": "The language model isn't answering right now. Please try again in a few minutes."
+
+  # prod image: eval/reports copied without synthetic/, so the Results section says "pending"
+  /app/eval/reports/2026-11-24-cloudflare-neuron-cost.md
+  /app/eval/reports/.gitkeep
+  /app/eval/reports pending
+  ```
+- **Changed:** new `poneglyph/web/` (static page, routes, examples, eval summary, warm-up), `poneglyph/api/app.py` (security headers, mounts the page), `poneglyph/config.py` (link settings), `poneglyph/cli.py` (`warm-examples`), `Dockerfile` + `.dockerignore` (eval/reports), `docker-compose.prod.yml` (SHOW_GITHUB_LINK, CONTACT_URL), tests (`test_web.py`, `test_eval_summary.py`, `test_warm_examples.py`), README, runbook, CLAUDE.md, ADR 0040.
+- **Problems:** the frontend-design skill wasn't available, so the design follows the plan's rules (system fonts, AA contrast tested in both themes). A result card stayed visible under a new claim's error message; it's now hidden when a check starts. Lighthouse needed Chrome: Chrome for Testing was downloaded into the session scratchpad (your OK).
+- **Decisions:** ADR 0040.
+- **Learned:**
+- **Numbers:** none from eval/reports (Lighthouse scores above are from this run, not an eval report).
+
 ## 2026-11-27 · Hardening — strict make shell, deploy.sh drift check
 - **Done-when check:**
   - `make check-shell` passes in CI: a failing command piped into `tail` fails its target;

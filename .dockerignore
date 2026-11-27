@@ -3,6 +3,8 @@
 .env
 data/raw
 eval
+!eval/reports
+eval/reports/synthetic
 docs
 tests
 **/__pycache__

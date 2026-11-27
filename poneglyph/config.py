@@ -76,6 +76,13 @@ class Settings(BaseSettings):
     # Comma-separated addresses or CIDRs of reverse proxies whose X-Forwarded-For is believed
     # (Caddy in production). Empty: the direct peer is the client.
     trusted_proxies: str = ""
+    # The public page (ADR 0040). Links to GitHub (the repo, the decision records, the write-up)
+    # appear only when SHOW_GITHUB_LINK is true: the repo is private until it's made public.
+    show_github_link: bool = False
+    github_url: str = "https://github.com/sanidhya284/poneglyph"
+    writeup_url: str = ""  # empty: no write-up link, even when GitHub links are shown
+    # The footer's contact link (a LinkedIn profile). Empty: no contact link. Never an email.
+    contact_url: str = ""
     # Which environment this is ("dev" or "prod"), from PONEGLYPH_ENV. Deliberately no
     # default value: None means "not stated", and destructive dev tools (make reset-db)
     # refuse unless it is explicitly "dev".

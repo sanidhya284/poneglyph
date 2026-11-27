@@ -30,7 +30,7 @@ Docker Compose, Caddy, GitHub Actions.
 
 ## Layout
 poneglyph/
-  cli.py           `poneglyph` command (typer): ingest register, geographies, indicator-aliases, plfs, approved-synonyms
+  cli.py           `poneglyph` command (typer): ingest register, geographies, indicator-aliases, plfs, approved-synonyms, check, warm-examples
   config.py        settings from env (pydantic-settings)
   db/              models, session, repositories
   ingest/          one module per dataset + shared provenance code
@@ -41,6 +41,7 @@ poneglyph/
   llm/             provider interface, providers, record/replay
   pipeline.py      /check pipeline: extract, match, decide, explain, cite, log, cache
   api/             FastAPI app, routes (/health, /check), rate limit
+  web/             public page: static/ (HTML/CSS/JS), /api/site-config, /api/eval-summary, examples + warm-up
   evaluation/      eval claim-file model, validator, new-claim scaffold, field accuracy
 eval/              claims (dev/, test/), harness, reports/
 scripts/           one-off tools (inspect files, etc.)

@@ -1,6 +1,6 @@
 """Command line: `poneglyph ingest register` (P06), `... geographies` (P07), `... plfs` (P08),
 `poneglyph llm check` (P11), `poneglyph ingest indicator-aliases` (P14),
-`poneglyph ingest approved-synonyms` (P14b).
+`poneglyph ingest approved-synonyms` (P14b), `poneglyph warm-examples` (ADR 0040).
 
 Run with `uv run poneglyph ...`. Database settings come from DATABASE_URL (.env).
 """
@@ -35,6 +35,8 @@ from poneglyph.llm.probe import (
 from poneglyph.llm.provider import LLMError
 from poneglyph.llm.record_replay import CassetteMissingError, Mode
 from poneglyph.pipeline import Pipeline, run_check
+from poneglyph.web.examples import EXAMPLES
+from poneglyph.web.warm import warm_examples
 
 # A generous upper bound on the explanation's input (canonical values and labelled evidence).
 EXPLAIN_INPUT_CHARS_WORST_CASE = 4_000
@@ -294,3 +296,30 @@ def check(
     finally:
         engine.dispose()
     typer.echo(response.model_dump_json(indent=2))
+
+
+@app.command("warm-examples")
+def warm_examples_command() -> None:
+    """Run the page's examples through the /check pipeline (cached afterwards) and check each
+    verdict. Uses LLM_MODE from the environment (live on the server). Exit 1 on any FAIL."""
+    settings = get_settings()
+    mode = Mode(settings.llm_mode)
+    engine = make_engine(settings)
+    pipeline = Pipeline(
+        extractor=build_llm_extractor(settings, purpose="check", mode=mode),
+        writer=ExplanationWriter(
+            build_llm(settings, purpose="check_explain", mode=mode), settings.explain_max_tokens
+        ),
+        settings=settings,
+        provider=settings.llm_provider,
+        model=settings.llm_model,
+    )
+    try:
+        results = warm_examples(make_sessionmaker(engine), pipeline, EXAMPLES, typer.echo)
+    except (LLMConfigError, LLMError, BudgetExceeded, CassetteMissingError) as exc:
+        typer.echo(f"failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    finally:
+        engine.dispose()
+    if not all(result.passed for result in results):
+        raise typer.Exit(code=1)
