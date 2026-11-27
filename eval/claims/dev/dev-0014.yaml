@@ -1,0 +1,45 @@
+# Worksheet slot MISLEADING-1 (C14); spec label from eval/claims/worksheet.md.
+id: dev-0014
+text: "Uttarakhand's unemployment rate reached 13.9 percent in 2025."
+expected_verdict: MISLEADING_WITHOUT_CONTEXT
+expected_fields:
+  metric: unemployment rate
+  place: Uttarakhand
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '13.9'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_ur.json
+    report_table: '18.0'
+    report_page: 155
+    place: Uttarakhand
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+  - source: data/raw/plfs/plfs_2025_annual_ur.json
+    report_table: '18.0'
+    report_page: 152
+    place: Uttarakhand
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: '15-29'
+    breakdown: null
+expected_misleading_rule: M3_age_group
+tags: [age_group_mismatch]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet MISLEADING-1; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

@@ -1,0 +1,25 @@
+# Worksheet slot NOT_VERIFIABLE-3 (C19); spec label from eval/claims/worksheet.md.
+id: dev-0019
+text: Himachal Pradesh recorded a labour force participation rate of 56.4 percent under usual principal status (ps only) in 2025.
+expected_verdict: NOT_VERIFIABLE
+expected_fields:
+  metric: labour force participation rate
+  place: Himachal Pradesh
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '56.4'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: ps
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: [definition_mismatch]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet NOT_VERIFIABLE-3; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

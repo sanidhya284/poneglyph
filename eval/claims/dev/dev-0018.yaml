@@ -1,0 +1,25 @@
+# Worksheet slot NOT_VERIFIABLE-2 (C18); spec label from eval/claims/worksheet.md.
+id: dev-0018
+text: "Chandigarh's rural unemployment rate was 5.7 percent in 2025."
+expected_verdict: NOT_VERIFIABLE
+expected_fields:
+  metric: unemployment rate
+  place: Chandigarh
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '5.7'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: rural
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet NOT_VERIFIABLE-2; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

@@ -1,0 +1,25 @@
+# Worksheet slot NOT_VERIFIABLE-4 (C20); spec label from eval/claims/worksheet.md.
+id: dev-0020
+text: West Bengal has one of the worst child stunting rates in India in 2025.
+expected_verdict: NOT_VERIFIABLE
+expected_fields:
+  metric: child stunting rate
+  place: West Bengal
+  period: '2025'
+  baseline_period: null
+  comparison: null
+  value: null
+  unit: null
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet NOT_VERIFIABLE-4; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

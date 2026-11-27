@@ -1,0 +1,35 @@
+# Worksheet slot SUPPORTED-7 (C07); spec label from eval/claims/worksheet.md.
+id: dev-0007
+text: "Delhi's urban unemployment rate stood at 6.0 percent in 2025."
+expected_verdict: SUPPORTED
+expected_fields:
+  metric: unemployment rate
+  place: Delhi
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '6.0'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: urban
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_ur.json
+    report_table: '18.0'
+    report_page: 155
+    place: Delhi
+    period: January–December 2025
+    sex: person
+    sector: urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet SUPPORTED-7; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

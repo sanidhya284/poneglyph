@@ -1,0 +1,25 @@
+# Worksheet slot NOT_VERIFIABLE-1 (C17); spec label from eval/claims/worksheet.md.
+id: dev-0017
+text: "India's labour force participation rate under usual status (ps+ss) rose from 44.7 percent in 2024 to 44.9 percent in 2025."
+expected_verdict: NOT_VERIFIABLE
+expected_fields:
+  metric: labour force participation rate
+  place: India
+  period: '2025'
+  baseline_period: '2024'
+  comparison: increased
+  value: '44.9'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: ps_ss
+  age_group: null
+  out_of_scope: false
+expected_evidence: []
+expected_misleading_rule: null
+tags: [design_change]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet NOT_VERIFIABLE-1; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.
