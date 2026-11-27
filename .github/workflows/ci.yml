@@ -98,7 +98,9 @@ jobs:
       - name: shellcheck deploy/deploy.sh
         run: shellcheck deploy/deploy.sh
 
-      # Later (P19): the test-split lock check, once eval/claims/test exists.
+      # The held-out test set (ADR 0006): any change to a locked test file fails CI.
+      - name: Test-set lock (eval/claims/test vs eval/locked.sha256)
+        run: make test-lock
 
   deploy:
     name: Deploy to poneglyph.dox-chat.in (rolls back on failure)

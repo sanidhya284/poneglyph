@@ -494,6 +494,7 @@ def engine_claim(plan: Plan) -> Claim:
         sector=c.stated.get("sector"),
         activity_measure=c.stated.get("activity_measure"),
         age_group=c.stated.get("age_group"),
+        group=None if skip else plan.breakdown_words,  # ADR 0041
         out_of_scope=c.out_of_scope,
         needs_clarification=c.needs_clarification,
         clarification_reason=plan.clarification_reason,
@@ -796,11 +797,26 @@ def level_claim(
     )
 
 
+def fact_keys(plan: Plan) -> set[tuple[Any, ...]]:
+    """What makes a claim's fact the same fact: indicator, place and group (every place it
+    names), or, for a claim with no indicator, its topic, place and wording. The test worksheet
+    must share none of these with the dev worksheet."""
+    c = plan.claim
+    if c.indicator is None:
+        return {("text", plan.metric_text, c.place, plan.extra_facts)}
+    keys = {(c.indicator, c.place, c.breakdown)}
+    if plan.extra_place:
+        keys.add((c.indicator, plan.extra_place, None))
+    return keys
+
+
 class Builder:
-    def __init__(self, data: Data, pdf: Pdf) -> None:
+    def __init__(self, data: Data, pdf: Pdf, avoid: set[tuple[Any, ...]] | None = None) -> None:
         self.data = data
         self.pdf = pdf
         self.replaced: list[str] = []
+        # The dev worksheet's facts, when building the held-out test worksheet.
+        self.avoid = avoid or set()
 
     def spec(self, claim: SpecClaim) -> SpecLabel:
         return spec_label(claim, self.data.store, self.data.bands)
@@ -818,6 +834,9 @@ class Builder:
                 continue
             if plan is None:
                 self.replaced.append(f"{slot} {candidate}: no value of the slot's kind")
+                continue
+            if fact_keys(plan) & self.avoid:
+                self.replaced.append(f"{slot} {candidate}: the same fact is in the dev worksheet")
                 continue
             label = self.spec(plan.claim)
             if label.outcome is not plan.expected or label.rule is not plan.rule:
@@ -878,9 +897,9 @@ class Builder:
             ),
             b.first(
                 "SUPPORTED-2",
-                ["All India"],
-                lambda p: b.supported(
-                    "SUPPORTED-2", Indicator.LFPR, p, {}, "the stored all-India headline value"
+                [(Indicator.LFPR, "All India"), (Indicator.WPR, "All India")],
+                lambda c: b.supported(
+                    "SUPPORTED-2", c[0], c[1], {}, "the stored all-India headline value"
                 ),
             ),
         ]
@@ -896,7 +915,11 @@ class Builder:
             return Plan("SUPPORTED-3", Outcome.SUPPORTED, None, ["rounding"], claim, how, [source])
 
         plans.append(
-            b.first("SUPPORTED-3", ["Rajasthan", "Uttar Pradesh", "Madhya Pradesh"], rounding)
+            b.first(
+                "SUPPORTED-3",
+                ["Rajasthan", "Uttar Pradesh", "Madhya Pradesh", "Bihar", "Odisha"],
+                rounding,
+            )
         )
 
         def age15_cws(place: str) -> Plan | None:
@@ -1076,12 +1099,13 @@ class Builder:
 
         plans.append(b.first("CONTRADICTED-4", ["Bihar", "Uttar Pradesh", "Rajasthan"], two_off))
 
-        def state_as_india(state: str) -> Plan | None:
-            source_row = d.row(Indicator.LFPR, state)
-            india = d.row(Indicator.LFPR, "All India")
+        def state_as_india(cell: tuple[Indicator, str]) -> Plan | None:
+            indicator, state = cell
+            source_row = d.row(indicator, state)
+            india = d.row(indicator, "All India")
             if source_row is None or india is None:
                 return None
-            claim = level_claim(Indicator.LFPR, "All India", source_row.value, {})
+            claim = level_claim(indicator, "All India", source_row.value, {})
             how = f"{state}'s stored headline value stated as India's (M6b disabled, ADR 0016)"
             sources = [
                 self.pdf.source_for_row(source_row, f"stated value = {state} headline row"),
@@ -1099,7 +1123,18 @@ class Builder:
             )
 
         plans.append(
-            b.first("CONTRADICTED-5", ["Meghalaya", "Himachal Pradesh", "Nagaland"], state_as_india)
+            b.first(
+                "CONTRADICTED-5",
+                [
+                    (Indicator.LFPR, "Meghalaya"),
+                    (Indicator.LFPR, "Himachal Pradesh"),
+                    (Indicator.LFPR, "Nagaland"),
+                    (Indicator.WPR, "Himachal Pradesh"),
+                    (Indicator.WPR, "Nagaland"),
+                    (Indicator.WPR, "Meghalaya"),
+                ],
+                state_as_india,
+            )
         )
         return plans
 
@@ -1138,7 +1173,7 @@ class Builder:
         return [
             b.first(
                 "MISLEADING-1",
-                ["Uttarakhand", "Kerala", "Goa"],
+                ["Uttarakhand", "Kerala", "Goa", "Punjab", "Haryana"],
                 lambda p: misleading(
                     "MISLEADING-1",
                     MisleadingRule.M3_AGE_GROUP,
@@ -1152,7 +1187,7 @@ class Builder:
             ),
             b.first(
                 "MISLEADING-2",
-                ["Karnataka", "Maharashtra", "West Bengal"],
+                ["Karnataka", "Maharashtra", "West Bengal", "Tamil Nadu", "Gujarat"],
                 lambda p: misleading(
                     "MISLEADING-2",
                     MisleadingRule.M2_ACTIVITY_MEASURE,
@@ -1166,7 +1201,7 @@ class Builder:
             ),
             b.first(
                 "MISLEADING-3",
-                ["Maharashtra", "Telangana", "Andhra Pradesh"],
+                ["Maharashtra", "Telangana", "Andhra Pradesh", "Karnataka", "Tamil Nadu"],
                 lambda p: misleading(
                     "MISLEADING-3",
                     MisleadingRule.M4_SECTOR,
@@ -1237,27 +1272,42 @@ class Builder:
         plans.append(
             b.first(
                 "NOT_VERIFIABLE-1",
-                [(Indicator.LFPR, ActivityMeasure.PS_SS), (Indicator.UR, ActivityMeasure.PS_SS)],
+                [
+                    (Indicator.LFPR, ActivityMeasure.PS_SS),
+                    (Indicator.UR, ActivityMeasure.PS_SS),
+                    (Indicator.WPR, ActivityMeasure.PS_SS),
+                ],
                 design_change,
             )
         )
 
-        def blank_rural(place: str) -> Plan | None:
-            urban = d.row(Indicator.UR, place, sector=Sector.URBAN)
+        def blank_rural(cell: tuple[Indicator, str]) -> Plan | None:
+            indicator, place = cell
+            urban = d.row(indicator, place, sector=Sector.URBAN)
             if urban is None:
                 return None
             sources = [
                 self.pdf.source_for_row(urban, "stated value = urban row"),
                 self.pdf.blank_cell(urban, Sector.RURAL, "rural cell"),
             ]
-            claim = level_claim(Indicator.UR, place, urban.value, {"sector": Sector.RURAL})
+            claim = level_claim(indicator, place, urban.value, {"sector": Sector.RURAL})
             how = (
                 f"{place}'s rural cells are blank in the report; the number claimed is its "
                 "stored urban value"
             )
             return Plan("NOT_VERIFIABLE-2", n, None, [], claim, how, sources)
 
-        plans.append(b.first("NOT_VERIFIABLE-2", ["Chandigarh"], blank_rural))
+        plans.append(
+            b.first(
+                "NOT_VERIFIABLE-2",
+                [
+                    (Indicator.UR, "Chandigarh"),
+                    (Indicator.LFPR, "Chandigarh"),
+                    (Indicator.WPR, "Chandigarh"),
+                ],
+                blank_rural,
+            )
+        )
 
         def ps_only(place: str) -> Plan | None:
             source = self.pdf.ps_only(Indicator.LFPR, place, Sex.PERSON, Sector.RURAL_URBAN)
@@ -1270,7 +1320,8 @@ class Builder:
             b.first("NOT_VERIFIABLE-3", ["Himachal Pradesh", "Chhattisgarh", "Goa"], ps_only)
         )
 
-        def health(place: str) -> Plan:
+        def health(topic: tuple[str, str, str]) -> Plan:
+            metric_text, place, extra_facts = topic
             claim = SpecClaim(None, place, PERIOD, None, None, None)
             return Plan(
                 "NOT_VERIFIABLE-4",
@@ -1280,11 +1331,18 @@ class Builder:
                 claim,
                 "no number (your choice): no stored dataset covers the indicator",
                 [],
-                metric_text="child stunting rate",
-                extra_facts="child stunting is among the worst in India (no number)",
+                metric_text=metric_text,
+                extra_facts=extra_facts,
             )
 
-        plans.append(b.first("NOT_VERIFIABLE-4", ["West Bengal", "Odisha"], health))
+        stunting = "child stunting is among the worst in India (no number)"
+        infants = "infant mortality is among the highest in India (no number)"
+        topics = [
+            ("child stunting rate", "West Bengal", stunting),
+            ("infant mortality rate", "Uttar Pradesh", infants),
+            ("child stunting rate", "Odisha", stunting),
+        ]
+        plans.append(b.first("NOT_VERIFIABLE-4", topics, health))
         return plans
 
     def extra_slots(self) -> list[Plan]:
@@ -1306,7 +1364,7 @@ class Builder:
                 ),
             )
 
-        def vague(_x: str) -> Plan:
+        def vague(wording: str) -> Plan:
             claim = SpecClaim(None, None, None, None, None, None, needs_clarification=True)
             return Plan(
                 "NEEDS_CLARIFICATION",
@@ -1317,13 +1375,19 @@ class Builder:
                 "no statistic, place or year named",
                 [],
                 clarification_reason=ClarificationReason.MISSING_METRIC,
-                extra_facts="something rose a lot there (no statistic, no place, no year)",
+                extra_facts=wording,
             )
 
         return [
-            b.first("OUT_OF_SCOPE", ["Ketan Varmuri"], out_of_scope),
-            b.first("NEEDS_CLARIFICATION", ["vague"], vague),
+            b.first("OUT_OF_SCOPE", ["Ketan Varmuri", "Talvik Morandi"], out_of_scope),
+            b.first("NEEDS_CLARIFICATION", VAGUE_WORDINGS, vague),
         ]
+
+
+VAGUE_WORDINGS = [
+    "something rose a lot there (no statistic, no place, no year)",
+    "it dropped sharply after that (no statistic, no place, no year)",
+]
 
 
 # =============================================================================================
@@ -1432,17 +1496,20 @@ def worksheet_line(plan: Plan) -> str:
     )
 
 
-SLOT_ALIASES: dict[str, str] = {}
+SLOT_ALIASES: dict[tuple[str, str], str] = {}
 
 
-def slot_alias(slot: str) -> str:
-    """Neutral ids for ChatGPT (C01..C22) so the slot name doesn't give the verdict away."""
-    if slot not in SLOT_ALIASES:
-        SLOT_ALIASES[slot] = f"C{len(SLOT_ALIASES) + 1:02d}"
-    return SLOT_ALIASES[slot]
+def slot_alias(slot: str, prefix: str = "C") -> str:
+    """Neutral ids for ChatGPT (C01..C22 dev, T01..T22 test) so the slot name doesn't give the
+    verdict away."""
+    key = (prefix, slot)
+    if key not in SLOT_ALIASES:
+        taken = sum(1 for p, _ in SLOT_ALIASES if p == prefix)
+        SLOT_ALIASES[key] = f"{prefix}{taken + 1:02d}"
+    return SLOT_ALIASES[key]
 
 
-def chatgpt_line(plan: Plan) -> str:
+def chatgpt_line(plan: Plan, prefix: str = "C") -> str:
     c = plan.claim
     unstated = ", ".join(unstated_of(c.stated)) if c.indicator else "nothing"
     unit = (
@@ -1451,7 +1518,7 @@ def chatgpt_line(plan: Plan) -> str:
         else "none"
     )
     return (
-        f"{slot_alias(plan.slot)} | facts: {facts(plan)} | value: {value_text(plan)} | "
+        f"{slot_alias(plan.slot, prefix)} | facts: {facts(plan)} | value: {value_text(plan)} | "
         f"unit: {unit} | leave unstated: {unstated}"
     )
 
@@ -1498,12 +1565,18 @@ def git_sha() -> str:
     return done.stdout.strip()
 
 
-def write_outputs(out: Path, plans: Sequence[Plan], header: list[str]) -> None:
-    (out / "worksheet.md").write_text(
+def write_outputs(
+    out: Path, plans: Sequence[Plan], header: list[str], name: str = "", alias: str = "C"
+) -> None:
+    """worksheet.md, worksheet-disagreements.md and worksheet-for-chatgpt.txt, each prefixed
+    with `name` ("test-" for the held-out set)."""
+    (out / f"{name}worksheet.md").write_text(
         "\n".join(header + [worksheet_line(p) for p in plans]) + "\n", encoding="utf-8"
     )
-    (out / "worksheet-disagreements.md").write_text(disagreements_file(plans), encoding="utf-8")
-    chat_lines = [chatgpt_line(p) for p in plans]
+    (out / f"{name}worksheet-disagreements.md").write_text(
+        disagreements_file(plans), encoding="utf-8"
+    )
+    chat_lines = [chatgpt_line(p, alias) for p in plans]
     for line in chat_lines:
         if not chatgpt_line_is_neutral(line):
             raise WorksheetError(f"ChatGPT line gives the verdict away: {line}")
@@ -1517,7 +1590,7 @@ def write_outputs(out: Path, plans: Sequence[Plan], header: list[str]) -> None:
         "Reply with one line per item: the id, then the sentence.",
         "",
     ]
-    (out / "worksheet-for-chatgpt.txt").write_text(
+    (out / f"{name}worksheet-for-chatgpt.txt").write_text(
         "\n".join(chat_header + chat_lines) + "\n", encoding="utf-8"
     )
 
@@ -1526,16 +1599,32 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the 22-slot claim worksheet.")
     parser.add_argument("--pdf", type=Path, default=DEFAULT_PDF)
     parser.add_argument("--out-dir", type=Path, default=REPO / "eval/claims")
+    parser.add_argument(
+        "--split",
+        choices=["dev", "test"],
+        default="dev",
+        help="test: the held-out worksheet, sharing no fact with the dev one (test-*.md/txt)",
+    )
     args = parser.parse_args(argv)
+    test = args.split == "test"
 
     settings = get_settings()
     engine = make_engine(settings)
     with Session(engine) as session:
         data = Data(session, settings)
-        builder = Builder(data, Pdf(args.pdf, data))
+        pdf = Pdf(args.pdf, data)
+        avoid: set[tuple[Any, ...]] = set()
+        if test:  # the dev worksheet's facts, rebuilt (same inputs, same choices)
+            for dev_plan in Builder(data, pdf).build():
+                avoid |= fact_keys(dev_plan)
+        builder = Builder(data, pdf, avoid)
         plans = builder.build()
         fingerprint = data_fingerprint(session)
     engine.dispose()
+
+    overlap = [p.slot for p in plans if fact_keys(p) & avoid]
+    if overlap:
+        raise WorksheetError(f"test slots share a fact with the dev worksheet: {overlap}")
 
     if len(plans) != 22:
         raise WorksheetError(f"{len(plans)} slots, expected 22")
@@ -1550,11 +1639,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     disagreeing = [p for p in plans if not agrees(p)]
     bands = data.bands
+    title = (
+        "# Held-out TEST worksheet: the 22 GUIDE.md slots, sharing no fact with the dev worksheet"
+        if test
+        else "# Claim worksheet: the 22 GUIDE.md slots"
+    )
+    command = "uv run python scripts/build_claim_worksheet.py" + (" --split test" if test else "")
+    test_lines = (
+        [
+            "- **Held-out test set.** Never used for tuning. No slot shares a fact (indicator, "
+            "place and group; or topic, place and wording) with `worksheet.md`; the script "
+            "checks it. "
+            "Claim files go in `eval/claims/test/` and are locked by `eval/locked.sha256` "
+            "(CLAUDE.md rule 10: written by the project's author, not by Claude Code).",
+        ]
+        if test
+        else []
+    )
     header = [
-        "# Claim worksheet: the 22 GUIDE.md slots",
+        title,
         "",
-        "Generated by `uv run python scripts/build_claim_worksheet.py`; don't edit by hand.",
+        f"Generated by `{command}`; don't edit by hand.",
         "",
+        *test_lines,
         "- **Labels come from the spec** (ADR 0012, refined by 0014, 0016, 0017, 0018 and 0029), "
         "computed in the script independently of the engine. decide() is run only to report "
         "(last column); a disagreement never changes a label or a choice "
@@ -1580,7 +1687,9 @@ def main(argv: list[str] | None = None) -> int:
         "decide() (report only) |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
-    write_outputs(args.out_dir, plans, header)
+    write_outputs(
+        args.out_dir, plans, header, name="test-" if test else "", alias="T" if test else "C"
+    )
 
     for plan in plans:
         assert plan.label is not None
