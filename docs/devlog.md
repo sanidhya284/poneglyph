@@ -12,6 +12,35 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · SUPPORTED citations scored on the matched row — dev-0004 (ADR 0043)
+- **Done-when check:** dev-0004's citation scores correct; the engine's cited rows are unchanged; `make lint test` passes. Output →
+  ```
+  # replay of dev-0004: the verdict and both rows were right; ADR 0031 compared the first one
+  SUPPORTED matched_measure_search current weekly status, age 15 and above, person, rural + urban
+   ROW Gujarat ps_ss all_ages person rural_urban 50.6 Table (16.0) 145 2
+   ROW Gujarat cws 15_plus person rural_urban 60.9 Table (30) 275 2
+  # dev-0004 expected_evidence[0]: Table 30, p.275, cws, 15_plus
+
+  # tests first (tests/test_eval_citation.py, new)
+  FAILED tests/test_eval_citation.py::test_supported_through_an_alternative_is_scored_on_the_matched_row
+  FAILED tests/test_eval_citation.py::test_supported_through_an_alternative_is_wrong_if_the_file_names_f
+  2 failed, 2 passed
+
+  $ make eval ARGS="--write-report"        (replay, same cassettes)
+  - Verdict accuracy: 22/22 (1.0000)
+  - Citations correct: 16/16 (1.0000)
+  $ make eval-synthetic
+  - Citations correct: 3/3 (1.0000)
+  $ make lint && make test
+  Success: no issues found in 83 source files
+  796 passed, 1 skipped, 21 deselected in 118.52s (0:01:58)
+  ```
+- **Changed:** `poneglyph/evaluation/harness.py` (`citation_correct`), `tests/test_eval_citation.py`, the dev report (rewritten from replay), ADR 0043, ADR 0031's status.
+- **Problems:** none in the pipeline: this was a scoring-rule mismatch (engine cites F first; claim files name the matched row; ADR 0031 scored the first row). It is a measurement change, not a pipeline fix.
+- **Decisions:** ADR 0043 (partly supersedes ADR 0031).
+- **Learned:**
+- **Numbers:** dev citations 16/16, verdict accuracy 22/22 (`eval/reports/2026-11-27-eval-dev-llm-cloudflare.md`).
+
 ## 2026-11-27 · Clarification decided by code — dev-0020 (ADR 0042)
 - **Done-when check:** dev-0020 (West Bengal stunting, no number) comes out NOT_VERIFIABLE; no new LLM calls; `make lint test` and the eval gate pass. Output →
   ```
