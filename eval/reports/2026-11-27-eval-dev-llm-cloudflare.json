@@ -628,7 +628,7 @@
       "tokens_out": 110
     },
     {
-      "actual": "NEEDS_CLARIFICATION",
+      "actual": "NOT_VERIFIABLE",
       "actual_rule": null,
       "citation_correct": null,
       "constructed": "worksheet",
@@ -656,7 +656,7 @@
       "latency_ms": 5358,
       "neurons": "38.917678",
       "phrasing": "llm_assisted",
-      "reason": "needs_clarification",
+      "reason": "metric_not_matched",
       "tokens_in": 676,
       "tokens_out": 102
     },
@@ -1155,8 +1155,8 @@
         "NOT_VERIFIABLE": {
           "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
-          "NEEDS_CLARIFICATION": 1,
-          "NOT_VERIFIABLE": 3,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 4,
           "OUT_OF_SCOPE": 0,
           "SUPPORTED": 0
         },
@@ -1272,7 +1272,7 @@
         "per_claim": "62.1341",
         "total": "1366.9502"
       },
-      "not_verifiable_recall": "0.7500",
+      "not_verifiable_recall": "1.0000",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
@@ -1290,17 +1290,17 @@
         },
         "NEEDS_CLARIFICATION": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.5000",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 1
         },
         "NOT_VERIFIABLE": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.7500",
-          "tp": 3
+          "recall": "1.0000",
+          "tp": 4
         },
         "OUT_OF_SCOPE": {
           "fn": 0,
@@ -1318,8 +1318,8 @@
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9545",
-        "correct": 21,
+        "accuracy": "1.0000",
+        "correct": 22,
         "n": 22
       }
     },
@@ -1488,8 +1488,8 @@
         "NOT_VERIFIABLE": {
           "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
-          "NEEDS_CLARIFICATION": 1,
-          "NOT_VERIFIABLE": 3,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 4,
           "OUT_OF_SCOPE": 0,
           "SUPPORTED": 0
         },
@@ -1605,7 +1605,7 @@
         "per_claim": "62.1341",
         "total": "1366.9502"
       },
-      "not_verifiable_recall": "0.7500",
+      "not_verifiable_recall": "1.0000",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
@@ -1623,17 +1623,17 @@
         },
         "NEEDS_CLARIFICATION": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.5000",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 1
         },
         "NOT_VERIFIABLE": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.7500",
-          "tp": 3
+          "recall": "1.0000",
+          "tp": 4
         },
         "OUT_OF_SCOPE": {
           "fn": 0,
@@ -1651,8 +1651,8 @@
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9545",
-        "correct": 21,
+        "accuracy": "1.0000",
+        "correct": 22,
         "n": 22
       }
     },
@@ -1690,8 +1690,8 @@
         "NOT_VERIFIABLE": {
           "CONTRADICTED": 0,
           "MISLEADING_WITHOUT_CONTEXT": 0,
-          "NEEDS_CLARIFICATION": 1,
-          "NOT_VERIFIABLE": 3,
+          "NEEDS_CLARIFICATION": 0,
+          "NOT_VERIFIABLE": 4,
           "OUT_OF_SCOPE": 0,
           "SUPPORTED": 0
         },
@@ -1807,7 +1807,7 @@
         "per_claim": "62.1341",
         "total": "1366.9502"
       },
-      "not_verifiable_recall": "0.7500",
+      "not_verifiable_recall": "1.0000",
       "per_class": {
         "CONTRADICTED": {
           "fn": 0,
@@ -1825,17 +1825,17 @@
         },
         "NEEDS_CLARIFICATION": {
           "fn": 0,
-          "fp": 1,
-          "precision": "0.5000",
+          "fp": 0,
+          "precision": "1.0000",
           "recall": "1.0000",
           "tp": 1
         },
         "NOT_VERIFIABLE": {
-          "fn": 1,
+          "fn": 0,
           "fp": 0,
           "precision": "1.0000",
-          "recall": "0.7500",
-          "tp": 3
+          "recall": "1.0000",
+          "tp": 4
         },
         "OUT_OF_SCOPE": {
           "fn": 0,
@@ -1853,8 +1853,8 @@
         }
       },
       "verdict_accuracy": {
-        "accuracy": "0.9545",
-        "correct": 21,
+        "accuracy": "1.0000",
+        "correct": 22,
         "n": 22
       }
     }
@@ -1872,9 +1872,9 @@
     },
     "extractor": "llm",
     "git_dirty": true,
-    "git_sha": "5a5ff72a1d75ed9a328f87b801fc467e6bb1a705",
+    "git_sha": "6c12c63615a35c0e04d50961b43bc888be692416",
     "matcher": "alias",
-    "mode": "record",
+    "mode": "replay",
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "n_claims": 22,
     "prompt_versions": {

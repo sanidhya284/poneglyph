@@ -45,3 +45,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0039 | [The deploy job refuses to run when the server's deploy.sh differs from the repo's](0039-deploy-script-drift-check.md) | Accepted | 2026-11-27 | hardening |
 | 0040 | [The public page is static HTML/CSS/JS served by the API, with pre-cached examples](0040-public-page-static-files.md) | Accepted | 2026-11-27 | P24 |
 | 0041 | [A claim's population group gets its own extracted field](0041-claim-group-field.md) | Accepted | 2026-11-27 | dev eval follow-up |
+| 0042 | [The code, not the model, decides whether a claim needs clarification](0042-clarification-decided-by-code.md) | Accepted | 2026-11-27 | dev eval follow-up |
