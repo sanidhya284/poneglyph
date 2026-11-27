@@ -1,0 +1,21 @@
+{
+  "cost_usd": "0",
+  "key": "f5e2d8cbc0ccb1bf4cbf0559a262eefc635ad1f3fa9f16bb2daee0af06f327be",
+  "latency_ms": 4440,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "explanation": "The Unemployment Rate in Delhi for January\u2013December 2025 is 6.0 percent, which matches the claimed value of 6. The gap from the claimed value is 0.0 percentage points. This figure is for the usual status (ps+ss), all ages, person, urban definition."
+  },
+  "recorded_at": "2026-11-27T14:31:59+00:00",
+  "request": {
+    "max_tokens": 120,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "explain-v2",
+    "provider": "cloudflare",
+    "schema_sha256": "a5d2385e8de255a74198d50ec78025f85f074c57cc4f44c8bf973425cd514a0a",
+    "system_sha256": "312199804fb0bda3d0ca7ef51428bd713b599fc020dd1c97e4de17a08780a08f",
+    "user_text_sha256": "6728d0ffaea3c0fbbab149029a77d3759b3bdafd53189d0e678e1591e76c7569"
+  },
+  "tokens_in": 500,
+  "tokens_out": 72
+}
