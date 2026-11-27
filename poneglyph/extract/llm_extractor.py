@@ -29,7 +29,7 @@ from poneglyph.llm.factory import build_llm
 from poneglyph.llm.provider import LLMError, Usage
 from poneglyph.llm.record_replay import Mode, RecordReplay
 
-PROMPT_VERSION = "extract-v2"
+PROMPT_VERSION = "extract-v3"
 
 SYSTEM_PROMPT = """\
 You extract ONE statistical claim about India from the user's text into the given JSON schema.
@@ -55,6 +55,9 @@ Fields:
 - activity_measure: ps_ss (usual status, principal and subsidiary) | cws (current weekly
   status) | ps (usual principal status only), only if the text states it, else null.
 - age_group: 15-29 | 15-59 | 15_plus | all_ages, only if the text states it, else null.
+- group: the population group the statistic is about, as written (a social group, religion
+  or education level, e.g. "Scheduled Tribes", "Muslims", "graduates"), or null. Not a sex,
+  area or age group: those have their own fields.
 - out_of_scope: true only if the text is about a person's character, conduct or crimes rather
   than a statistic; else false.
 - needs_clarification: true if the text does not state the metric, the place or the period.

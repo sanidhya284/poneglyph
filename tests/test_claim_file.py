@@ -478,3 +478,12 @@ def test_constructed_says_how_the_claim_was_made(tmp_path: Path, constructed: st
     if constructed is not None:
         claim["constructed"] = constructed
     assert errors_for(tmp_path, claim, f"{claim['id']}.yaml") == []
+
+
+def test_expected_group_is_optional_and_defaults_to_none() -> None:
+    # ADR 0041: files written before the field existed stay valid ("states no group").
+    claim = valid_claim()
+    assert "group" not in claim["expected_fields"]
+    assert ClaimFile.model_validate(claim).expected_fields.group is None
+    claim["expected_fields"]["group"] = "Scheduled Tribes"
+    assert ClaimFile.model_validate(claim).expected_fields.group == "Scheduled Tribes"

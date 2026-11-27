@@ -20,6 +20,7 @@ expected_fields:
   sector: TODO              # rural | urban | rural_urban | null
   activity_measure: TODO    # ps_ss | cws | ps | null
   age_group: TODO           # 15-29 | 15-59 | 15_plus | all_ages | null
+  group: TODO               # population group as written (e.g. Scheduled Tribes), or null
   out_of_scope: TODO        # false (true only for OUT_OF_SCOPE claims)
 expected_evidence:
   - source: TODO            # a "path" from data/raw/manifest.json; must agree with every STATED dimension

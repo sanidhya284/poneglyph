@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "7b7c0cae972a7b1e247a2040833c2baba18c3cab22707de0bdaf06bb8ea57f40",
-  "latency_ms": 2672,
+  "latency_ms": 2501,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The verdict is SUPPORTED. The Worker Population Ratio for Rajasthan, January\u2013December 2025, is 45.7, which is 0.3 percentage points away from the claimed value of 46. This figure is for the usual status (ps+ss), all ages, person, rural + urban definition."
+    "explanation": "The verdict is SUPPORTED. The Worker Population Ratio for Rajasthan, January\u2013December 2025, is 45.7, which is for the definition usual status (ps+ss), all ages, person, rural + urban. The gap from the claimed value of 46 is 0.3 percentage points."
   },
-  "recorded_at": "2026-11-27T14:31:26+00:00",
+  "recorded_at": "2026-11-27T15:19:37+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "64889a99b979f0e7234d5b486996df8e759d0ec67f663b6da1e9b7da1d1ab2b2"
   },
   "tokens_in": 520,
-  "tokens_out": 74
+  "tokens_out": 73
 }

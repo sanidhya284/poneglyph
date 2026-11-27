@@ -1,12 +1,12 @@
 {
   "cost_usd": "0",
   "key": "6e372ee78d5095416e079a37b0ccfe0c30231f45e591a0305658a078a37c75c6",
-  "latency_ms": 4378,
+  "latency_ms": 3209,
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "output": {
-    "explanation": "The Unemployment Rate for All India, January\u2013December 2025, usual status (ps+ss), all ages, person, rural + urban is 3.1 percent. This is 0.1 percentage points different from the claimed value of 3.2 percent. The verdict is CONTRADICTED."
+    "explanation": "The Unemployment Rate for All India, January\u2013December 2025, usual status (ps+ss), all ages, person, rural + urban is 3.1 percent. This contradicts the claimed value of 3.2 percent, with a gap of 0.1 percentage points. The verdict is CONTRADICTED."
   },
-  "recorded_at": "2026-11-27T14:32:24+00:00",
+  "recorded_at": "2026-11-27T15:20:33+00:00",
   "request": {
     "max_tokens": 120,
     "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -17,5 +17,5 @@
     "user_text_sha256": "e4581f37fa08fbe8452fff922c939990291571e6dd1817e09e1148b416ad7c2d"
   },
   "tokens_in": 504,
-  "tokens_out": 74
+  "tokens_out": 78
 }

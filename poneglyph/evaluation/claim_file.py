@@ -122,6 +122,9 @@ class ExpectedFields(_Strict):
     sector: Sector | None
     activity_measure: ActivityMeasure | None
     age_group: AgeGroup | None
+    # The population group as written ("Scheduled Tribes"), or null (ADR 0041). Optional so
+    # files written before the field existed stay valid; there it means "states no group".
+    group: str | None = None
     # True only for a claim about a person's character or crimes (ADR 0005).
     out_of_scope: bool
 

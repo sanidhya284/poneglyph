@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "37b6eafe6299c08ef66db2059d299efa73b556fa48f8e0f4f6b0ab9e06f89512",
+  "latency_ms": 5357,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": null,
+    "comparison": "equals",
+    "group": null,
+    "metric": "rural unemployment rate",
+    "needs_clarification": false,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "Chandigarh",
+    "sector": "rural",
+    "sex": null,
+    "unit": "percent",
+    "value": "5.7"
+  },
+  "recorded_at": "2026-11-27T15:21:26+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "4538e424a654acc281eeba09b41a98df7be547c0dd282eb2726e2de79099319b"
+  },
+  "tokens_in": 677,
+  "tokens_out": 109
+}

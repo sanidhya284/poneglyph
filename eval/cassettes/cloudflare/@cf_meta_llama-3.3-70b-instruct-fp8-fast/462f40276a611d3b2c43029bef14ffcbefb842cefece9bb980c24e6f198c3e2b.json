@@ -1,0 +1,36 @@
+{
+  "cost_usd": "0",
+  "key": "462f40276a611d3b2c43029bef14ffcbefb842cefece9bb980c24e6f198c3e2b",
+  "latency_ms": 3137,
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "output": {
+    "activity_measure": null,
+    "age_group": null,
+    "approximate": false,
+    "baseline_period": null,
+    "clarification_reason": "missing_place",
+    "comparison": "equals",
+    "group": null,
+    "metric": "unemployment",
+    "needs_clarification": true,
+    "out_of_scope": false,
+    "period": "2025",
+    "place": "there",
+    "sector": null,
+    "sex": null,
+    "unit": "percent",
+    "value": "4"
+  },
+  "recorded_at": "2026-11-27T15:19:00+00:00",
+  "request": {
+    "max_tokens": 300,
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "prompt_version": "extract-v3",
+    "provider": "cloudflare",
+    "schema_sha256": "db23abde883c5c4a7d7b51c6724d62e5674ae70ebf15847a7c1d75deedb82c56",
+    "system_sha256": "1ed0996aad1afa2d9d15f0fdc7464990f9a1d5038df935d89921f108843d9613",
+    "user_text_sha256": "df310bac2768d56f45e546b92398b2fcafa1a075658214c867d783f91d25ce61"
+  },
+  "tokens_in": 674,
+  "tokens_out": 102
+}
