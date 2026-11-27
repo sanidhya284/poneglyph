@@ -46,7 +46,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   ```
   (the first deploy's check after merging: in the next entry's follow-up)
 - **Changed:** `Makefile` (SHELL/.SHELLFLAGS, 3.81 fallback, `check-shell`), `deploy/deploy.sh` (prints its hash; `sha256` command), `.github/workflows/ci.yml` (bash -eo pipefail defaults, `make check-shell`, drift check before the build), `tests/test_deploy_script.py`, runbook (reinstall command), README, CLAUDE.md, ADR 0039.
-- **Problems:** macOS's GNU Make 3.81 ignores `.SHELLFLAGS` (added in 3.82), so `false | tail` passed locally; the new check caught it. Fixed by putting the flags in `SHELL` when make lacks the `oneshell` feature. The third hardening item (per-checkout test DB, eval split by `constructed`) was already done in PR #10.
+- **Problems:** macOS's GNU Make 3.81 ignores `.SHELLFLAGS` (added in 3.82), so `false | tail` passed locally; the new check caught it. Fixed by putting the flags in `SHELL` when make lacks the `oneshell` feature. The third hardening item (per-checkout test DB, eval split by `constructed`) was already done in PR #10. After merging #13, the first deploy's drift-check step failed with `line 9: unexpected EOF while looking for matching ''`: an apostrophe ("server's") inside `${got:-...}` in a double-quoted string. Nothing was deployed (the step runs before the build). Fixed the text, and added `tests/test_ci_workflow.py`, which runs `bash -n` on every `run:` step; it fails on the #13 workflow and passes on the fix.
 - **Decisions:** ADR 0039 (drift check, not auto-install).
 - **Learned:**
 - **Numbers:** none
