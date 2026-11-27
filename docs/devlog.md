@@ -31,7 +31,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   $ make test-lock
   ok    test set: no test set yet
   $ make test
-  (see the PR: passes)
+  810 passed, 1 skipped, 21 deselected in 118.26s (0:01:58)
   ```
 - **Changed:** `scripts/build_claim_worksheet.py` (`--split test`, `fact_keys`, wider candidate lists, T ids, and `engine_claim` passes `group`, which the ADR 0041 change had broken; the script isn't run in CI), `eval/claims/test-worksheet*.{md,txt}`, `poneglyph/evaluation/lock.py`, `poneglyph/evaluation/harness.py` (refuses an unlocked test run), Makefile (`test-lock`), CI step, tests, GUIDE.md, README, CLAUDE.md.
 - **Problems:** the earlier request for this never reached the session (status check in the previous entry). The worksheet script crashed on the new required `Claim.group` field: CI doesn't run it (it needs the full PDF and database), so the ADR 0041 change didn't catch it.
