@@ -1,0 +1,35 @@
+# Worksheet slot SUPPORTED-3 (C03); spec label from eval/claims/worksheet.md.
+id: dev-0003
+text: Rajasthan recorded a worker population ratio of 46 percent in 2025.
+expected_verdict: SUPPORTED
+expected_fields:
+  metric: worker population ratio
+  place: Rajasthan
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '46'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_wpr.json
+    report_table: '17.0'
+    report_page: 150
+    place: Rajasthan
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: [rounding]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet SUPPORTED-3; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

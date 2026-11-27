@@ -1,0 +1,35 @@
+# Worksheet slot SUPPORTED-1 (C01); spec label from eval/claims/worksheet.md.
+id: dev-0001
+text: "Kerala's unemployment rate stood at 4.3 percent in 2025."
+expected_verdict: SUPPORTED
+expected_fields:
+  metric: unemployment rate
+  place: Kerala
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '4.3'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_ur.json
+    report_table: '18.0'
+    report_page: 155
+    place: Kerala
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet SUPPORTED-1; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

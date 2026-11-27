@@ -12,6 +12,48 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-27 · Dev claims — the 22 worksheet slots as eval/claims/dev files
+- **Done-when check:** 22 dev claim files, one per worksheet slot, with the worksheet's spec labels; `make validate-claims` and `make lint test` pass. Output →
+  ```
+  $ uv run python scripts/make_dev_claims_from_worksheet.py
+  dev-0001 C01 SUPPORTED  1 rows
+  dev-0002 C02 SUPPORTED  1 rows
+  dev-0003 C03 SUPPORTED  1 rows
+  dev-0004 C04 SUPPORTED  1 rows
+  dev-0005 C05 SUPPORTED  1 rows
+  dev-0006 C06 SUPPORTED  1 rows
+  dev-0007 C07 SUPPORTED  1 rows
+  dev-0008 C08 SUPPORTED  1 rows
+  dev-0009 C09 CONTRADICTED  1 rows
+  dev-0010 C10 CONTRADICTED  1 rows
+  dev-0011 C11 CONTRADICTED  1 rows
+  dev-0012 C12 CONTRADICTED  1 rows
+  dev-0013 C13 CONTRADICTED  1 rows
+  dev-0014 C14 MISLEADING_WITHOUT_CONTEXT M3_age_group 2 rows
+  dev-0015 C15 MISLEADING_WITHOUT_CONTEXT M2_activity_measure 2 rows
+  dev-0016 C16 MISLEADING_WITHOUT_CONTEXT M4_sector 2 rows
+  dev-0017 C17 NOT_VERIFIABLE  0 rows
+  dev-0018 C18 NOT_VERIFIABLE  0 rows
+  dev-0019 C19 NOT_VERIFIABLE  0 rows
+  dev-0020 C20 NOT_VERIFIABLE  0 rows
+  dev-0021 C21 OUT_OF_SCOPE  0 rows
+  dev-0022 C22 NEEDS_CLARIFICATION  0 rows
+
+  $ make validate-claims
+  28 claim file(s) checked, 0 error(s)
+
+  $ make lint && make test
+  All checks passed!
+  146 files already formatted
+  Success: no issues found in 83 source files
+  781 passed, 1 skipped, 21 deselected in 119.61s (0:01:59)
+  ```
+- **Changed:** `eval/claims/dev/dev-0001.yaml` … `dev-0022.yaml`, `scripts/make_dev_claims_from_worksheet.py`, `eval/claims/GUIDE.md`.
+- **Problems:** ChatGPT's sentences reuse the worksheet's wording closely ("X's unemployment rate was N percent in 2025"), so they're an easy phrasing test for extraction; the friend's blind claims stay the harder, independent check. The generator first wrote `report_page` as a quoted string; fixed to a plain integer before committing.
+- **Decisions:** none.
+- **Learned:**
+- **Numbers:** none (no eval run yet; `make eval` on the dev split is the next step).
+
 ## 2026-11-27 · P24 — Public page at poneglyph.dox-chat.in
 - **Done-when check:** the page works on your phone, and an example runs in one click (live, after the deploy and warm-up: added below when they ran).
 

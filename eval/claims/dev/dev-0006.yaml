@@ -1,0 +1,35 @@
+# Worksheet slot SUPPORTED-6 (C06); spec label from eval/claims/worksheet.md.
+id: dev-0006
+text: Tamil Nadu recorded a worker population ratio of 48.7 percent among females aged 15-59 in 2025.
+expected_verdict: SUPPORTED
+expected_fields:
+  metric: worker population ratio
+  place: Tamil Nadu
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '48.7'
+  unit: percent
+  approximate: false
+  sex: female
+  sector: null
+  activity_measure: null
+  age_group: '15-59'
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_wpr.json
+    report_table: '17.0'
+    report_page: 148
+    place: Tamil Nadu
+    period: January–December 2025
+    sex: female
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: '15-59'
+    breakdown: null
+expected_misleading_rule: null
+tags: []
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet SUPPORTED-6; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.

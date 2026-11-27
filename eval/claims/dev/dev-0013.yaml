@@ -1,0 +1,35 @@
+# Worksheet slot CONTRADICTED-5 (C13); spec label from eval/claims/worksheet.md.
+id: dev-0013
+text: "India's labour force participation rate stood at 44.6 percent in 2025."
+expected_verdict: CONTRADICTED
+expected_fields:
+  metric: labour force participation rate
+  place: India
+  period: '2025'
+  baseline_period: null
+  comparison: equals
+  value: '44.6'
+  unit: percent
+  approximate: false
+  sex: null
+  sector: null
+  activity_measure: null
+  age_group: null
+  out_of_scope: false
+expected_evidence:
+  - source: data/raw/plfs/plfs_2025_annual_lfpr.json
+    report_table: '16.0'
+    report_page: 145
+    place: All India
+    period: January–December 2025
+    sex: person
+    sector: rural_urban
+    activity_measure: ps_ss
+    age_group: all_ages
+    breakdown: null
+expected_misleading_rule: null
+tags: [state_vs_national]
+phrasing: llm_assisted
+constructed: worksheet
+author: sanidhya (worksheet facts; sentence worded by ChatGPT)
+notes: Worksheet CONTRADICTED-5; facts, value and label from eval/claims/worksheet.md; sentence worded by ChatGPT from eval/claims/worksheet-for-chatgpt.txt.
