@@ -9,11 +9,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from poneglyph.config import Settings
-from poneglyph.web.eval_summary import DEFAULT_REPORTS_DIR, latest_summary
+from poneglyph.web.eval_summary import DEFAULT_REPORTS_DIR, latest_summary, split_summaries
 from poneglyph.web.routes import add_web
 
 
-def report(synthetic: bool, accuracy: str = "0.8000", n: int = 5) -> dict[str, Any]:
+def report(
+    synthetic: bool, accuracy: str = "0.8000", n: int = 5, claims: str = "dev"
+) -> dict[str, Any]:
     correct = round(float(accuracy) * n)
     overall = {
         "n": n,
@@ -25,7 +27,7 @@ def report(synthetic: bool, accuracy: str = "0.8000", n: int = 5) -> dict[str, A
     return {
         "synthetic": synthetic,
         "metrics": {"overall": overall},
-        "run": {"claims": "dev", "git_sha": "abc123"},
+        "run": {"claims": claims, "git_sha": "abc123"},
         "claims": [],
     }
 
@@ -80,9 +82,11 @@ def test_endpoint_reads_the_given_folder(tmp_path: Path) -> None:
     app = FastAPI()
     add_web(app, Settings(database_url="postgresql+psycopg://x:y@localhost:1/z"), tmp_path)
     c = TestClient(app)
-    assert c.get("/api/eval-summary").json()["status"] == "pending"
+    body = c.get("/api/eval-summary").json()
+    assert body["test"]["status"] == "pending" and body["dev"]["status"] == "pending"
     write(tmp_path, "2026-12-03-eval-dev-llm-cloudflare.json", report(False))
-    assert c.get("/api/eval-summary").json()["status"] == "ready"
+    body = c.get("/api/eval-summary").json()
+    assert body["dev"]["status"] == "ready" and body["test"]["status"] == "pending"
 
 
 def test_the_repos_own_summary_is_its_newest_real_report() -> None:
@@ -103,3 +107,26 @@ def test_the_repos_own_summary_is_its_newest_real_report() -> None:
     assert summary.verdict_accuracy is not None
     assert summary.verdict_accuracy.accuracy == overall["verdict_accuracy"]["accuracy"]
     assert summary.n == overall["n"]
+
+
+def test_test_and_dev_are_kept_apart(tmp_path: Path) -> None:
+    write(tmp_path, "2026-12-03-eval-dev-llm-cloudflare.json", report(False, "1.0000"))
+    write(
+        tmp_path, "2026-12-02-eval-test-llm-cloudflare.json", report(False, "0.7000", claims="test")
+    )
+    write(
+        tmp_path,
+        "2026-12-04-eval-smoke-llm-cloudflare.json",
+        report(False, "0.1000", claims="smoke"),
+    )
+    splits = split_summaries(tmp_path)
+    assert splits.test.verdict_accuracy is not None and splits.dev.verdict_accuracy is not None
+    assert splits.test.verdict_accuracy.accuracy == "0.7000"  # never the newer dev or smoke run
+    assert splits.dev.verdict_accuracy.accuracy == "1.0000"
+
+
+def test_page_labels_the_dev_set_as_used_for_tuning_and_puts_test_first() -> None:
+    js = (Path(__file__).resolve().parents[1] / "poneglyph/web/static/app.js").read_text()
+    assert "used for tuning (failures found here were fixed), " in js
+    assert '"not an independent result"' in js
+    assert js.index('"Held-out test set"') < js.index("Development set, ")

@@ -1,9 +1,10 @@
-"""GET /api/eval-summary: headline numbers from the newest NON-synthetic eval report (ADR 0040).
+"""GET /api/eval-summary: headline numbers from the newest NON-synthetic eval reports (ADR 0040).
 
 Only `<reports>/*.json` at the top level is read (synthetic runs live in `synthetic/` and are
-never shown), and a file whose own "synthetic" flag is true is skipped too. With no such report
-the answer is {"status": "pending"} and the page says "Evaluation in progress": never a
-placeholder number. Values are passed through as the report wrote them.
+never shown), and a file whose own "synthetic" flag is true is skipped too. The answer has one
+summary per split, `test` (the held-out set, shown first) and `dev` (used for tuning, labelled
+as such on the page), each {"status": "pending"} until a report for that split exists: never
+a placeholder number. Values are passed through as the report wrote them.
 """
 
 import json
@@ -53,8 +54,25 @@ def _load(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-def latest_summary(reports_dir: Path = DEFAULT_REPORTS_DIR) -> EvalSummary:
-    """The newest real (non-synthetic) report's headline metrics, or PENDING."""
+class SplitSummaries(BaseModel):
+    """The page's Results: the held-out test set first, then the dev set."""
+
+    test: EvalSummary
+    dev: EvalSummary
+
+
+def split_summaries(reports_dir: Path = DEFAULT_REPORTS_DIR) -> SplitSummaries:
+    return SplitSummaries(
+        test=latest_summary(reports_dir, split="test"),
+        dev=latest_summary(reports_dir, split="dev"),
+    )
+
+
+def latest_summary(
+    reports_dir: Path = DEFAULT_REPORTS_DIR, split: str | None = None
+) -> EvalSummary:
+    """The newest real (non-synthetic) report's headline metrics, or PENDING. With `split`,
+    only reports whose run was on that claim set ("dev" or "test")."""
     if not reports_dir.is_dir():
         return PENDING
     named = sorted(
@@ -66,8 +84,10 @@ def latest_summary(reports_dir: Path = DEFAULT_REPORTS_DIR) -> EvalSummary:
         report = _load(path)
         if report is None or report.get("synthetic", True) is not False:
             continue
-        overall = report["metrics"]["overall"]
         run = report.get("run", {})
+        if split is not None and run.get("claims") != split:
+            continue
+        overall = report["metrics"]["overall"]
         return EvalSummary(
             status="ready",
             date=date,
