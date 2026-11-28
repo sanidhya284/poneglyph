@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (long lines are HTML fragments, kept whole so they read as HTML)
 """Builds the three design-direction prototypes (a, b, c) from shared fragments.
 
 Run: uv run python docs/design/prototypes/build.py. Text that must not change between
