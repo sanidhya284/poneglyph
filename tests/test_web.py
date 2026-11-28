@@ -185,32 +185,31 @@ def contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+# Every text colour on every background it's used on (the Dox token names, ADR 0044).
 PAIRS = [
-    ("text", "bg"),
-    ("muted", "bg"),
-    ("text", "surface"),
-    ("muted", "surface"),
-    ("accent", "bg"),
-    ("accent", "surface"),
-    ("accent-text", "accent"),
-    ("hero-text", "hero-bg"),
-    ("hero-muted", "hero-bg"),
-    ("supported-fg", "supported-bg"),
-    ("contradicted-fg", "contradicted-bg"),
-    ("misleading-fg", "misleading-bg"),
-    ("nv-fg", "nv-bg"),
-    ("clarify-fg", "clarify-bg"),
-    ("oos-fg", "oos-bg"),
+    *[
+        (fg, bg)
+        for bg in ("paper", "surface", "sunken")
+        for fg in ("ink", "ink-2", "accent", "error")
+    ],
+    ("ink", "accent-soft"),
+    ("accent", "accent-soft"),
+    ("accent-ink", "accent"),
+    ("warn-ink", "warn-bg"),
+    ("warn-ink", "surface"),
+    ("ink-2", "warn-bg"),
 ]
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_every_text_colour_pair_meets_aa_contrast(theme: str) -> None:
-    light_block = CSS.split("@media (prefers-color-scheme: dark)")[0]
-    dark_block = CSS.split("@media (prefers-color-scheme: dark)")[1].split("\n}\n")[0]
-    colours = css_variables(light_block)
-    if theme == "dark":
-        colours |= css_variables(dark_block)
+    # Dark is the base :root (as in Dox); light overrides it under prefers-color-scheme: light.
+    dark_block = CSS.split("@media (prefers-color-scheme: light)")[0]
+    light_block = CSS.split("@media (prefers-color-scheme: light)")[1].split("\n}\n")[0]
+    colours = css_variables(dark_block)
+    if theme == "light":
+        colours |= css_variables(light_block)
+    assert {fg for fg, _ in PAIRS} | {bg for _, bg in PAIRS} <= set(colours)
     for fg, bg in PAIRS:
         ratio = contrast(colours[fg], colours[bg])
         assert ratio >= 4.5, f"{theme}: --{fg} on --{bg} is {ratio:.2f}:1"

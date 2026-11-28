@@ -1,14 +1,15 @@
-// Poneglyph's public page (ADR 0040). No dependencies, no build step, no tracking.
+// Poneglyph's public page (ADR 0040; "analyst console" layout, ADR 0044). No dependencies, no
+// build step, no tracking.
 // Everything the API returns is inserted with textContent, never as HTML.
 "use strict";
 
 const VERDICTS = {
-  SUPPORTED: { label: "Supported", cls: "badge-supported" },
-  CONTRADICTED: { label: "Contradicted", cls: "badge-contradicted" },
-  MISLEADING_WITHOUT_CONTEXT: { label: "Misleading without context", cls: "badge-misleading" },
-  NOT_VERIFIABLE: { label: "Not verifiable", cls: "badge-not-verifiable" },
-  NEEDS_CLARIFICATION: { label: "Needs clarification", cls: "badge-clarify" },
-  OUT_OF_SCOPE: { label: "Out of scope", cls: "badge-out-of-scope" },
+  SUPPORTED: { label: "Supported", cls: "v-supported" },
+  CONTRADICTED: { label: "Contradicted", cls: "v-contradicted" },
+  MISLEADING_WITHOUT_CONTEXT: { label: "Misleading without context", cls: "v-misleading" },
+  NOT_VERIFIABLE: { label: "Not verifiable", cls: "v-neutral" },
+  NEEDS_CLARIFICATION: { label: "Needs clarification", cls: "v-neutral" },
+  OUT_OF_SCOPE: { label: "Out of scope", cls: "v-neutral" },
 };
 
 const UNDERSTOOD_LABELS = [
@@ -66,40 +67,62 @@ function setStatus(text, kind) {
   const status = $("status");
   status.className = `status${kind ? ` ${kind}` : ""}`;
   status.textContent = text;
+  status.hidden = !text;
 }
 
-function renderCitation(c) {
-  const li = el("li", null, "citation");
-  li.append(el("p", `${c.value}`, "citation-value"));
-  li.append(el("p", c.definition, "citation-definition"));
-  const where = [c.place, c.period, c.report_table, c.report_page ? `page ${c.report_page}` : null]
-    .filter(Boolean)
-    .join(" · ");
-  li.append(el("p", where, "citation-where"));
-  const source = el("p", null, "citation-where");
+function sourceLink(c) {
   const link = el("a", `${c.publisher}: ${c.title}${c.release_label ? ` (${c.release_label})` : ""}`);
   link.href = c.url;
   link.rel = "noopener noreferrer";
-  source.append("Source: ", link);
-  li.append(source);
-  return li;
+  return link;
+}
+
+function citationTable(citations) {
+  const table = el("table", null, "cite-table");
+  const head = el("tr");
+  for (const h of ["Value", "Definition", "Place", "Period", "Table", "Page"]) {
+    const th = el("th", h);
+    th.scope = "col";
+    head.append(th);
+  }
+  const thead = el("thead");
+  thead.append(head);
+  const body = el("tbody");
+  for (const c of citations) {
+    const tr = el("tr");
+    const cells = [c.value, c.definition, c.place, c.period, c.report_table || "", c.report_page || ""];
+    cells.forEach((v, i) => tr.append(el("td", v, i === 0 || i === 5 ? "num" : null)));
+    body.append(tr);
+  }
+  table.append(thead, body);
+  const nodes = [table];
+  // One source line per distinct source file (usually one).
+  const seen = new Set();
+  for (const c of citations) {
+    if (seen.has(c.url)) continue;
+    seen.add(c.url);
+    const p = el("p", null, "cite-source dim");
+    p.append("Source: ", sourceLink(c));
+    nodes.push(p);
+  }
+  return nodes;
 }
 
 function renderResult(claim, data) {
-  const verdict = VERDICTS[data.verdict] || { label: data.verdict, cls: "badge-out-of-scope" };
+  const verdict = VERDICTS[data.verdict] || { label: data.verdict, cls: "v-neutral" };
   $("result-claim").textContent = claim;
-  const badge = $("result-verdict");
-  badge.textContent = verdict.label;
-  badge.className = `badge badge-lg ${verdict.cls}`;
+  $("result-verdict").replaceChildren(el("span", verdict.label, `verdict ${verdict.cls}`));
+  $("result-rule").textContent = data.rule ? data.rule.replace(/_/g, " ") : "—";
+  $("result-basis").textContent = data.matched_definition || "—";
   $("result-explanation").textContent = data.explanation || "";
 
   const note = $("result-unit-note");
   note.textContent = data.unit_note || "";
   note.hidden = !data.unit_note;
 
-  const list = $("citation-list");
-  list.replaceChildren(...(data.citations || []).map(renderCitation));
-  $("result-citations").hidden = !(data.citations && data.citations.length);
+  const citations = data.citations || [];
+  $("citation-table").replaceChildren(...(citations.length ? citationTable(citations) : []));
+  $("result-citations").hidden = !citations.length;
 
   const understood = $("understood-list");
   understood.replaceChildren();
@@ -116,7 +139,10 @@ function renderResult(claim, data) {
   const card = $("result");
   card.hidden = false;
   card.focus({ preventScroll: true });
-  card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (window.innerWidth < 900) {
+    // On a phone the result panel is below the input: bring it into view.
+    card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
 }
 
 let busy = false;
@@ -131,6 +157,7 @@ async function check(claim) {
   if (busy) return;
   busy = true;
   $("result").hidden = true; // never show an old result under a new claim's status
+  $("result-cached").hidden = true;
   const button = $("check-button");
   button.disabled = true;
   button.textContent = "Checking…";
@@ -174,22 +201,20 @@ function percent(accuracy) {
   return Number.isFinite(n) ? `${(n * 100).toFixed(1)}%` : String(accuracy);
 }
 
-function metric(value, label) {
-  const li = el("li", null, "metric");
-  li.append(el("span", value, "metric-value"), el("span", label, "metric-label"));
-  return li;
+function metric(list, label, value) {
+  list.append(el("dt", label), el("dd", value, "num"));
 }
 
 function resultsBlock(summary, title, cls, links) {
   const block = el("div", null, `results-block ${cls}`);
   block.append(el("h3", title));
-  const list = el("ul", null, "metrics");
+  const list = el("dl", null, "metrics");
   const va = summary.verdict_accuracy;
-  list.append(metric(percent(va.accuracy), `verdict accuracy (${va.correct} of ${va.n} claims)`));
+  metric(list, "Verdict accuracy", `${percent(va.accuracy)} (${va.correct} of ${va.n} claims)`);
   const ca = summary.citation_accuracy;
-  if (ca && ca.n) list.append(metric(percent(ca.accuracy), `correct citations (${ca.correct} of ${ca.n})`));
+  if (ca && ca.n) metric(list, "Correct citations", `${percent(ca.accuracy)} (${ca.correct} of ${ca.n})`);
   if (summary.not_verifiable_recall !== null && summary.not_verifiable_recall !== undefined) {
-    list.append(metric(percent(summary.not_verifiable_recall), "of not-verifiable claims caught"));
+    metric(list, "Not-verifiable claims caught", percent(summary.not_verifiable_recall));
   }
   const source = el("p", null, "results-source");
   source.append(`Run on ${summary.date}, ${summary.n} claims (`);
@@ -225,7 +250,7 @@ async function loadEvalSummary(links) {
   if (testReady) {
     blocks.push(resultsBlock(test, "Held-out test set", "results-test", links));
   } else {
-    const pending = el("p", null, "pending");
+    const pending = el("p", null, "results-pending");
     pending.append(el("strong", "Held-out test set: not run yet."));
     pending.append(" Its claims will be written and locked before it runs, so nothing can be tuned to them.");
     blocks.push(pending);
