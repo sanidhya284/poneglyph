@@ -78,8 +78,8 @@ check-shell:  ## CI: a failing command piped into tail must fail its target (SHE
 pipefail-probe:  # used only by check-shell: must FAIL
 	@false | tail -n 1
 
-test-lock:  ## the held-out test set matches eval/locked.sha256 (ADR 0006); ok before a test set exists
-	uv run python -m poneglyph.evaluation.lock
+test-lock:  ## test set matches eval/locked.sha256; LOCK_ARGS="--range BASE..HEAD" also needs UNLOCK-TEST: after the lock
+	uv run python -m poneglyph.evaluation.lock $(LOCK_ARGS)
 
 lint:  ## ruff lint + format check + mypy (strict on poneglyph/)
 	uv run ruff check . && uv run ruff format --check . && uv run mypy poneglyph
