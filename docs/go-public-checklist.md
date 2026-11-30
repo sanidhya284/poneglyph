@@ -24,9 +24,16 @@ and history is rewritten only with it.
   `deploy/known_hosts` (`poneglyph.dox-chat.in` resolves to it).
 
 ## Your decisions, before going public
-1. **Commit emails:** 144 author/committer entries carry your personal Gmail address. Rewrite
-   them to your GitHub noreply address (`git filter-repo --mailmap`, after a backup bundle, then
-   a force-push of every branch), as the earlier AWS-id rewrite was done. All commit SHAs change.
+1. **Commit emails: done on 2026-11-30** (your OK). Every author and committer email on `main`
+   and `gemini-provider` is now your GitHub noreply address (`git filter-repo --mailmap`); both
+   branches were force-pushed; the file trees are byte-identical. A backup bundle of the old
+   history is outside the repo, in `../poneglyph-history-backup/` (it still contains the Gmail
+   address: keep it private, or delete it once you're sure). This checkout's `user.email` is the
+   noreply address; your global git email is unchanged.
+   - **Still exposed: GitHub's 34 pull-request refs** (`refs/pull/N/head`, read-only) still reach
+     the old commits (146 Gmail entries). Before going public, either ask GitHub Support to purge
+     them (their sensitive-data removal process), or recreate the repository from the rewritten
+     branches (that loses the PRs and their discussion).
 2. **The old dev password in history:** either change your local dev password (simplest; it was
    only ever local), or also strip it from history in the same rewrite.
 3. **NFHS notes** (ADR 0047: NFHS isn't used in v1): `docs/datasets/nfhs.md` quotes the

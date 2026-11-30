@@ -12,6 +12,45 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · Commit emails rewritten to the GitHub noreply address (your OK)
+- **Done-when check:** no Gmail address in any author or committer on any branch; file trees unchanged; CI and the deploy green on the rewritten `main`. Output (addresses masked) →
+  ```
+  # backup (outside the repo): ../poneglyph-history-backup/poneglyph-before-email-rewrite-2026-11-30.bundle
+  bundle verifies OK
+  70c8176db5e3d47088546fa1976526391fb14dec refs/heads/main
+  928ceb8f0e1e5bff31241e2a65def7cde20a9fe1 refs/heads/gemini-provider
+
+  # uvx git-filter-repo --mailmap <file> (fresh clone)
+  main tree before: 30e0e807355985bdd8c28fb7c78341505b6639dc
+  main tree after:  30e0e807355985bdd8c28fb7c78341505b6639dc
+  gemini-provider tree before: aa0c1d84e6c8ff482d86eb03254f3544a6b02d46
+  gemini-provider tree after:  aa0c1d84e6c8ff482d86eb03254f3544a6b02d46
+  gmail left (author/committer): 0
+  gmail left in any message/tag: 0
+  commits main: 107 (before: 107)
+  commits gemini-provider: 15 (before: 15)
+   182 156344455+…@users.noreply.github.com
+    34 noreply@github.com
+
+  $ git push --force-with-lease=<both old SHAs> origin main gemini-provider
+   + 928ceb8...ff34978 gemini-provider -> gemini-provider (forced update)
+   + 70c8176...3080b81 main -> main (forced update)
+
+  # GitHub's pull-request refs (read-only) still reach the old commits:
+  PR refs:       34
+  gmail entries reachable from PR refs: 146
+
+  # CI on the rewritten main (run 46413411422)
+  check: success
+  Deploy to poneglyph.dox-chat.in (rolls back on failure): success
+  deploy: DEPLOYED 3080b81fb3f4b97d6c2891eba524162aa1a92dad
+  ```
+- **Changed:** git history (authors/committers only), this checkout's `user.email`, `docs/go-public-checklist.md`.
+- **Problems:** GitHub keeps `refs/pull/N/head` for every PR, so the old commits stay reachable there; only GitHub Support or recreating the repo removes them (now on the checklist). All commit SHAs changed: SHAs quoted in older devlog entries, reports and PR descriptions refer to the pre-rewrite history. The old dev password in history is untouched (not part of this OK).
+- **Decisions:** none new (a privacy step on the P32 checklist).
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-30 · Secret and privacy scan before going public (stopped before publishing)
 - **Done-when check:** every commit on every branch scanned for secret-shaped strings and personal data; current-tree issues fixed; the rest listed in `docs/go-public-checklist.md` for your decision. The repo stays private. Output (values masked) →
   ```
