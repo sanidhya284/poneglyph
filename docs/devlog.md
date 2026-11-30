@@ -36,7 +36,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   PRIVATE
   ```
 - **Changed:** `.env.example` (placeholder dev password), `docs/design/dox-tokens.md` and `docs/devlog.md` (one local path each, shortened), `docs/go-public-checklist.md` (new).
-- **Problems:** the dev database password was in `.env.example` since 2026-11-21 (local only, `127.0.0.1:5433`). Remote branch listing first showed stale local refs; after `git fetch --prune`, GitHub has only `main` and `gemini-provider`.
+- **Problems:** the dev database password was in `.env.example` since 2026-11-21 (local only, `127.0.0.1:5433`). The checklist first quoted the fake test key's prefix; `tests/test_llm_key_hygiene.py` failed CI on it, and the PR was merged anyway (my command didn't stop on the failed check); fixed in the next PR. Remote branch listing first showed stale local refs; after `git fetch --prune`, GitHub has only `main` and `gemini-provider`.
 - **Decisions:** none; four are yours, in `docs/go-public-checklist.md`.
 - **Learned:**
 - **Numbers:** none.

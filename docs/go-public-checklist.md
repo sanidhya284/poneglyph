@@ -11,7 +11,8 @@ and history is rewritten only with it.
   - The Cloudflare token and account id and the production database password appear in no
     commit.
   - No GitHub, Anthropic, OpenAI, AWS or Slack credentials appear, beyond the deliberately fake
-    test values (`ghs_fake_token_for_tests_only`, `sk-ant-test-THIS-IS-A-…`).
+    test values (a fake GitHub token in `tests/test_deploy_script.py` and a fake
+    Anthropic-format key in `tests/llm_helpers.py`).
   - No cassette holds an email or phone number.
   - The screenshots show only the prototypes and Dox's public sign-in page.
   - Your email appears in no file.
