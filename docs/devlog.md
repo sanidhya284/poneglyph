@@ -12,6 +12,35 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · Secret and privacy scan before going public (stopped before publishing)
+- **Done-when check:** every commit on every branch scanned for secret-shaped strings and personal data; current-tree issues fixed; the rest listed in `docs/go-public-checklist.md` for your decision. The repo stays private. Output (values masked) →
+  ```
+  == env/key files ever committed:
+  (end)
+  == tracked files under data/raw:
+  data/raw/manifest.json
+  == author/committer emails in history:
+    31 1***@users.noreply.github.com
+    31 n***@github.com
+   144 s***@gmail.com
+  == db url with password / github token / anthropic key (all revisions): placeholders and test values only, except:
+  real passwords checked: 2 | found in git history: 1
+  dev .env DB password in history: True
+  prod .env.prod DB password in history: False
+  CF_API_TOKEN from .env / .env.prod in git history: False · CF_ACCOUNT_ID: False
+  31db5ad 2026-11-21   (the commit that added it to .env.example)
+  == your email (local part) in file contents: no hits
+  == home path: docs/design/dox-tokens.md, docs/devlog.md (1 each)
+  == IPv4: the server's public IP (CI, runbook, devlog, known_hosts); doc and test addresses
+  $ gh repo view --json visibility
+  PRIVATE
+  ```
+- **Changed:** `.env.example` (placeholder dev password), `docs/design/dox-tokens.md` and `docs/devlog.md` (one local path each, shortened), `docs/go-public-checklist.md` (new).
+- **Problems:** the dev database password was in `.env.example` since 2026-11-21 (local only, `127.0.0.1:5433`). Remote branch listing first showed stale local refs; after `git fetch --prune`, GitHub has only `main` and `gemini-provider`.
+- **Decisions:** none; four are yours, in `docs/go-public-checklist.md`.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-30 · README refreshed to match v1
 - **Done-when check:** the README matches the code and the decisions: live status and v1 scope, results so far (each number cited to a committed report), the `group` field and code-decided clarification, no vector matcher, the citation rule, the splits and the lock, and the CI steps. Output →
   ```
@@ -2425,7 +2454,7 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   ..........                                                               [100%]
   =============================== warnings summary ===============================
   .venv/lib/python3.12/site-packages/fastapi/testclient.py:1
-    /Users/apple/MyFiles/Projects/poneglyph/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    .venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
       from starlette.testclient import TestClient as TestClient  # noqa
 
   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

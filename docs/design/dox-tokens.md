@@ -1,6 +1,6 @@
 # Dox design tokens, for Poneglyph's redesign
 
-Read-only from the Dox repo (`/Users/apple/MyFiles/Projects/Dox/chatplatform`, `main` at
+Read-only from the Dox repo (`Dox/chatplatform`, a sibling checkout; `main` at
 `7a47ed4`). Dox calls the design **"Terminal night"**: dark first, near-black with an acid-green
 accent, a light "paper terminal" variant, the system monospace font, square corners and 1 px
 rules (`README.md` line 117; `docs/adr/0012-open-signup-and-guest-accounts.md`, Decision 11).
