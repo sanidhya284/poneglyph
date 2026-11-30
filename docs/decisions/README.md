@@ -48,3 +48,4 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0042 | [The code, not the model, decides whether a claim needs clarification](0042-clarification-decided-by-code.md) | Accepted | 2026-11-27 | dev eval follow-up |
 | 0043 | [A SUPPORTED citation is scored on the row the claim matched](0043-supported-citation-scored-on-matched-row.md) | Accepted | 2026-11-27 | dev eval follow-up |
 | 0044 | [The public page uses Dox's design tokens, in an "analyst console" layout](0044-public-page-analyst-console.md) | Accepted | 2026-11-29 | UI phase B |
+| 0045 | [Changing a locked test set takes an "UNLOCK-TEST:" commit, checked by CI](0045-test-set-unlock-commits.md) | Accepted | 2026-11-30 | test-set lock |

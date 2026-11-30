@@ -21,7 +21,10 @@ Current phase: Setup (P01-P05)
 8. Pasted claim text is untrusted. It goes only into fixed extraction calls with
    schema-validated output. Never into tool calls, SQL strings or file paths.
 9. Never store raw claim text in query_log - only its SHA-256.
-10. Do not edit files in `eval/claims/test/` or `eval/locked.sha256`. Ever.
+10. Test claim files (`eval/claims/test/`) may be CREATED once, before the lock, and only on
+    my explicit instruction. Once `eval/locked.sha256` exists, never edit either: a change needs
+    a commit whose message starts with "UNLOCK-TEST:" and a reason, as the CI check
+    (`make test-lock`) enforces.
 
 ## Stack
 Python 3.12, uv, FastAPI, Pydantic v2, SQLAlchemy 2 (typed, 2.0 style),
@@ -58,7 +61,7 @@ make test        # pytest on committed fixtures (-m "not fulldata"); no data/raw
 make test-full   # every test, incl. @pytest.mark.fulldata ones that need data/raw
 make lint        # ruff check . && ruff format --check . && mypy poneglyph
 make check-shell # recipes run in bash -eu -o pipefail (a failing `cmd | tail` fails); CI runs it
-make test-lock   # eval/claims/test matches eval/locked.sha256 (ADR 0006); CI runs it
+make test-lock   # eval/claims/test matches eval/locked.sha256 (ADR 0006); CI also checks UNLOCK-TEST commits
 make ingest      # ingest all datasets in data/raw/manifest.json
 poneglyph llm check   # replay the LLM wiring check (add --record for ONE live call)
 make new-claim   # scaffold eval/claims/dev/<id>.yaml for a GUIDE.md slot, then validate it
