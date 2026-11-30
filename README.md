@@ -204,7 +204,8 @@ The `Dockerfile` has a `dev` stage (the dev compose file) and a `prod` stage: no
 - **Local trial:** `make prod-up` serves the stack on `http://127.0.0.1:8080`.
 - **Server steps:** in `docs/runbook.md`.
 - **Public page** (ADR 0040): `/` serves `poneglyph/web/static/` (plain HTML/CSS/JS, strict CSP,
-  nothing loaded from another host). `/api/site-config` gives the notices, examples and optional
+  nothing loaded from another host). Its look is Dox's design tokens in an "analyst console"
+  layout (ADR 0044; tokens in `docs/design/dox-tokens.md`). `/api/site-config` gives the notices, examples and optional
   links (GitHub links only when `SHOW_GITHUB_LINK` is true; `CONTACT_URL` in
   `docker-compose.prod.yml`). `/api/eval-summary` gives the newest non-synthetic **test** and **dev**
   reports, each or `pending`. The page shows the held-out test set first; the dev set is labelled
