@@ -4,16 +4,19 @@ in `eval/claims/test/`, one `<sha256>  <path>` line each, sorted by path (the fo
 
 - `check(root)`: problems, or [] when the lock matches (or neither the folder nor the lock
   exists yet). CI runs it (`make test-lock`); the harness refuses `--split test` on a problem.
-- `--write`: writes the lock once. Claude Code never runs it and never edits either path
-  (CLAUDE.md rule 10); the project's author does, after the test claims are final. It refuses
-  if a lock already exists: changing a locked test set is a decision, made by deleting the old
-  lock by hand and saying why in the devlog.
+- `check_range(root, "BASE..HEAD")`: once the lock exists at BASE, every commit in the range
+  that touches the test folder or the lock must have a message starting "UNLOCK-TEST:" and a
+  reason (CLAUDE.md rule 10). Creating the test set and its first lock needs no unlock. CI
+  runs it on a pull request's commits and on each push to main.
+- `--write`: writes the lock. It refuses if one exists: to change a locked test set, delete
+  the lock, rewrite it, and commit both with "UNLOCK-TEST: <reason>".
 
-Usage: `uv run python -m poneglyph.evaluation.lock` (check) or `... --write` (author only).
+Usage: `uv run python -m poneglyph.evaluation.lock [--range BASE..HEAD]` (check) or `--write`.
 """
 
 import argparse
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,6 +51,44 @@ def check(root: Path = REPO_ROOT) -> list[str]:
     return problems
 
 
+UNLOCK_PREFIX = "UNLOCK-TEST:"
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, text=True, check=False
+    )
+
+
+def check_range(root: Path, commits: str) -> list[str]:
+    """Commits in `commits` ("BASE..HEAD") that change a locked test set without an
+    "UNLOCK-TEST: <reason>" message. [] if the lock didn't exist at BASE."""
+    base = commits.split("..", 1)[0]
+    if _git(root, "cat-file", "-e", f"{base}:{LOCK_FILE.as_posix()}").returncode != 0:
+        return []  # not locked yet at the start of the range: creating it is allowed
+    log = _git(
+        root,
+        "log",
+        "--format=%h%x09%s",
+        commits,
+        "--",
+        TEST_DIR.as_posix(),
+        LOCK_FILE.as_posix(),
+    )
+    if log.returncode != 0:
+        return [f"git log {commits} failed: {log.stderr.strip()}"]
+    problems = []
+    for line in log.stdout.splitlines():
+        sha, _, subject = line.partition("\t")
+        reason = subject[len(UNLOCK_PREFIX) :].strip() if subject.startswith(UNLOCK_PREFIX) else ""
+        if not reason:
+            problems.append(
+                f"{sha} changes the locked test set; its message must start with "
+                f'"{UNLOCK_PREFIX}" and give a reason: {subject!r}'
+            )
+    return problems
+
+
 def write(root: Path = REPO_ROOT) -> Path:
     lock = root / LOCK_FILE
     if lock.exists():
@@ -64,13 +105,16 @@ def write(root: Path = REPO_ROOT) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check (or write, once) the test-set lock.")
-    parser.add_argument("--write", action="store_true", help="author only: write the lock once")
+    parser.add_argument("--write", action="store_true", help="write the lock (none may exist)")
+    parser.add_argument("--range", help="BASE..HEAD: changes after the lock need UNLOCK-TEST:")
     args = parser.parse_args(argv)
     if args.write:
         lock = write()
         print(f"wrote {lock.relative_to(REPO_ROOT)} ({len(lock_lines(REPO_ROOT))} files)")
         return 0
     problems = check()
+    if args.range:
+        problems += check_range(REPO_ROOT, args.range)
     for problem in problems:
         print(f"FAIL  {problem}")
     if not problems:
