@@ -1,6 +1,6 @@
 # 0011. First two datasets: PLFS 2025 annual (A); dataset B open
 
-- Status: Accepted (A); B open
+- Status: Accepted (A); B closed for v1 by 0047
 - Date: 2026-11-21
 - Prompt: P04
 

@@ -38,7 +38,7 @@ poneglyph/
   db/              models, session, repositories
   ingest/          one module per dataset + shared provenance code
   extract/         Claim schema, LLM extractor, rules baseline
-  match/           alias matcher, vector matcher (same interface)
+  match/           alias matcher + approved synonyms (no vector matcher in v1, ADR 0046)
   verdict/         pure comparison + verdict logic
   explain/         explanation writer + verify_numbers
   llm/             provider interface, providers, record/replay
