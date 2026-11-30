@@ -12,6 +12,37 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-29 · UI phase B — Dox design tokens, three directions, the analyst console built
+- **Done-when check:** Dox's tokens extracted with sources; three directions on those tokens screenshotted at phone and desktop beside Dox; your choice (b) built into the site with the same constraints; Lighthouse accessibility ≥ 95. Output →
+  ```
+  # Dox, read-only: frontend/src/styles.css (main 7a47ed4) -> docs/design/dox-tokens.md
+  # conflicts: no web font/CDN (none); blinking caret, line fade-in and press nudge (motion) dropped;
+  #            six chat-name colours and terminal jokes not used; acid green only for small accents
+
+  # prototypes (docs/design/prototypes, filled from sample.json = the replayed dev-0014 answer,
+  # the real notices and the real eval summary), Lighthouse mobile:
+  a {'accessibility': 100, 'best-practices': 100}
+  b {'accessibility': 100, 'best-practices': 100}
+  c {'accessibility': 100, 'best-practices': 100}
+
+  # your choice: (b) analyst console. Built into poneglyph/web/static; local, replay mode:
+  {"verdict": "Misleading without context", "rule": "M3 age group", "rows": 2, "understood": 7}
+  {"status": "The language model isn't answering right now. Please try again in a few minutes.", "resultHidden": true}
+  # Lighthouse, mobile, local (127.0.0.1:8001)
+  light {'performance': 100, 'accessibility': 100, 'best-practices': 100, 'seo': 100}
+  dark {'performance': 100, 'accessibility': 100, 'best-practices': 100, 'seo': 100}
+
+  $ make lint && make test
+  Success: no issues found in 84 source files
+  810 passed, 1 skipped, 21 deselected in 126.92s (0:02:06)
+  ```
+  (live check after the deploy: in the PR)
+- **Changed:** `poneglyph/web/static/{index.html,style.css,app.js,favicon.svg}`, `tests/test_web.py` (contrast pairs on the Dox token names, dark-first), `docs/design/` (tokens, prototypes, the (b) and Dox screenshots), README, ADR 0044.
+- **Problems:** the scratchpad had been cleared, so Chrome for Testing was downloaded again (same build and source as approved for Lighthouse). The prototype builder's HTML fragments exceed the line-length rule: file-level `E501` exemption with a comment. B's key/value grid overlapped on phones: it stacks there.
+- **Decisions:** ADR 0044.
+- **Learned:**
+- **Numbers:** none from eval/reports.
+
 ## 2026-11-27 · Friend brief for the blind claims
 - **Done-when check:** `docs/friend-brief.md`, one page, ready to send: 10 claims written blind from the PLFS 2025 PDF in any style, with the PDF page and table for each number and what the writer believes is true; no access to the repo or our claims. The PDF link is the manifest's `file_url` (`data/raw/manifest.json`).
 - **Changed:** `docs/friend-brief.md`.
