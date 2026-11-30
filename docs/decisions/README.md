@@ -13,8 +13,8 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0007 | [Stack](0007-stack.md) | Accepted | 2026-11-21 | design |
 | 0008 | [Hosting on AWS EC2](0008-hosting-aws-ec2.md) | Superseded by 0035 | 2026-11-21 | design |
 | 0009 | [Security and privacy](0009-security-and-privacy.md) | Accepted | 2026-11-21 | design |
-| 0010 | [Database schema: exact numbers, append-only observations, period ranges](0010-database-schema.md) | Accepted | 2026-11-21 | P03 |
-| 0011 | [First two datasets: PLFS 2025 annual (A); dataset B open](0011-dataset-choice.md) | Accepted (A); B open | 2026-11-21 | P04 |
+| 0010 | [Database schema: exact numbers, append-only observations, period ranges](0010-database-schema.md) | Accepted; partly superseded by 0046 | 2026-11-21 | P03 |
+| 0011 | [First two datasets: PLFS 2025 annual (A); dataset B open](0011-dataset-choice.md) | Accepted (A); B closed for v1 by 0047 | 2026-11-21 | P04 |
 | 0012 | [MISLEADING_WITHOUT_CONTEXT from a closed list of deterministic rules](0012-misleading-rules.md) | Partly superseded by 0016, 0014 | 2026-11-22 | P05 |
 | 0013 | [LLM provider: hosted Claude (Haiku or Sonnet) vs local Ollama](0013-llm-provider.md) | Proposed | 2026-11-23 | P11 |
 | 0014 | [Verdict tolerance: the claim's own precision with a 0.3 pp cap; a narrow hedge band; units and comparisons](0014-verdict-tolerance.md) | Partly superseded by 0029 | 2026-11-25 | P16 |
@@ -49,3 +49,5 @@ One file per decision. Accepted ADRs are never rewritten. To change a decision, 
 | 0043 | [A SUPPORTED citation is scored on the row the claim matched](0043-supported-citation-scored-on-matched-row.md) | Accepted | 2026-11-27 | dev eval follow-up |
 | 0044 | [The public page uses Dox's design tokens, in an "analyst console" layout](0044-public-page-analyst-console.md) | Accepted | 2026-11-29 | UI phase B |
 | 0045 | [Changing a locked test set takes an "UNLOCK-TEST:" commit, checked by CI](0045-test-set-unlock-commits.md) | Accepted | 2026-11-30 | test-set lock |
+| 0046 | [v1 has no vector matcher (P15 dropped)](0046-no-vector-matcher-in-v1.md) | Accepted | 2026-11-30 | phase A |
+| 0047 | [v1 checks PLFS 2025 only: NFHS-6 (dataset B) is not ingested](0047-no-nfhs-in-v1.md) | Accepted | 2026-11-30 | phase A |

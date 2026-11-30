@@ -12,6 +12,21 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · v1 scope: no vector matcher (P15), no NFHS (ADRs 0046, 0047)
+- **Done-when check:** decision records for both, citing committed reports and the datasets note; the ADRs they partly supersede marked; README and CLAUDE.md no longer promise either. Output →
+  ```
+  $ grep -n "^| 0010\|^| 0011\|^| 004[67]" docs/decisions/README.md   (status column)
+  0010 Accepted; partly superseded by 0046
+  0011 Accepted (A); B closed for v1 by 0047
+  0046 v1 has no vector matcher (P15 dropped) — Accepted
+  0047 v1 checks PLFS 2025 only: NFHS-6 (dataset B) is not ingested — Accepted
+  ```
+- **Changed:** ADRs 0046 and 0047; ADR 0010 and 0011 status lines; the ADR index; CLAUDE.md's `match/` layout line.
+- **Problems:** none. P15 evidence: the dev misses were extraction, a model flag and a scoring rule, not matching (`eval/reports/2026-11-27-eval-dev-llm-cloudflare.md`, `eval/reports/2026-11-30-extractors-dev.md`). NFHS facts from `docs/datasets/nfhs.md`; no permission is recorded in the repo.
+- **Decisions:** ADR 0046, ADR 0047.
+- **Learned:**
+- **Numbers:** none new.
+
 ## 2026-11-30 · LLM vs rules extractor on the dev split
 - **Done-when check:** both extractors compared on the 22 dev claims, at the field level and at the verdict/citation level, offline (no new model calls); reports committed. Output →
   ```
