@@ -1,6 +1,6 @@
 # 0010. Database schema: exact numbers, append-only observations, period ranges
 
-- Status: Accepted
+- Status: Accepted; partly superseded by 0046 (no P15 in v1)
 - Date: 2026-11-21
 - Prompt: P03
 
