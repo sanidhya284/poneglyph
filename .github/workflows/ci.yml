@@ -59,6 +59,8 @@ jobs:
       DOCTOR_ARGS: --ci
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0  # the test-set lock check reads the commits in the range
 
       - uses: astral-sh/setup-uv@v10.4.0
         with:
@@ -98,9 +100,17 @@ jobs:
       - name: shellcheck deploy/deploy.sh
         run: shellcheck deploy/deploy.sh
 
-      # The held-out test set (ADR 0006): any change to a locked test file fails CI.
-      - name: Test-set lock (eval/claims/test vs eval/locked.sha256)
-        run: make test-lock
+      # The held-out test set (ADR 0006, CLAUDE.md rule 10): the files must match the lock, and
+      # once the lock exists, a commit that changes either needs "UNLOCK-TEST: <reason>".
+      - name: Test-set lock (eval/claims/test vs eval/locked.sha256; UNLOCK-TEST commits)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            make test-lock LOCK_ARGS="--range $BASE..$GITHUB_SHA"
+          else
+            make test-lock
+          fi
 
   deploy:
     name: Deploy to poneglyph.dox-chat.in (rolls back on failure)

@@ -12,6 +12,25 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · Test-set lock: rule 10 clarified, UNLOCK-TEST commits checked by CI (ADR 0045)
+- **Done-when check:** CLAUDE.md rule 10 says test files are created once, before the lock, on your instruction, and after the lock only an "UNLOCK-TEST: <reason>" commit may change them; CI enforces it on the commit range. Output →
+  ```
+  # tests first: tests/test_eval_lock.py failed to collect (no check_range) before the change
+  $ uv run pytest -q tests/test_eval_lock.py
+  12 passed in 2.12s
+  $ make test-lock LOCK_ARGS="--range origin/main..HEAD"
+  uv run python -m poneglyph.evaluation.lock --range origin/main..HEAD
+  ok    test set: no test set yet
+  $ make lint && make test
+  Success: no issues found in 84 source files
+  815 passed, 1 skipped, 21 deselected in 151.93s (0:02:31)
+  ```
+- **Changed:** `poneglyph/evaluation/lock.py` (`check_range`, `--range`), `tests/test_eval_lock.py`, Makefile (`LOCK_ARGS`), CI (full-history checkout; the lock step passes the PR or push range), CLAUDE.md rule 10, GUIDE.md, README, ADR 0045.
+- **Problems:** `make test` first failed at the doctor: Docker had stopped; started it and reran.
+- **Decisions:** ADR 0045.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-29 · UI phase B — Dox design tokens, three directions, the analyst console built
 - **Done-when check:** Dox's tokens extracted with sources; three directions on those tokens screenshotted at phone and desktop beside Dox; your choice (b) built into the site with the same constraints; Lighthouse accessibility ≥ 95. Output →
   ```
