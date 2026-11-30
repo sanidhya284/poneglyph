@@ -12,6 +12,23 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · README refreshed to match v1
+- **Done-when check:** the README matches the code and the decisions: live status and v1 scope, results so far (each number cited to a committed report), the `group` field and code-decided clarification, no vector matcher, the citation rule, the splits and the lock, and the CI steps. Output →
+  ```
+  # every report the README cites exists
+  ok eval/reports/2026-11-24-cloudflare-neuron-cost.md
+  ok eval/reports/2026-11-27-eval-dev-llm-cloudflare.md
+  ok eval/reports/2026-11-30-extractors-dev.md
+  # breakdown coverage stated from the database (rows per indicator, 2025):
+  ('LFPR', 'education', 'All India') 90 · ('LFPR', 'education', 'a State/UT') 3240
+  ('LFPR', 'religion', 'All India') 90 · ('LFPR', 'social_group', 'All India') 90   (same for UR and WPR)
+  ```
+- **Changed:** README.md.
+- **Problems:** a first draft said social group and religion were available by State/UT; the database has them for India only. Fixed before committing.
+- **Decisions:** none.
+- **Learned:**
+- **Numbers:** none new (all cited from existing reports).
+
 ## 2026-11-30 · v1 scope: no vector matcher (P15), no NFHS (ADRs 0046, 0047)
 - **Done-when check:** decision records for both, citing committed reports and the datasets note; the ADRs they partly supersede marked; README and CLAUDE.md no longer promise either. Output →
   ```
