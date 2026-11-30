@@ -35,8 +35,17 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
   $ make lint && make test
   Success: no issues found in 84 source files
   810 passed, 1 skipped, 21 deselected in 126.92s (0:02:06)
+
+  # after merging #27 (6d1d8a4): deploy, then the live site
+  this commit: 12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  server:      12c5cbf664e186862d7ec9aec27a62aa26c6aad8358a899fe7c590a3d2138f2e
+  deploy: DEPLOYED 6d1d8a42c3df25ff597313ddeb04d75313e09235
+  # built-in browser, one click on the Mizoram example (cached; no model call)
+  {"verdict": "Contradicted", "rule": "—", "rows": ["2.4"], "cached": true, "contact": true, "evalFirst": "Held-out test set: not run yet. Its clai"}
+  # Lighthouse, mobile, https://poneglyph.dox-chat.in/
+  light {'performance': 97, 'accessibility': 100, 'best-practices': 100, 'seo': 100}
+  dark {'performance': 97, 'accessibility': 100, 'best-practices': 100, 'seo': 100}
   ```
-  (live check after the deploy: in the PR)
 - **Changed:** `poneglyph/web/static/{index.html,style.css,app.js,favicon.svg}`, `tests/test_web.py` (contrast pairs on the Dox token names, dark-first), `docs/design/` (tokens, prototypes, the (b) and Dox screenshots), README, ADR 0044.
 - **Problems:** the scratchpad had been cleared, so Chrome for Testing was downloaded again (same build and source as approved for Lighthouse). The prototype builder's HTML fragments exceed the line-length rule: file-level `E501` exemption with a comment. B's key/value grid overlapped on phones: it stacks there.
 - **Decisions:** ADR 0044.
