@@ -33,6 +33,7 @@ never that it is false.
 | `make ingest` | Register sources, load geographies and ingest PLFS (`poneglyph ingest register`, `geographies`, `plfs`); prints counts per indicator. Safe to rerun |
 | `make validate-claims` | Validate eval claim files in `eval/claims/` (format: `poneglyph/evaluation/claim_file.py`; templates in `eval/claims/templates/`) |
 | `make new-claim` | Interactive: pick a slot from `eval/claims/GUIDE.md`; writes `eval/claims/dev/<next id>.yaml` from the right template (verdict and the guide's fixed tag/rule pre-filled, nothing else) and validates it |
+| `uv run python scripts/compare_extractors.py` | LLM vs rules extractor on the dev split at the verdict and citation level, offline (extract, match, decide; no explanation call). `--write-report` saves `eval/reports/<date>-extractors-dev.md`. Latest: LLM 22/22 verdicts, rules 18/22 (dev is the tuning set) |
 | `make field-accuracy` | Per-field extraction accuracy on the dev claims, from replayed cassettes. `ARGS="--examples eval/claims/synthetic"` uses the 3 synthetic examples; `--extractor rules` scores the rules baseline; `--record` makes live calls (worst case printed first); `--write-report` saves to `eval/reports/` |
 | `make verdict-coverage` | Verdict engine tests with line coverage of `poneglyph/verdict`; fails below 95% |
 | `make eval` | Run the dev claims through the full `/check` pipeline (replay; `ARGS="--record"` for live calls with a neuron pre-flight, `--write-report` to save to `eval/reports/`, `--extractor rules` for the baseline) |

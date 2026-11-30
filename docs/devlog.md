@@ -12,6 +12,31 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-11-30 · LLM vs rules extractor on the dev split
+- **Done-when check:** both extractors compared on the 22 dev claims, at the field level and at the verdict/citation level, offline (no new model calls); reports committed. Output →
+  ```
+  $ uv run python scripts/compare_extractors.py --write-report
+  | Extractor | Verdicts correct | Citations correct |
+  |---|---|---|
+  | LLM | 22/22 | 16/16 |
+  | rules | 18/22 | 14/16 |
+  | dev-0008 | SUPPORTED | SUPPORTED / matched_framing | CONTRADICTED / no_match ✗ (citation ✗) |
+  | dev-0011 | CONTRADICTED | CONTRADICTED / no_match | NEEDS_CLARIFICATION / no_checkable_value ✗ (citation ✗) |
+  | dev-0020 | NOT_VERIFIABLE | NOT_VERIFIABLE / metric_not_matched | NEEDS_CLARIFICATION / needs_clarification ✗ |
+  | dev-0021 | OUT_OF_SCOPE | OUT_OF_SCOPE / out_of_scope | NEEDS_CLARIFICATION / needs_clarification ✗ |
+  report written to eval/reports/2026-11-30-extractors-dev.md
+
+  $ make field-accuracy ARGS="--examples eval/claims/dev --extractor llm --write-report"     (fields that differ)
+  | metric | 18/22 | 82% | · | unit | 20/22 | 91% | · | group | 22/22 | 100% | · | out_of_scope | 22/22 | 100% | · | needs_clarification | 22/22 | 100% |
+  $ make field-accuracy ARGS="--examples eval/claims/dev --extractor rules --write-report"
+  | metric | 21/22 | 95% | · | unit | 21/22 | 95% | · | group | 21/22 | 95% | · | out_of_scope | 21/22 | 95% | · | needs_clarification | 20/22 | 91% |
+  ```
+- **Changed:** `scripts/compare_extractors.py` (new), `eval/reports/2026-11-30-extractors-dev.md`, `eval/reports/2026-11-30-field-accuracy-{llm-…,rules}.md`, README.
+- **Problems:** a full rules run through the harness needs new live explanation calls (the rules extractor's claims have no recorded explanations), so the comparison stops at decide(): the verdict and cited rows don't depend on the explanation. The LLM's lower `metric` field score (18/22 vs 21/22) is wording against the expected text (e.g. "child stunting rates"); none of those misses changes a verdict. The dev split is the tuning set, so the LLM's 22/22 isn't independent.
+- **Decisions:** none (the LLM extractor stays; ADR 0025).
+- **Learned:**
+- **Numbers:** dev verdicts LLM 22/22, rules 18/22; citations 16/16 vs 14/16 (`eval/reports/2026-11-30-extractors-dev.md`); field accuracy in the two `2026-11-30-field-accuracy-*.md` reports.
+
 ## 2026-11-30 · Test-set lock: rule 10 clarified, UNLOCK-TEST commits checked by CI (ADR 0045)
 - **Done-when check:** CLAUDE.md rule 10 says test files are created once, before the lock, on your instruction, and after the lock only an "UNLOCK-TEST: <reason>" commit may change them; CI enforces it on the commit range. Output →
   ```
