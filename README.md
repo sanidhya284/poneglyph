@@ -6,7 +6,21 @@ the verdict (SUPPORTED, CONTRADICTED, MISLEADING_WITHOUT_CONTEXT or NOT_VERIFIAB
 by plain, unit-tested Python. NOT_VERIFIABLE means the stored sources can't settle the claim,
 never that it is false.
 
-**Status: under construction.**
+**Status:** v1 is live at <https://poneglyph.dox-chat.in>. It checks claims against the
+**Periodic Labour Force Survey (PLFS) 2025** only (ADR 0011, ADR 0047): the unemployment rate,
+labour force participation rate and worker population ratio, by State/UT, sex, rural/urban, age
+group and activity measure, by education level (India and each State/UT), and by social group
+or religion (India only). Anything else comes back as NOT_VERIFIABLE.
+
+**Results so far** (the page shows them the same way):
+- **Held-out test set:** not run yet. Its 22 claims are built from
+  `eval/claims/test-worksheet.md` (no fact shared with the dev set) and locked before they run
+  (ADR 0006, ADR 0045).
+- **Development set, 22 claims, used for tuning (failures found here were fixed), not an
+  independent result:** 22/22 verdicts and 16/16 citations
+  ([eval/reports/2026-11-27-eval-dev-llm-cloudflare.md](eval/reports/2026-11-27-eval-dev-llm-cloudflare.md)).
+  The rules-only baseline gets 18/22 verdicts and 14/16 citations on the same claims
+  ([eval/reports/2026-11-30-extractors-dev.md](eval/reports/2026-11-30-extractors-dev.md)).
 
 ## Commands
 
@@ -69,7 +83,7 @@ Providers ([ADR 0023](docs/decisions/0023-llm-local-ollama-after-bedrock-blocked
   (`LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.2:3b`, $0): install Ollama, run `ollama pull
   llama3.2:3b`, and keep it serving on `OLLAMA_HOST`. The 3B model often fails the extraction
   schema (ADR 0013).
-- **Planned production: Cloudflare Workers AI free tier**, pinned to
+- **Production: Cloudflare Workers AI free tier** (live), pinned to
   `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, with `CF_API_TOKEN` (a Workers AI-only token) and
   `CF_ACCOUNT_ID` in `.env`. Measured cost: [eval/reports/2026-11-24-cloudflare-neuron-cost.md](eval/reports/2026-11-24-cloudflare-neuron-cost.md).
 - Replay needs neither.
@@ -85,11 +99,14 @@ Model candidates and prices are in [ADR 0013](docs/decisions/0013-llm-provider.m
 `poneglyph/extract/` turns a pasted claim into a `Claim` (`claim.py`, ADR 0025): metric, place,
 period and baseline period as written; a comparison; a number-only `value` with a separate `unit`
 (`percent | percentage_points | count | other`); `approximate`; the four PLFS dimensions (null =
-unstated); `out_of_scope`; and `needs_clarification` with a reason. It has no verdict field.
+unstated); the population `group` as written (a social group, religion or education level,
+ADR 0041); `out_of_scope`; and `needs_clarification` with a reason. It has no verdict field.
+Prompt version `extract-v3`.
 - `llm_extractor.py`: caps the length first (500 characters, no call past it), sends the claim
   only as a quoted JSON string after a fixed system prompt, retries once on invalid output
-  (recorded failures replay too, ADR 0026), then needs clarification. A missing metric, place or
-  period always needs clarification; no field is ever defaulted.
+  (recorded failures replay too, ADR 0026), then needs clarification. Whether a claim needs
+  clarification is decided by the code, not the model: a missing metric, place or period, and
+  nothing else (ADR 0042). No field is ever defaulted.
 - `rules_extractor.py` (P13): a baseline with the same interface, using regex, keywords and the
   `geography_aliases` table for places (the claim's own spelling is kept). No LLM. Deliberately
   simple, but not deliberately weak, so it is a fair comparison.
@@ -110,7 +127,9 @@ and geographies:
 - a vague place ("there", "the region", "North India") makes the claim need clarification; a
   specific place with no alias ("Mumbai") is a no-match, which becomes NOT_VERIFIABLE;
 - breakdown series (education, social group, religion) are candidates only when the claim
-  names that breakdown (`series_is_candidate`).
+  names that breakdown (`series_is_candidate`), in its metric or its `group` field (ADR 0041);
+- there is no vector or embedding matcher in v1 (ADR 0046): a wording the aliases miss gets
+  NOT_VERIFIABLE, and the fix is a reviewed synonym.
 
 ## Verdict engine
 
@@ -172,14 +191,23 @@ versions; each run is also an `eval_runs` row. `--split test` needs `--i-know`. 
 refuses up front if the run's estimate could pass today's neuron cap (`--cap-override N` for a
 deliberate one-off). The estimate is the recorded p95 × 1.5 once 10 calls of that kind are in
 the ledger, else the worst case (ADR 0032); the per-call budget guard stays worst-case.
+- **Citations** are checked against the claim file's expected rows: for SUPPORTED, the row the
+  claim matched; for CONTRADICTED, the framing row; for MISLEADING, both (ADR 0031, ADR 0043).
+- **Splits:** `eval/claims/dev/` (22 worksheet claims, the tuning set) and `eval/claims/test/`
+  (the held-out set, locked by `eval/locked.sha256`; a change after the lock needs an
+  `UNLOCK-TEST:` commit, ADR 0045). Any pipeline, prompt or scoring change after the lock means
+  the test set is rerun, and the report says it was a rerun.
+- `scripts/compare_extractors.py` compares the LLM extractor with the rules baseline offline.
 
 ## CI
 
 `.github/workflows/ci.yml` (ADR 0033) runs on every pull request, with no secrets and no network,
 against a `pgvector/pgvector:pg16` service container: `uv sync --locked`, `make check-shell`, `make lint`,
 `alembic upgrade head` from empty, `make doctor` in CI mode (`DOCTOR_ARGS=--ci`: no Docker
-Desktop, compose or `.env` checks), `make validate-claims`, `make test` and
-`make verdict-coverage`.
+Desktop, compose or `.env` checks), `make validate-claims`, `make test`,
+`make verdict-coverage`, a production image build, `shellcheck deploy/deploy.sh` and
+`make test-lock` (the test-set lock and `UNLOCK-TEST:` commits, ADR 0045). On `main`, a
+`deploy` job follows (see Production).
 
 `make test` includes the eval gate (`tests/test_eval_gate.py`). It replays the synthetic eval
 set, and the smoke set once `eval/claims/smoke.txt` lists ids, through the full pipeline on the
