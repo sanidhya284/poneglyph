@@ -12,6 +12,40 @@ One entry per playbook prompt, newest at the top. Claude Code drafts it and I ed
 - **Numbers:** <any measured value, with the report file it came from, or "none">
 
 
+## 2026-12-02 · Diagnosis: two claims reported as "needs verification"
+- **Done-when check:** where the reported label comes from, the database facts behind both claims, a stage-by-stage trace, and a test per claim pinning its verdict. Output →
+  ```
+  $ git grep -n -i "needs.verification"            (code, docs, tests)
+  (no matches)
+  $ curl -s https://poneglyph.dox-chat.in/ | grep -i -c "needs verification"   -> 0   (app.js: 0)
+
+  # database
+  sources: 6 · series: 972 · observations: 16470 · metric_aliases: 0
+  observations per source: 5490 lfpr.json · 5490 ur.json · 5490 wpr.json · 0 nfhs6 pdf
+  distinct periods stored: ['January–December 2025']
+  vector (embedding) columns: none
+  UR All India ps+ss person rural+urban 15_plus = 3.1 | January–December 2025 | Table (18.0) p. 154
+  UR rows for any 2023-24 period: 0
+  indicators stored: ['LFPR', 'UR', 'WPR']
+
+  # trace (offline; rules extractor and an ideal extraction give the same result)
+  UR: metric hit ['UR'] | place hit ['All India'] | period '2023-24' -> 'July 2023–June 2024' | rows 0
+      verdict: NOT_VERIFIABLE | reason: period_not_stored
+  SEX_RATIO: no period -> verdict: NEEDS_CLARIFICATION | reason: needs_clarification
+  broad exception handlers in poneglyph/: doctor.py only (setup checks)
+
+  $ uv run pytest -q tests/test_reported_claims.py
+  4 passed
+  $ make lint && make test
+  Success: no issues found in 84 source files
+  819 passed, 1 skipped, 21 deselected in 132.88s (0:02:12)
+  ```
+- **Changed:** `tests/test_reported_claims.py` (new).
+- **Problems:** the reported label doesn't exist in Poneglyph; both claims get designed outcomes for logged reasons (only PLFS 2025 is stored; the sex-ratio claim states no year and no sex ratio is stored). Proposed, not applied: ingest PLFS 2023-24 (needs the files), answer NOT_VERIFIABLE before asking for a period when the metric isn't stored (an ADR), and name the stored period in the "period not stored" explanation.
+- **Decisions:** none.
+- **Learned:**
+- **Numbers:** none.
+
 ## 2026-11-30 · Commit emails rewritten to the GitHub noreply address (your OK)
 - **Done-when check:** no Gmail address in any author or committer on any branch; file trees unchanged; CI and the deploy green on the rewritten `main`. Output (addresses masked) →
   ```
